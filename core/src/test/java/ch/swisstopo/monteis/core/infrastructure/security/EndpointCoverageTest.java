@@ -32,6 +32,7 @@ import ch.swisstopo.monteis.core.modules.sensor.service.SensorFulcrumRefreshServ
 import ch.swisstopo.monteis.core.modules.sensor.service.SensorService;
 import ch.swisstopo.monteis.core.modules.sensor.web.SensorDocumentWebMapper;
 import ch.swisstopo.monteis.core.modules.sensor.web.SensorWebMapper;
+import ch.swisstopo.monteis.core.modules.visualization.service.TilesetService;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Set;
@@ -101,7 +102,10 @@ class EndpointCoverageTest {
           "GET /api/measurements/csv",
           "GET /api/measurements/charts/data",
           "GET /api/measurements/sensors/{id}",
-          "GET /api/me");
+          "GET /api/me",
+          "POST /api/tiles",
+          "GET /api/tiles/tileset.json",
+          "GET /api/tiles/{tileId}");
 
   @Autowired private RequestMappingHandlerMapping handlerMapping;
 
@@ -133,6 +137,7 @@ class EndpointCoverageTest {
   @MockitoBean private MeasurementService measurementService;
   @MockitoBean private MeasurementCsvExportQueryRepository measurementCsvExportQueryRepository;
   @MockitoBean private PagedRequestParser pagedRequestParser;
+  @MockitoBean private TilesetService tileUploadService;
   @MockitoBean private Clock clock;
 
   @Test

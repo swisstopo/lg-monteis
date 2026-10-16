@@ -2,7 +2,7 @@ import { HttpClient, HttpResponse } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { skipGlobalErrorToast } from '@core/http/http-context';
 
-export const TILESET_URL_PREFIX = `${window.location.origin}/api/tilesets`;
+export const TILESET_URL_PREFIX = `${window.location.origin}/api/tiles`;
 
 /**
  * Loads the Giro3d tileset and its tiles through `HttpClient`, so that the interceptors
