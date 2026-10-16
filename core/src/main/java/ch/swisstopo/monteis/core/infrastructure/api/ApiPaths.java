@@ -35,5 +35,7 @@ public final class ApiPaths {
   public static final String FULCRUM_DOCUMENT_CONTENT = FULCRUM_DOCUMENTS + "/{documentId}/content";
   public static final String FULCRUM_SYNC = "/api/fulcrum-sync";
 
+  public static final String TILE_PATH = "/model/tiles/{*path}";
+
   private ApiPaths() {}
 }
