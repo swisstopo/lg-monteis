@@ -1,0 +1,22 @@
+:host {
+  display: flex;
+  flex-direction: column;
+
+  height: 100%;
+  padding: 2rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+.resources-form {
+  display: flex;
+  flex-direction: column;
+  min-width: 50rem;
+}
+
+.mat-mdc-form-field {
+  min-width: 30rem;
+}
+
+.mdc-button {
+  width: 15rem;
+}
