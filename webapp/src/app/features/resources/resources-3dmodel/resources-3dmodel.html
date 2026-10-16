@@ -1,0 +1,52 @@
+<div class="resources-panel">
+  <div class="resources-latest">
+    <h1>{{ 'resources-3dmodel.title' | translate }}</h1>
+  </div>
+  <form class="resources-form" [formRoot]="uploadForm">
+    <div>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'resources-3dmodel.form.filepicker-label' | translate }}</mat-label>
+        <ngx-mat-dropzone class="file-picker">
+          <input type="file" fileInput accept=".ifc" [formField]="uploadForm.ifcFile" />
+
+          @if (selectedFile !== null) {
+            <mat-chip-row (removed)="removeFile()">
+              {{ selectedFile.name }}
+              <button matChipRemove>
+                <mat-icon>cancel</mat-icon>
+              </button>
+            </mat-chip-row>
+          }
+        </ngx-mat-dropzone>
+        <mat-error>
+            {{ 'resources-3dmodel.form.filepicker-ifcrequired' | translate }}
+        </mat-error>
+        <mat-icon matSuffix fontIcon="cloud_upload"></mat-icon>
+      </mat-form-field>
+    </div>
+    <div>
+      <mat-checkbox [formField]="uploadForm.consent">
+        <span [innerHtml]="'resources-3dmodel.form.consent-label' | translate"></span>
+      </mat-checkbox>
+    </div>
+    <div>
+      <button
+        mat-flat-button
+        type="submit"
+        [disabled]="!uploadForm.consent().value() || uploadForm().submitting()"
+      >
+        @if (busy()) {
+          <mat-spinner diameter="16"></mat-spinner>
+        } @else {
+          {{ 'resources-3dmodel.form.button-label' | translate }}
+        }
+      </button>
+    </div>
+  </form>
+  @if (errorMessage(); as message) {
+    <mat-error>{{ message }}</mat-error>
+  }
+  @if (statusMessage(); as message) {
+    <div>{{ message }}</div>
+  }
+</div>
