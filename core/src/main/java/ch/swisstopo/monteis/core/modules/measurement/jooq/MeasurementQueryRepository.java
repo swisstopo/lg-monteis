@@ -23,9 +23,11 @@ import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.AlarmLimitsDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.CoordinatesDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.RangeLimitsDto;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.*;
+import java.util.function.Supplier;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
@@ -83,6 +85,10 @@ public class MeasurementQueryRepository implements MeasurementQuery {
           Map.entry("active", SENSORS.ACTIVE),
           Map.entry("comment", SENSORS.COMMENT));
 
+  // Fixed bucket origin: buckets stay aligned to the same instants whatever range is requested, so
+  // panning or zooming never shifts a bucket's boundaries (and thus its average).
+  private static final OffsetDateTime BUCKET_ORIGIN = OffsetDateTime.parse("2000-01-01T00:00:00Z");
+
   // the default sort (sensor id) and most column sorts tie across the parameters of one sensor,
   // the parameter id orders those the same way on every query, so pages neither skip nor repeat
   static List<SortField<?>> withStableTiebreaker(Collection<SortField<?>> sortFields) {
@@ -130,6 +136,54 @@ public class MeasurementQueryRepository implements MeasurementQuery {
   @Override
   public Optional<ChartDataResponseDto> findChartData(
       UUID id, OffsetDateTime from, OffsetDateTime to) {
+    // readings only through the parameter: RLS on sensor_parameter decides what the caller sees
+    // (see "Sensor readings: read access" in db/schema/V1__baseline.sql)
+    return findChartData(
+        id,
+        () ->
+            dsl.select(SENSOR_READING.TIMESTAMP, SENSOR_READING.NORM_VALUE)
+                .from(SENSOR_PARAMETER)
+                .join(SENSOR_READING)
+                .on(SENSOR_READING.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
+                .where(SENSOR_PARAMETER.ID.eq(id))
+                .and(SENSOR_PARAMETER.DELETED_AT.isNull())
+                .and(SENSOR_READING.TIMESTAMP.between(from, to))
+                .orderBy(SENSOR_READING.TIMESTAMP.asc())
+                .fetch(mapping(ChartPointDto::new)));
+  }
+
+  // Bucket width and origin are INLINED: identical literal expressions are what lets PostgreSQL
+  // match the SELECT's bucket against the GROUP BY.
+  @Override
+  public Optional<ChartDataResponseDto> findBucketedChartData(
+      UUID id, OffsetDateTime from, OffsetDateTime to, Duration bucket) {
+    Field<OffsetDateTime> bucketStart =
+        field(
+            "date_bin(cast({0} as interval), {1}, {2})",
+            SENSOR_READING.TIMESTAMP.getDataType(),
+            inline(bucket.toString()),
+            SENSOR_READING.TIMESTAMP,
+            inline(BUCKET_ORIGIN));
+    Field<Double> average = avg(SENSOR_READING.NORM_VALUE).coerce(Double.class);
+
+    // readings only through the parameter, as in findChartData
+    return findChartData(
+        id,
+        () ->
+            dsl.select(bucketStart, average)
+                .from(SENSOR_PARAMETER)
+                .join(SENSOR_READING)
+                .on(SENSOR_READING.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
+                .where(SENSOR_PARAMETER.ID.eq(id))
+                .and(SENSOR_PARAMETER.DELETED_AT.isNull())
+                .and(SENSOR_READING.TIMESTAMP.between(from, to))
+                .groupBy(bucketStart)
+                .orderBy(bucketStart.asc())
+                .fetch(mapping(ChartPointDto::new)));
+  }
+
+  private Optional<ChartDataResponseDto> findChartData(
+      UUID id, Supplier<List<ChartPointDto>> pointsQuery) {
 
     // the das_key of the newest reading comes with the parameter: LATEST_READINGS is correlated to
     // the parameter row, so it is read only for a parameter the caller can see
@@ -155,18 +209,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       return Optional.empty();
     }
 
-    // readings only through the parameter: RLS on sensor_parameter decides what the caller sees
-    // (see "Sensor readings: read access" in db/schema/V1__baseline.sql)
-    List<ChartPointDto> points =
-        dsl.select(SENSOR_READING.TIMESTAMP, SENSOR_READING.NORM_VALUE)
-            .from(SENSOR_PARAMETER)
-            .join(SENSOR_READING)
-            .on(SENSOR_READING.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
-            .where(SENSOR_PARAMETER.ID.eq(id))
-            .and(SENSOR_PARAMETER.DELETED_AT.isNull())
-            .and(SENSOR_READING.TIMESTAMP.between(from, to))
-            .orderBy(SENSOR_READING.TIMESTAMP.asc())
-            .fetch(mapping(ChartPointDto::new));
+    List<ChartPointDto> points = pointsQuery.get();
 
     String combinedName =
         parameterInfo.get(SENSORS.NAME) + " - " + parameterInfo.get(SENSOR_PARAMETER.NAME);
