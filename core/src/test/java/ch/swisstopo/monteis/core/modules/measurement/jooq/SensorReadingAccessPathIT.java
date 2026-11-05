@@ -36,6 +36,7 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -442,6 +443,11 @@ class SensorReadingAccessPathIT {
       }
       measurementQueryRepository.findChartData(
           TEMP_1_PARAM, OffsetDateTime.now().minusDays(10), OffsetDateTime.now());
+      measurementQueryRepository.findBucketedChartData(
+          TEMP_1_PARAM,
+          OffsetDateTime.now().minusDays(10),
+          OffsetDateTime.now(),
+          Duration.ofMinutes(30));
       measurementQueryRepository.findSensorDetail(TEMP_1_SENSOR, LocalDate.now());
       parameterAlarmRowQueryRepository.findNotifyingParametersOf(SeedData.EXPERIMENT_ALPHA);
       parameterAlarmRowQueryRepository.findCloselyMonitoredParameters();
