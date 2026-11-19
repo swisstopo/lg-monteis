@@ -154,11 +154,10 @@ class JooqSensorCsvExportQueryRepositoryIT {
               "", // parameter.formula.expression
               "", // parameter.alarmLimits.lower
               "", // parameter.alarmLimits.upper
-              "", // parameter.active
-              "" // parameter.comment
-              ),
-          lines.get(1));
-    });
+              "" // parameter.active
+                  ),
+              lines.get(1));
+        });
   }
 
   @Test
@@ -297,7 +296,6 @@ class JooqSensorCsvExportQueryRepositoryIT {
         null,
         null,
         true,
-        null,
         null);
   }
 
