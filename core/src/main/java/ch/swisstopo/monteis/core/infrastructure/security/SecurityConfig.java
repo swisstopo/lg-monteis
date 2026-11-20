@@ -44,22 +44,24 @@ public class SecurityConfig {
       ObjectMapper objectMapper) {
     MonteisAccessDeniedHandler accessDeniedHandler = new MonteisAccessDeniedHandler(objectMapper);
     ExperimentWriteAuthorizationManager experimentWrite = new ExperimentWriteAuthorizationManager();
-    http.authorizeHttpRequests(request ->
-            request
-                .requestMatchers(PUBLIC_ENDPOINTS)
-                .permitAll()
-                // first match wins, the per-experiment writes have to come before the
-                // admin-only write rule below
-                .requestMatchers(ApiPaths.EXPERIMENT_OWNER_CANDIDATES)
-                .access(allowIf(Capabilities::canManageExperimentOwners))
-                .requestMatchers(HttpMethod.PUT, ApiPaths.EXPERIMENT)
-                .access(experimentWrite)
-                // a read, but the notification setup is for writers only (MON-245)
-                    .requestMatchers(HttpMethod.GET, ApiPaths.EXPERIMENT_NOTIFYING_PARAMETERS)
-                    .access(experimentWrite)
-                    .requestMatchers(HttpMethod.GET, ApiPaths.EXPERIMENT_RECIPIENTS)
+    http.authorizeHttpRequests(
+            request ->
+                request
+                    .requestMatchers(PUBLIC_ENDPOINTS)
+                    .permitAll()
+                    // first match wins, the per-experiment writes have to come before the
+                    // admin-only write rule below
+                    .requestMatchers(ApiPaths.EXPERIMENT_OWNER_CANDIDATES)
+                    .access(allowIf(Capabilities::canManageExperimentOwners))
+                    .requestMatchers(HttpMethod.PUT, ApiPaths.EXPERIMENT)
                     .access(experimentWrite)
                     .requestMatchers(HttpMethod.PUT, ApiPaths.EXPERIMENT_RECIPIENTS)
+                    .access(experimentWrite)
+                    // reads, but the notification setup is for writers only (MON-245); all
+                    // methods: Spring answers HEAD via GET handler
+                    .requestMatchers(ApiPaths.EXPERIMENT_NOTIFYING_PARAMETERS)
+                    .access(experimentWrite)
+                    .requestMatchers(ApiPaths.EXPERIMENT_RECIPIENTS)
                     .access(experimentWrite)
                     .requestMatchers(HttpMethod.POST, ApiPaths.EXPERIMENT_DOCUMENTS)
                     .access(experimentWrite)
