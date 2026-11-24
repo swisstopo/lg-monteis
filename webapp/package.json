@@ -45,7 +45,8 @@
     "date-fns": "^4.4.0",
     "rxjs": "~7.8.2",
     "three": "^0.187.0",
-    "tslib": "^2.9.1"
+    "tslib": "^2.9.1",
+    "web-ifc": "^0.0.81"
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "^3.0.1",
