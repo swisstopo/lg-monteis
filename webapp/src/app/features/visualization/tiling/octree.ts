@@ -1,4 +1,4 @@
-import { Aabb, center, emptyAabb, expandByAabb } from './aabb';
+import { AabbZUp } from './aabb';
 import { IfcElement } from './ifc-element';
 
 export interface OctreeConfig {
@@ -14,21 +14,21 @@ export interface OctreeConfig {
  * frustum/SSE culling, per the 3D Tiles ADD refinement model (children add detail, they don't
  * replace a simplified parent). Mirrors tiling/src/tiling/Octree.{h,cpp}. */
 export interface OctreeNode {
-  bounds: Aabb;
+  bounds: AabbZUp;
   elementIndices: number[];
   children: OctreeNode[];
 }
 
-function boundsOf(elements: IfcElement[], indices: number[]): Aabb {
-  const bounds = emptyAabb();
+function boundsOf(elements: IfcElement[], indices: number[]): AabbZUp {
+  const bounds = new AabbZUp();
   for (const index of indices) {
-    expandByAabb(bounds, elements[index].bounds);
+    bounds.expandByAabb(elements[index].bounds);
   }
   return bounds;
 }
 
-function octantOf(centerPoint: [number, number, number], elementBounds: Aabb): number {
-  const elementCenter = center(elementBounds);
+function octantOf(centerPoint: [number, number, number], elementBounds: AabbZUp): number {
+  const elementCenter = elementBounds.center;
   let octant = 0;
   if (elementCenter[0] >= centerPoint[0]) octant |= 1;
   if (elementCenter[1] >= centerPoint[1]) octant |= 2;
@@ -48,7 +48,7 @@ function buildNode(
     return { bounds, elementIndices: indices, children: [] };
   }
 
-  const centerPoint = center(bounds);
+  const centerPoint = bounds.center;
   const buckets: number[][] = Array.from({ length: 8 }, () => []);
   for (const index of indices) {
     buckets[octantOf(centerPoint, elements[index].bounds)].push(index);

@@ -1,4 +1,3 @@
-import { Aabb, center, emptyAabb, expandByAabb } from './aabb';
 import { IfcElement, RawIfcElement } from './ifc-element';
 
 /**
@@ -13,38 +12,28 @@ import { IfcElement, RawIfcElement } from './ifc-element';
  * takes {@link RawIfcElement}s (still full double precision) in, subtracts the offset while
  * still in double precision, and only then produces the final float32 {@link IfcElement}s.
  */
-export function recenterElements(elements: RawIfcElement[]): IfcElement[] {
+export function recenterElements(
+  elements: RawIfcElement[],
+  globalOffset: [number, number, number],
+): IfcElement[] {
   if (elements.length === 0) {
     return [];
   }
 
-  const overallBounds = emptyAabb();
-  for (const element of elements) {
-    expandByAabb(overallBounds, element.bounds);
-  }
-
-  const [offsetX, , offsetZ] = center(overallBounds);
-  const offsetY = overallBounds.min[1];
+  const [offsetX, offsetY, offsetZ] = globalOffset;
 
   return elements.map((element) => {
     const positions = new Float32Array(element.positions.length);
     for (let i = 0; i + 2 < positions.length; i += 3) {
       positions[i] = element.positions[i] - offsetX;
-      positions[i + 1] = element.positions[i + 1] - offsetY;
-      positions[i + 2] = element.positions[i + 2] - offsetZ;
+      positions[i + 1] = element.positions[i + 1] - offsetZ;
+      positions[i + 2] = element.positions[i + 2] + offsetY;
     }
+    element.bounds.shift(offsetX, offsetY, offsetZ);
 
     return {
       ...element,
       positions,
-      bounds: shiftBounds(element.bounds, offsetX, offsetY, offsetZ),
     };
   });
-}
-
-function shiftBounds(bounds: Aabb, offsetX: number, offsetY: number, offsetZ: number): Aabb {
-  return {
-    min: [bounds.min[0] - offsetX, bounds.min[1] - offsetY, bounds.min[2] - offsetZ],
-    max: [bounds.max[0] - offsetX, bounds.max[1] - offsetY, bounds.max[2] - offsetZ],
-  };
 }

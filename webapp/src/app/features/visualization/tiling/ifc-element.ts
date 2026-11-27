@@ -1,4 +1,4 @@
-import { Aabb } from './aabb';
+import { AabbZUp } from './aabb';
 
 /**
  * One triangulated IFC product, already in world coordinates and already converted from IFC's
@@ -20,7 +20,7 @@ export interface IfcElement {
 
   baseColor: [number, number, number, number];
 
-  bounds: Aabb;
+  bounds: AabbZUp;
 }
 
 /**
