@@ -1,5 +1,5 @@
 import type { FlatMesh, IfcAPI } from 'web-ifc';
-import { emptyAabb, expandByPoint, isEmpty } from './aabb';
+import { AabbYUp } from './aabb';
 import { RawIfcElement } from './ifc-element';
 
 /**
@@ -159,11 +159,11 @@ function extractOneMesh(api: IfcAPI, modelID: number, mesh: FlatMesh): RawIfcEle
   const normals = concatFloat32(normalChunks);
   const indices = concatUint32(indexChunks);
 
-  const bounds = emptyAabb();
+  const bounds = new AabbYUp();
   for (let i = 0; i + 2 < positions.length; i += 3) {
-    expandByPoint(bounds, positions[i], positions[i + 1], positions[i + 2]);
+    bounds.expandByPoint(positions[i], positions[i + 1], positions[i + 2]);
   }
-  if (isEmpty(bounds)) {
+  if (bounds.isEmpty()) {
     return null;
   }
 
@@ -178,7 +178,7 @@ function extractOneMesh(api: IfcAPI, modelID: number, mesh: FlatMesh): RawIfcEle
     normals,
     indices,
     baseColor,
-    bounds,
+    bounds: bounds.transformToZUp(),
   };
 }
 

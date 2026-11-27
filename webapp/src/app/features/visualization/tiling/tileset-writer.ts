@@ -1,4 +1,3 @@
-import { Aabb, center, diagonalLength, halfExtents } from './aabb';
 import { writeGlb } from './gltf-writer';
 import { IfcElement } from './ifc-element';
 import { OctreeNode } from './octree';
@@ -9,17 +8,6 @@ export interface TilesetResult {
   tiles: Map<string, Uint8Array>;
 }
 
-function boundingVolumeOf(bounds: Aabb): unknown {
-  const c = center(bounds);
-  const half = halfExtents(bounds);
-  // 3D Tiles axis-aligned box: center followed by the three half-axis vectors. Everything here
-  // lives in the same Y-up, non-georeferenced space as the tile content, so no tile "transform"
-  // matrix is needed on top of this.
-  return {
-    box: [c[0], c[1], c[2], half[0], 0, 0, 0, half[1], 0, 0, 0, half[2]],
-  };
-}
-
 function buildTileJson(
   node: OctreeNode,
   elements: IfcElement[],
@@ -28,11 +16,11 @@ function buildTileJson(
 ): Record<string, unknown> {
   const isLeaf = node.children.length === 0;
   const tile: Record<string, unknown> = {
-    boundingVolume: boundingVolumeOf(node.bounds),
+    boundingVolume: node.bounds.boundingVolume,
     // Leaves are already full detail, so there's no error incurred by not refining further.
     // Internal nodes report their own extent, so the client only descends into children once
     // this tile would be too coarse to be worth the screen space it occupies.
-    geometricError: isLeaf ? 0 : diagonalLength(node.bounds),
+    geometricError: isLeaf ? 0 : node.bounds.diagonalLength,
     refine: 'ADD',
   };
 

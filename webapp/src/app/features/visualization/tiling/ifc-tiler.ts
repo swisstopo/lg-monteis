@@ -4,6 +4,8 @@ import { extractElements } from './ifc-extractor';
 import { buildOctree, OctreeConfig } from './octree';
 import { recenterElements } from './recenter';
 import { buildTileset, TilesetResult } from './tileset-writer';
+import { AabbZUp } from './aabb';
+import { RawIfcElement } from './ifc-element';
 
 export type TilingProgressPhase = 'parsing' | 'triangulating' | 'partitioning' | 'writing';
 
@@ -50,14 +52,27 @@ export async function tileIfcFile(
     }
 
     const filtered = applyDebugElementFilter(allElements);
-    const elements = recenterElements(filtered);
+    const globalAabb = calculateGlobalAabb(filtered);
+    const globalOffset: [number, number, number] = globalAabb.center;
+    const elements = recenterElements(filtered, globalOffset);
 
     onProgress?.('partitioning');
     const root = buildOctree(elements, config);
 
     onProgress?.('writing');
-    return { ...buildTileset(root, elements), skippedCount: skippedExpressIds.length };
+    return { ...buildTileset(root, elements, globalOffset), skippedCount: skippedExpressIds.length };
   } finally {
     api.CloseModel(modelID);
   }
+}
+
+function calculateGlobalAabb(elements: RawIfcElement[]): AabbZUp {
+  if (elements.length === 0) {
+    return new AabbZUp();
+  }
+  const overallBounds = new AabbZUp();
+  for (const element of elements) {
+    overallBounds.expandByAabb(element.bounds);
+  }
+  return overallBounds;
 }

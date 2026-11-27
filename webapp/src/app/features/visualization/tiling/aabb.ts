@@ -1,58 +1,83 @@
 /** Axis-aligned bounding box in the (already Y-up converted) tile coordinate space. Mirrors
  * tiling/src/geometry/Aabb.h so the browser-side tiler and the native monteis-tiling binary
  * produce equivalent tilesets. */
-export interface Aabb {
-  min: [number, number, number];
-  max: [number, number, number];
-}
+export class Aabb {
+  min: [number, number, number] = [Infinity, Infinity, Infinity];
+  max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
 
-export function emptyAabb(): Aabb {
-  return {
-    min: [Infinity, Infinity, Infinity],
-    max: [-Infinity, -Infinity, -Infinity],
-  };
-}
-
-export function isEmpty(bounds: Aabb): boolean {
-  return bounds.min[0] > bounds.max[0];
-}
-
-export function expandByPoint(bounds: Aabb, x: number, y: number, z: number): void {
-  bounds.min[0] = Math.min(bounds.min[0], x);
-  bounds.min[1] = Math.min(bounds.min[1], y);
-  bounds.min[2] = Math.min(bounds.min[2], z);
-  bounds.max[0] = Math.max(bounds.max[0], x);
-  bounds.max[1] = Math.max(bounds.max[1], y);
-  bounds.max[2] = Math.max(bounds.max[2], z);
-}
-
-export function expandByAabb(bounds: Aabb, other: Aabb): void {
-  if (isEmpty(other)) {
-    return;
+  constructor(min?: [number, number, number], max?: [number, number, number]) {
+    if (min != null && max != null) {
+      this.min = [...min];
+      this.max = [...max];
+    }
   }
-  expandByPoint(bounds, ...other.min);
-  expandByPoint(bounds, ...other.max);
+
+  isEmpty(): boolean {
+    return this.min[0] > this.max[0];
+  }
+
+  expandByPoint(x: number, y: number, z: number): void {
+    this.min[0] = Math.min(this.min[0], x);
+    this.min[1] = Math.min(this.min[1], y);
+    this.min[2] = Math.min(this.min[2], z);
+    this.max[0] = Math.max(this.max[0], x);
+    this.max[1] = Math.max(this.max[1], y);
+    this.max[2] = Math.max(this.max[2], z);
+  }
+
+  expandByAabb(other: this): void {
+    if (other.isEmpty()) {
+      return;
+    }
+    this.expandByPoint(...other.min);
+    this.expandByPoint(...other.max);
+  }
+
+  shift(offsetX: number, offsetY: number, offsetZ: number) {
+    this.min = [this.min[0] - offsetX, this.min[1] - offsetY, this.min[2] - offsetZ];
+    this.max = [this.max[0] - offsetX, this.max[1] - offsetY, this.max[2] - offsetZ];
+  }
+
+  get center(): [number, number, number] {
+    return [
+      (this.min[0] + this.max[0]) * 0.5,
+      (this.min[1] + this.max[1]) * 0.5,
+      (this.min[2] + this.max[2]) * 0.5,
+    ];
+  }
+
+  get halfExtents(): [number, number, number] {
+    return [
+      (this.max[0] - this.min[0]) * 0.5,
+      (this.max[1] - this.min[1]) * 0.5,
+      (this.max[2] - this.min[2]) * 0.5,
+    ];
+  }
+
+  get diagonalLength(): number {
+    const dx = this.max[0] - this.min[0];
+    const dy = this.max[1] - this.min[1];
+    const dz = this.max[2] - this.min[2];
+    return Math.sqrt(dx * dx + dy * dy + dz * dz);
+  }
 }
 
-export function center(bounds: Aabb): [number, number, number] {
-  return [
-    (bounds.min[0] + bounds.max[0]) * 0.5,
-    (bounds.min[1] + bounds.max[1]) * 0.5,
-    (bounds.min[2] + bounds.max[2]) * 0.5,
-  ];
+export class AabbZUp extends Aabb {
+  get boundingVolume(): unknown {
+    const c = this.center;
+    const half = this.halfExtents;
+    return {
+      box: [c[0], c[1], c[2], half[0], 0, 0, 0, half[1], 0, 0, 0, half[2]],
+    };
+  }
 }
 
-export function halfExtents(bounds: Aabb): [number, number, number] {
-  return [
-    (bounds.max[0] - bounds.min[0]) * 0.5,
-    (bounds.max[1] - bounds.min[1]) * 0.5,
-    (bounds.max[2] - bounds.min[2]) * 0.5,
-  ];
-}
-
-export function diagonalLength(bounds: Aabb): number {
-  const dx = bounds.max[0] - bounds.min[0];
-  const dy = bounds.max[1] - bounds.min[1];
-  const dz = bounds.max[2] - bounds.min[2];
-  return Math.sqrt(dx * dx + dy * dy + dz * dz);
+export class AabbYUp extends Aabb {
+  transformToZUp(): AabbZUp {
+    // x'=x, y'=-z, z'=y
+    return new AabbZUp(
+      [this.min[0], -this.min[2], this.min[1]],
+      [this.max[0], -this.max[2], this.max[1]],
+    );
+  }
 }
