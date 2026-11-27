@@ -2,16 +2,7 @@ import type { FlatMesh, IfcAPI } from 'web-ifc';
 import { AabbYUp } from './aabb';
 import { RawIfcElement } from './ifc-element';
 
-/**
- * IFC is Z-up, right-handed. glTF (and therefore our tiles and the tileset's bounding boxes) is
- * Y-up, right-handed. This is the same fixed rotation IfcConvert's own glTF serializer applies,
- * kept explicit here to match tiling/src/geometry/IfcGeometryExtractor.cpp exactly.
- */
-function ifcToGltfUpAxis(x: number, y: number, z: number): [number, number, number] {
-  return [x, z, -y];
-}
-
-/** web-ifc returns vertex data interleaved as [x, y, z, nx, ny, nz] per vertex, in the
+/** web-ifc returns vertex data interleaved as [x, y, z, nx, ny, nz] per vertex Y-up, in the
  * geometry's own local space; `matrix` is the placement (column-major, matching three.js'
  * Matrix4.elements) that bakes it into world space - the same "use world coords" behavior the
  * native tiler gets from IfcOpenShell's UseWorldCoords setting. */
@@ -37,9 +28,9 @@ function transformAndConvert(
     const ny = interleaved[base + 4];
     const nz = interleaved[base + 5];
 
-    const wx = matrix[0] * px + matrix[4] * py + matrix[8] * pz + matrix[12];
-    const wy = matrix[1] * px + matrix[5] * py + matrix[9] * pz + matrix[13];
-    const wz = matrix[2] * px + matrix[6] * py + matrix[10] * pz + matrix[14];
+    const px2 = matrix[0] * px + matrix[4] * py + matrix[8] * pz + matrix[12];
+    const py2 = matrix[1] * px + matrix[5] * py + matrix[9] * pz + matrix[13];
+    const pz2 = matrix[2] * px + matrix[6] * py + matrix[10] * pz + matrix[14];
 
     let dx = matrix[0] * nx + matrix[4] * ny + matrix[8] * nz;
     let dy = matrix[1] * nx + matrix[5] * ny + matrix[9] * nz;
@@ -49,16 +40,13 @@ function transformAndConvert(
     dy /= length;
     dz /= length;
 
-    const [px2, py2, pz2] = ifcToGltfUpAxis(wx, wy, wz);
-    const [nx2, ny2, nz2] = ifcToGltfUpAxis(dx, dy, dz);
-
     const out = i * 3;
     positions[out] = px2;
     positions[out + 1] = py2;
     positions[out + 2] = pz2;
-    normals[out] = nx2;
-    normals[out + 1] = ny2;
-    normals[out + 2] = nz2;
+    normals[out] = dx;
+    normals[out + 1] = dy;
+    normals[out + 2] = dz;
   }
 
   return { positions, normals };
