@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  hono@^4: 4.13.22
+  hono@^4: 4.13.23
   '@hono/node-server@^1': 2.1.11
   brace-expansion@^2: 2.1.8
   brace-expansion@^5: 5.1.0
@@ -221,8 +221,8 @@ importers:
         specifier: ^22.3.0
         version: 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@giro3d/giro3d':
-        specifier: ^2.0.7
-        version: 2.0.7(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.187.0)
+        specifier: ^2.0.8
+        version: 2.0.8(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.187.0)
       '@ngx-translate/core':
         specifier: ^18.1.0
         version: 18.1.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
@@ -294,8 +294,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.15.0(supports-color@10.2.2))
       '@openapitools/openapi-generator-cli':
-        specifier: ^2.43.0
-        version: 2.43.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+        specifier: ^2.44.0
+        version: 2.44.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@playwright/test':
         specifier: ^1.65.1
         version: 1.65.1
@@ -878,8 +878,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@giro3d/giro3d@2.0.7':
-    resolution: {integrity: sha512-Amo9dz1NCfLpMbUGJAEy3cqDV1XyMxIyIUp4IXywSpaTWtQPhcU/PRZ1VMEbm99p3CImtbAmX5cFdoxri+LCLA==}
+  '@giro3d/giro3d@2.0.8':
+    resolution: {integrity: sha512-mtVih15snu2u5e4P30LOPKCX+/jwSczNbrYq2lacYiei67N/C/gY7J96DUD3E2FbjyOEP5DP0cpjCeUNSGdYGw==}
     peerDependencies:
       ol: ~10.8.0
       proj4: ^2.19.0
@@ -1364,8 +1364,8 @@ packages:
     engines: {node: '>=8.0.0', npm: '>=5.0.0'}
     hasBin: true
 
-  '@openapitools/openapi-generator-cli@2.43.0':
-    resolution: {integrity: sha512-wXld4lrdqArcdsrldwkAHtV8JRccnNyShz+0s9jvvWqKG10D0tBpEfhI4/XfEqNGPBK+RgIAeeC6iCD6cK0vgg==}
+  '@openapitools/openapi-generator-cli@2.44.0':
+    resolution: {integrity: sha512-syMqQSv0l3uhNae9k5ypHJrafN2CH5We9f6IZR0qOdfjqOskVqsGHAIInP403ZnjFXDCk8gSgZI23KsPHJ2noQ==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
@@ -4578,7 +4578,7 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@giro3d/giro3d@2.0.7(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.187.0)':
+  '@giro3d/giro3d@2.0.8(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.187.0)':
     dependencies:
       3d-tiles-renderer: 0.4.22(three@0.187.0)
       chart.js: 3.9.1
@@ -5004,7 +5004,7 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@openapitools/openapi-generator-cli@2.43.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
+  '@openapitools/openapi-generator-cli@2.44.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:
       '@inquirer/select': 1.3.3
       '@nestjs/axios': 4.0.1(@nestjs/common@11.2.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(axios@1.21.1(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(rxjs@7.8.2)
