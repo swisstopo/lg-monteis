@@ -373,6 +373,14 @@ class MeasurementQueryRepositoryIT {
           assertEquals(300.0, row.coordinates().z());
           assertEquals(-50.0, row.alarmLimits().lower());
           assertEquals(100.0, row.alarmLimits().upper());
+          assertEquals(-100.0, row.rangeLimits().lower());
+          assertEquals(200.0, row.rangeLimits().upper());
+          assertEquals(true, row.notificationActive());
+          assertNull(row.timeout());
+          assertNull(row.notificationTriggerCount());
+          assertEquals(true, row.closelyMonitored());
+          assertEquals(-60.0, row.specialAlarmLimits().lower());
+          assertEquals(110.0, row.specialAlarmLimits().upper());
           assertEquals(true, row.active());
           assertEquals("Air temperature sensor near ventilation intake", row.comment());
           assertFalse(row.trend().isEmpty());

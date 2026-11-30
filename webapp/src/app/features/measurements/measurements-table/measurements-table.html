@@ -110,6 +110,7 @@
       [gridOptions]="{
         domLayout: 'normal',
         autoSizeStrategy: { type: 'fitCellContents' },
+        rowClassRules: rowClassRules,
       }"
       [getRowId]="getMeasurementRowId"
       (selectionChanged)="onSelectionChanged($event)"

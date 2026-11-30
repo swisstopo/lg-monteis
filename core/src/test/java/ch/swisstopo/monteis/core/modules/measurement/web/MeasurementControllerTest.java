@@ -42,6 +42,7 @@ import ch.swisstopo.monteis.core.modules.sensor.domain.Sensor;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.AlarmLimitsDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.CoordinatesDto;
+import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.RangeLimitsDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.outbound.FormulaResponseDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.outbound.SensorTypeResponseDto;
 import java.io.Writer;
@@ -270,6 +271,12 @@ class MeasurementControllerTest {
             "Temperature",
             new CoordinatesDto(100.0, 200.0, 300.0),
             new AlarmLimitsDto(-50.0, 100.0),
+            new RangeLimitsDto(-100.0, 200.0),
+            true,
+            9000,
+            3,
+            true,
+            new AlarmLimitsDto(-60.0, 110.0),
             true,
             "Air temperature sensor near ventilation intake",
             List.of(new ChartPointDto(validFrom, 12.5)),
@@ -291,6 +298,12 @@ class MeasurementControllerTest {
         .andExpect(jsonPath("$.rows[0].sensorParameterId").value(SENSOR_ID.toString()))
         .andExpect(jsonPath("$.rows[0].dasKey").value("SOL_EXPERTS__TEMP-1__temperature"))
         .andExpect(jsonPath("$.rows[0].sensorName").value("monteis-001"))
+        .andExpect(jsonPath("$.rows[0].rangeLimits.lower").value(-100.0))
+        .andExpect(jsonPath("$.rows[0].notificationActive").value(true))
+        .andExpect(jsonPath("$.rows[0].timeout").value(9000))
+        .andExpect(jsonPath("$.rows[0].notificationTriggerCount").value(3))
+        .andExpect(jsonPath("$.rows[0].closelyMonitored").value(true))
+        .andExpect(jsonPath("$.rows[0].specialAlarmLimits.upper").value(110.0))
         .andExpect(jsonPath("$.rows[0].trend[0].value").value(12.5));
 
     then(pagedRequestParser).should().parse(any());

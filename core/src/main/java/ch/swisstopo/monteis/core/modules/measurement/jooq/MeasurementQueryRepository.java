@@ -18,6 +18,7 @@ import ch.swisstopo.monteis.core.modules.measurement.web.dto.outbound.SensorDeta
 import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.AlarmLimitsDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.CoordinatesDto;
+import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.RangeLimitsDto;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -102,6 +103,14 @@ public class MeasurementQueryRepository implements MeasurementQuery {
           Map.entry("coordinates.z", SENSORS.Z),
           Map.entry("alarmLimits.lower", SENSOR_PARAMETER.LOWER_ALARM_LIMIT),
           Map.entry("alarmLimits.upper", SENSOR_PARAMETER.UPPER_ALARM_LIMIT),
+          Map.entry("rangeLimits.lower", SENSOR_PARAMETER.LOWER_RANGE_LIMIT),
+          Map.entry("rangeLimits.upper", SENSOR_PARAMETER.UPPER_RANGE_LIMIT),
+          Map.entry("notificationActive", SENSOR_PARAMETER.NOTIFICATION_ACTIVE),
+          Map.entry("timeout", SENSOR_PARAMETER.TIMEOUT),
+          Map.entry("notificationTriggerCount", SENSOR_PARAMETER.NOTIFICATION_TRIGGER_COUNT),
+          Map.entry("closelyMonitored", SENSOR_PARAMETER.CLOSELY_MONITORED),
+          Map.entry("specialAlarmLimits.lower", SENSOR_PARAMETER.LOWER_SPECIAL_ALARM_LIMIT),
+          Map.entry("specialAlarmLimits.upper", SENSOR_PARAMETER.UPPER_SPECIAL_ALARM_LIMIT),
           Map.entry("active", SENSORS.ACTIVE),
           Map.entry("comment", SENSORS.COMMENT));
 
@@ -226,6 +235,14 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                 SENSORS.Z,
                 SENSOR_PARAMETER.LOWER_ALARM_LIMIT,
                 SENSOR_PARAMETER.UPPER_ALARM_LIMIT,
+                SENSOR_PARAMETER.LOWER_RANGE_LIMIT,
+                SENSOR_PARAMETER.UPPER_RANGE_LIMIT,
+                SENSOR_PARAMETER.NOTIFICATION_ACTIVE,
+                SENSOR_PARAMETER.TIMEOUT,
+                SENSOR_PARAMETER.NOTIFICATION_TRIGGER_COUNT,
+                SENSOR_PARAMETER.CLOSELY_MONITORED,
+                SENSOR_PARAMETER.LOWER_SPECIAL_ALARM_LIMIT,
+                SENSOR_PARAMETER.UPPER_SPECIAL_ALARM_LIMIT,
                 SENSORS.ACTIVE,
                 SENSORS.COMMENT)
             .from(JOINED_FROM)
@@ -233,7 +250,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
             .orderBy(withStableTiebreaker(criteria.sortFields()))
             .limit(request.limit())
             .offset(request.offset())
-            .fetch(mapping(MeasurementRow::new));
+            // 25 columns exceed jOOQ's typed Record22 / Records.mapping limit, so map by field
+            .fetch(MeasurementQueryRepository::toMeasurementRow);
 
     Map<UUID, List<ChartPointDto>> trendByParamId = fetchTrends(rows);
 
@@ -253,6 +271,18 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                         row.sensorType(),
                         new CoordinatesDto(row.x(), row.y(), row.z()),
                         new AlarmLimitsDto(row.alarmLimitFrom(), row.alarmLimitTo()),
+                        // DB check constraints keep each limit pair fully set or fully null
+                        row.rangeLimitFrom() == null
+                            ? null
+                            : new RangeLimitsDto(row.rangeLimitFrom(), row.rangeLimitTo()),
+                        row.notificationActive(),
+                        row.timeout(),
+                        row.notificationTriggerCount(),
+                        row.closelyMonitored(),
+                        row.specialAlarmLimitFrom() == null
+                            ? null
+                            : new AlarmLimitsDto(
+                                row.specialAlarmLimitFrom(), row.specialAlarmLimitTo()),
                         row.active(),
                         row.comment(),
                         trendByParamId.getOrDefault(row.sensorParameterId(), List.of()),
@@ -310,6 +340,35 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                     r.get(SENSOR_READING_SECURED.NORM_VALUE)));
   }
 
+  private static MeasurementRow toMeasurementRow(Record r) {
+    return new MeasurementRow(
+        r.get(SENSOR_PARAMETER.ID),
+        r.get(DAS_KEY),
+        r.get(EXPERIMENTS.NAME),
+        r.get(SENSORS.NAME),
+        r.get(SENSOR_PARAMETER.NAME),
+        r.get(LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP)),
+        r.get(LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE)),
+        r.get(LATEST_READINGS.field(SENSOR_READING_SECURED.STATUS)),
+        r.get(SENSOR_PARAMETER.UNIT),
+        r.get(SENSOR_TYPES.NAME),
+        r.get(SENSORS.X),
+        r.get(SENSORS.Y),
+        r.get(SENSORS.Z),
+        r.get(SENSOR_PARAMETER.LOWER_ALARM_LIMIT),
+        r.get(SENSOR_PARAMETER.UPPER_ALARM_LIMIT),
+        r.get(SENSOR_PARAMETER.LOWER_RANGE_LIMIT),
+        r.get(SENSOR_PARAMETER.UPPER_RANGE_LIMIT),
+        r.get(SENSOR_PARAMETER.NOTIFICATION_ACTIVE),
+        r.get(SENSOR_PARAMETER.TIMEOUT),
+        r.get(SENSOR_PARAMETER.NOTIFICATION_TRIGGER_COUNT),
+        r.get(SENSOR_PARAMETER.CLOSELY_MONITORED),
+        r.get(SENSOR_PARAMETER.LOWER_SPECIAL_ALARM_LIMIT),
+        r.get(SENSOR_PARAMETER.UPPER_SPECIAL_ALARM_LIMIT),
+        r.get(SENSORS.ACTIVE),
+        r.get(SENSORS.COMMENT));
+  }
+
   // Mirrors MeasurementResponseDto minus "trend", which is fetched and merged separately by
   // fetchTrends() (see findPaged above).
   private record MeasurementRow(
@@ -328,6 +387,14 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       Double z,
       Double alarmLimitFrom,
       Double alarmLimitTo,
+      Double rangeLimitFrom,
+      Double rangeLimitTo,
+      Boolean notificationActive,
+      Integer timeout,
+      Integer notificationTriggerCount,
+      Boolean closelyMonitored,
+      Double specialAlarmLimitFrom,
+      Double specialAlarmLimitTo,
       Boolean active,
       String comment) {}
 }

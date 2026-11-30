@@ -37,7 +37,7 @@ import { createPagedDatasource } from '@ui/table/paged-datasource.factory';
 import Table from '@ui/table/table';
 import { GridApi } from 'ag-grid-community';
 import { subDays } from 'date-fns';
-import { createColumns } from './columns';
+import { createColumns, measurementRowClassRules } from './columns';
 
 interface DateTimeModel {
   date: Date | null;
@@ -141,6 +141,7 @@ export default class MeasurementsTable {
   });
 
   protected wrappedCols = createColumns(this.datePipe);
+  protected readonly rowClassRules = measurementRowClassRules;
 
   private readonly plottedIds = signal<string[]>([]);
 

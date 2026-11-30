@@ -183,10 +183,11 @@ h2 {
   margin-top: 0.3rem;
 }
 
-// MON-71: applied by the measurements table to the normalised value cell (see its columns.ts).
-// Global on purpose: ag-grid renders its cells outside any component template, so a
-// component-scoped rule would never match them.
-.measurement-state-alarm {
+// MON-71: applied by the measurements table to a whole row (see measurementRowClassRules in its
+// columns.ts). Global on purpose: ag-grid renders its rows outside any component template, so a
+// component-scoped rule would never match them. .ag-row raises specificity over ag-grid's own
+// row text color.
+.ag-row.measurement-state-alarm {
   color: var(--app-measurement-alarm-color);
 }
 
