@@ -52,7 +52,15 @@ public class JooqSensorCsvExportQueryRepository implements SensorCsvExportQueryR
           "parameter.formula.expression",
           "parameter.alarmLimits.lower",
           "parameter.alarmLimits.upper",
-          "parameter.active");
+          "parameter.active",
+          "parameter.rangeLimits.lower",
+          "parameter.rangeLimits.upper",
+          "parameter.specialAlarmLimits.lower",
+          "parameter.specialAlarmLimits.upper",
+          "parameter.notificationActive",
+          "parameter.closelyMonitored",
+          "parameter.notificationTriggerCount",
+          "parameter.timeout");
 
   private final DSLContext dsl;
 
@@ -89,7 +97,15 @@ public class JooqSensorCsvExportQueryRepository implements SensorCsvExportQueryR
                 FORMULAS.EXPRESSION,
                 SENSOR_PARAMETER.LOWER_ALARM_LIMIT,
                 SENSOR_PARAMETER.UPPER_ALARM_LIMIT,
-                SENSOR_PARAMETER.ACTIVE)
+                SENSOR_PARAMETER.ACTIVE,
+                SENSOR_PARAMETER.LOWER_RANGE_LIMIT,
+                SENSOR_PARAMETER.UPPER_RANGE_LIMIT,
+                SENSOR_PARAMETER.LOWER_SPECIAL_ALARM_LIMIT,
+                SENSOR_PARAMETER.UPPER_SPECIAL_ALARM_LIMIT,
+                SENSOR_PARAMETER.NOTIFICATION_ACTIVE,
+                SENSOR_PARAMETER.CLOSELY_MONITORED,
+                SENSOR_PARAMETER.NOTIFICATION_TRIGGER_COUNT,
+                SENSOR_PARAMETER.TIMEOUT)
             .from(JooqSensorParameterRowQueryRepository.joinedFrom())
             .where(criteria.condition())
             .orderBy(
@@ -117,7 +133,15 @@ public class JooqSensorCsvExportQueryRepository implements SensorCsvExportQueryR
                 r.get(FORMULAS.EXPRESSION),
                 r.get(SENSOR_PARAMETER.LOWER_ALARM_LIMIT),
                 r.get(SENSOR_PARAMETER.UPPER_ALARM_LIMIT),
-                r.get(SENSOR_PARAMETER.ACTIVE)));
+                r.get(SENSOR_PARAMETER.ACTIVE),
+                r.get(SENSOR_PARAMETER.LOWER_RANGE_LIMIT),
+                r.get(SENSOR_PARAMETER.UPPER_RANGE_LIMIT),
+                r.get(SENSOR_PARAMETER.LOWER_SPECIAL_ALARM_LIMIT),
+                r.get(SENSOR_PARAMETER.UPPER_SPECIAL_ALARM_LIMIT),
+                r.get(SENSOR_PARAMETER.NOTIFICATION_ACTIVE),
+                r.get(SENSOR_PARAMETER.CLOSELY_MONITORED),
+                r.get(SENSOR_PARAMETER.NOTIFICATION_TRIGGER_COUNT),
+                r.get(SENSOR_PARAMETER.TIMEOUT)));
         writer.flush();
       }
     }
