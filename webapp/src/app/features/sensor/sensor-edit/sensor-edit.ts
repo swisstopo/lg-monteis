@@ -40,7 +40,14 @@ import { toErrorDtos } from '@core/http/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { FormErrorService } from '@core/utils/form-error.service';
 import { ExperimentService } from '@features/experiment/services/experiment.service';
-import { Das, getDasMetadata, getUnitMetadata, Unit } from '@features/sensor/models/sensor.model';
+import {
+  Das,
+  getDasMetadata,
+  getUnitMetadata,
+  hoursToSeconds,
+  secondsToHours,
+  Unit,
+} from '@features/sensor/models/sensor.model';
 import { SensorDocumentSource } from '@features/sensor/services/sensor-document.source';
 import { SensorService } from '@features/sensor/services/sensor.service';
 import { translate, TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -133,15 +140,6 @@ function blankParameter(): SensorParameterFormData {
     specialAlarmLimits: { lower: null, upper: null },
     active: true,
   };
-}
-
-// The timeout is entered in hours (e.g. 2.5) and stored in whole seconds (9000).
-export function secondsToHours(seconds: number | undefined): number | null {
-  return seconds == null ? null : seconds / 3600;
-}
-
-export function hoursToSeconds(hours: number | null): number | undefined {
-  return hours === null ? undefined : Math.round(hours * 3600);
 }
 
 function toLimitsDto(limits: OptionalLimits): { lower: number; upper: number } | undefined {
