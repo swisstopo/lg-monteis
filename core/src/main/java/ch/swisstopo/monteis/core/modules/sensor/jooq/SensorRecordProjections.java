@@ -34,8 +34,7 @@ public final class SensorRecordProjections {
         Unit.valueOf(r.get(SENSOR_PARAMETER.UNIT).name()),
         new FormulaResponseDto(
             r.get(FORMULAS.ID), r.get(FORMULAS.EXPRESSION), r.get(FORMULAS.VERSION)),
-        new AlarmLimitsDto(
-            r.get(SENSOR_PARAMETER.LOWER_ALARM_LIMIT), r.get(SENSOR_PARAMETER.UPPER_ALARM_LIMIT)),
+        toAlarmLimits(r),
         toRangeLimits(r),
         r.get(SENSOR_PARAMETER.NOTIFICATION_ACTIVE),
         r.get(SENSOR_PARAMETER.TIMEOUT),
@@ -44,6 +43,13 @@ public final class SensorRecordProjections {
         toSpecialAlarmLimits(r),
         r.get(SENSOR_PARAMETER.ACTIVE),
         r.get(SENSOR_PARAMETER.VERSION));
+  }
+
+  private static AlarmLimitsDto toAlarmLimits(Record r) {
+    Double lower = r.get(SENSOR_PARAMETER.LOWER_ALARM_LIMIT);
+    return lower == null
+        ? null
+        : new AlarmLimitsDto(lower, r.get(SENSOR_PARAMETER.UPPER_ALARM_LIMIT));
   }
 
   private static RangeLimitsDto toRangeLimits(Record r) {

@@ -94,6 +94,25 @@ class SensorConfigPublisherTest {
   }
 
   @Test
+  void should_publish_null_bounds_when_parameter_has_no_alarm_limits() {
+    // given
+    String topic = "internal-sensor-config";
+    SensorConfigPublisher publisher = new SensorConfigPublisher(kafkaTemplate, topic);
+    SensorParameter parameter = parameter(UUID.randomUUID(), true, "temperature");
+    parameter.setAlarmLimits(null);
+
+    // when
+    publisher.publish(sensor(), parameter);
+
+    // then
+    then(kafkaTemplate)
+        .should()
+        .send(eq(topic), eq("SOL_EXPERTS__BH12-P03__temperature"), configCaptor.capture());
+    assertThat(configCaptor.getValue().getUpperBound()).isNull();
+    assertThat(configCaptor.getValue().getLowerBound()).isNull();
+  }
+
+  @Test
   void should_publish_inactive_parameter() {
     // given: active only filters what the UI fetches - the pipeline still needs an inactive
     // parameter's config to keep normalizing/backfilling its readings correctly.

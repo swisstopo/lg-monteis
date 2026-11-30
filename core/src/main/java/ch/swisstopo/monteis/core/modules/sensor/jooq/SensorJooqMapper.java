@@ -51,8 +51,7 @@ public interface SensorJooqMapper {
   @Mapping(target = "unit", source = "paramRecord.unit")
   @Mapping(target = "active", source = "paramRecord.active")
   @Mapping(target = "version", source = "paramRecord.version")
-  @Mapping(target = "alarmLimits.lower", source = "paramRecord.lowerAlarmLimit")
-  @Mapping(target = "alarmLimits.upper", source = "paramRecord.upperAlarmLimit")
+  @Mapping(target = "alarmLimits", source = "paramRecord", qualifiedByName = "alarmLimits")
   @Mapping(target = "rangeLimits", source = "paramRecord", qualifiedByName = "rangeLimits")
   @Mapping(target = "notificationActive", source = "paramRecord.notificationActive")
   @Mapping(target = "timeout", source = "paramRecord.timeout")
@@ -68,6 +67,13 @@ public interface SensorJooqMapper {
       SensorParameterRecord paramRecord,
       FormulasRecord formulaRecord,
       SensorTypesRecord typeRecord);
+
+  @Named("alarmLimits")
+  default AlarmLimits toAlarmLimits(SensorParameterRecord r) {
+    return r.getLowerAlarmLimit() == null
+        ? null
+        : new AlarmLimits(r.getLowerAlarmLimit(), r.getUpperAlarmLimit());
+  }
 
   @Named("rangeLimits")
   default RangeLimits toRangeLimits(SensorParameterRecord r) {
