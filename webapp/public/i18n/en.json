@@ -253,7 +253,6 @@
         "label": "Parameter Active"
       },
       "addButton": "Add Parameter",
-      "removeButton": "Remove Parameter",
       "deleteButton": "Delete",
       "notificationActive": {
         "label": "Notification active"
@@ -330,6 +329,12 @@
     },
     "specialAlarmLimits": {
       "required": "Special alarm limits are required while the parameter is closely monitored"
+    },
+    "alarmLimits": {
+      "invalid": "The lower alarm limit ({{lower}}) must not be higher than the upper alarm limit ({{upper}})"
+    },
+    "rangeLimits": {
+      "invalid": "The lower range limit ({{lower}}) must not be higher than the upper range limit ({{upper}})"
     },
     "validation": {
       "wholeNumber": "Enter a whole number"
