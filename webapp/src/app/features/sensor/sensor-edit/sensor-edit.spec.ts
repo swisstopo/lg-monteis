@@ -6,11 +6,12 @@ import { PermissionsService } from '@core/auth/permissions.service';
 import { SensorResponseDto } from '@core/generated';
 import { ToastService } from '@core/notifications/toast.service';
 import { ExperimentService } from '@features/experiment/services/experiment.service';
+import { hoursToSeconds, secondsToHours } from '@features/sensor/models/sensor.model';
 import { SensorService } from '@features/sensor/services/sensor.service';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Documents } from '@ui/documents/documents';
 import { describe, expect, it, vi } from 'vitest';
-import SensorEdit, { hoursToSeconds, secondsToHours } from './sensor-edit';
+import SensorEdit from './sensor-edit';
 
 @Component({ selector: 'app-documents', template: '' })
 class DocumentsStub {
@@ -128,6 +129,7 @@ describe('timeout conversion', () => {
     [2.5, 9000],
     [1, 3600],
     [0.25, 900],
+    [0.0003, 1],
   ])('stores %s hours as %s seconds', (hours, seconds) => {
     expect(hoursToSeconds(hours)).toBe(seconds);
     expect(secondsToHours(seconds)).toBe(hours);

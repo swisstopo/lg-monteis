@@ -6,7 +6,12 @@ import {
   SensorParameterResponseDto,
   SensorParameterRowResponseDto,
 } from '@core/generated';
-import { getDasMetadata, getUnitMetadata, Unit } from '@features/sensor/models/sensor.model';
+import {
+  getDasMetadata,
+  getUnitMetadata,
+  secondsToHours,
+  Unit,
+} from '@features/sensor/models/sensor.model';
 import { TranslateService } from '@ngx-translate/core';
 import { MultiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
 import { TableColumn } from '@ui/table/table.types';
@@ -208,7 +213,7 @@ export function createColumns(): TableColumn<SensorParameterRowResponseDto>[] {
       field: 'parameter.timeout',
       headerName: translateService.translate('sensor.parameter.timeout.label')(),
       sortable: true,
-      valueFormatter: (params) => (params.value == null ? '' : `${params.value / 3600} h`),
+      valueFormatter: (params) => (params.value == null ? '' : `${secondsToHours(params.value)} h`),
     },
     {
       field: 'parameter.active',

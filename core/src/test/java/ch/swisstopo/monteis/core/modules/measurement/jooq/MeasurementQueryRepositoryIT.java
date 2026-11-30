@@ -704,7 +704,7 @@ class MeasurementQueryRepositoryIT {
       assertEquals(EXPERIMENT_ALPHA, mainExperiment.id());
       assertEquals("Mont Terri Alpha", mainExperiment.name());
       assertEquals(
-          new PeriodDto(LocalDate.of(2024, Month.JANUARY, 15), LocalDate.of(2024, 6, 30)),
+          new PeriodDto(LocalDate.of(2024, Month.JANUARY, 15), LocalDate.of(2024, Month.JUNE, 30)),
           mainExperiment.period());
       assertEquals(Status.UPCOMING, mainExperiment.status());
       assertEquals(1, mainExperiment.version());

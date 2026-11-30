@@ -202,12 +202,12 @@ test('should close dialog on cancel', async ({ page }) => {
 test('should add and remove a parameter', async ({ page }) => {
   const dialog = await openCreateSensorDialog(page);
   const firstBlock = firstParameter(dialog);
-  await expect(firstBlock.getByLabel('Remove Parameter')).toBeDisabled();
+  await expect(firstBlock.getByLabel('Delete', { exact: true })).toBeDisabled();
 
   await dialog.getByRole('button', { name: 'Add Parameter' }).click();
   const secondBlock = dialog.getByTestId('parameter-block-1');
   await expect(secondBlock).toBeVisible();
-  await expect(firstBlock.getByLabel('Remove Parameter')).toBeEnabled();
+  await expect(firstBlock.getByLabel('Delete', { exact: true })).toBeEnabled();
 
   await secondBlock.getByLabel('Parameter Name').fill('Second Parameter');
   await secondBlock.getByLabel('Unit').click();
@@ -217,7 +217,7 @@ test('should add and remove a parameter', async ({ page }) => {
   await secondBlock.getByLabel('Alarm Limit Low', { exact: true }).fill('0');
   await secondBlock.getByLabel('Alarm Limit High', { exact: true }).fill('10');
 
-  await secondBlock.getByLabel('Remove Parameter').click();
+  await secondBlock.getByLabel('Delete', { exact: true }).click();
   await expect(secondBlock).not.toBeVisible();
-  await expect(firstBlock.getByLabel('Remove Parameter')).toBeDisabled();
+  await expect(firstBlock.getByLabel('Delete', { exact: true })).toBeDisabled();
 });
