@@ -115,13 +115,13 @@ export function createColumns(datePipe: DatePipe): TableColumn<MeasurementRespon
     },
     {
       field: 'alarmLimits.lower',
-      headerName: translateService.translate('sensor.alarmLimit.from.label')(),
+      headerName: translateService.translate('sensor.alarmLimit.low.label')(),
       sortable: true,
       filter: 'agNumberColumnFilter',
     },
     {
       field: 'alarmLimits.upper',
-      headerName: translateService.translate('sensor.alarmLimit.to.label')(),
+      headerName: translateService.translate('sensor.alarmLimit.high.label')(),
       sortable: true,
       filter: 'agNumberColumnFilter',
     },

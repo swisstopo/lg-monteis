@@ -461,24 +461,24 @@ class MeasurementQueryRepositoryIT {
               formula,
               new AlarmLimits(0.0, 100.0),
               new RangeLimits(-1000.0, 1000.0),
-                  false,
-                  null,
-                  null,
-                  false,
-                  null,
-                  true);
-          Sensor sensor =
-              new Sensor(
-                  "No Reading Sensor",
-                  "NOREAD-1",
-                  Das.SOL_EXPERTS,
-                  null,
-                  null,
-                  new Coordinates(0d, 0d, 0d),
-                  true,
-                  null);
-          sensor.setParameters(new ArrayList<>(List.of(parameter)));
-          sensorRepository.create(sensor);
+              false,
+              null,
+              null,
+              false,
+              null,
+              true);
+      Sensor sensor =
+          new Sensor(
+              "No Reading Sensor",
+              "NOREAD-1",
+              Das.SOL_EXPERTS,
+              null,
+              null,
+              new Coordinates(0d, 0d, 0d),
+              true,
+              null);
+      sensor.setParameters(new ArrayList<>(List.of(parameter)));
+      sensorRepository.create(sensor);
 
       PagedRequest request =
           new PagedRequest(

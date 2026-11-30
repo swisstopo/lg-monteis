@@ -158,17 +158,17 @@ class JooqSensorCsvExportQueryRepositoryIT {
               "", // parameter.alarmLimits.lower
               "", // parameter.alarmLimits.upper
               "", // parameter.active
-                  "", // parameter.rangeLimits.lower
-                  "", // parameter.rangeLimits.upper
-                  "", // parameter.specialAlarmLimits.lower
-                  "", // parameter.specialAlarmLimits.upper
-                  "", // parameter.notificationActive
-                  "", // parameter.closelyMonitored
-                  "", // parameter.notificationTriggerCount
-                  "" // parameter.timeout
-                  ),
-              lines.get(1));
-        });
+              "", // parameter.rangeLimits.lower
+              "", // parameter.rangeLimits.upper
+              "", // parameter.specialAlarmLimits.lower
+              "", // parameter.specialAlarmLimits.upper
+              "", // parameter.notificationActive
+              "", // parameter.closelyMonitored
+              "", // parameter.notificationTriggerCount
+              "" // parameter.timeout
+              ),
+          lines.get(1));
+    });
   }
 
   @Test
@@ -235,48 +235,47 @@ class JooqSensorCsvExportQueryRepositoryIT {
   @Test
   @Transactional
   void should_stream_the_monitoring_fields_of_a_parameter() {
-    SecurityContextTestSupport.runAsAdmin(
-        () -> {
-          // given
-          Formula formula = new Formula();
-          formula.setExpression("x");
-          Sensor sensor = createDummySensor("CSV-MONITOR-01", "UniqueCsvMonitorName", "x");
-          sensor.setParameters(
-              new ArrayList<>(
-                  List.of(
-                      new SensorParameter(
-                          "Monitored Param",
-                          "value",
-                          new SensorType(null, "Other", null),
-                          Unit.METER,
-                          formula,
-                          new AlarmLimits(0.0, 100.0),
-                          new RangeLimits(-1000.0, 1000.0),
-                          true,
-                          9000,
-                          3,
-                          true,
-                          new AlarmLimits(-10.0, 110.0),
-                          true))));
-          sensorRepository.create(sensor);
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      // given
+      Formula formula = new Formula();
+      formula.setExpression("x");
+      Sensor sensor = createDummySensor("CSV-MONITOR-01", "UniqueCsvMonitorName", "x");
+      sensor.setParameters(
+          new ArrayList<>(
+              List.of(
+                  new SensorParameter(
+                      "Monitored Param",
+                      "value",
+                      new SensorType(null, "Other", null),
+                      Unit.METER,
+                      formula,
+                      new AlarmLimits(0.0, 100.0),
+                      new RangeLimits(-1000.0, 1000.0),
+                      true,
+                      9000,
+                      3,
+                      true,
+                      new AlarmLimits(-10.0, 110.0),
+                      true))));
+      sensorRepository.create(sensor);
 
-          PagedRequest request =
-              new PagedRequest(
-                  0,
-                  10,
-                  List.of(),
-                  Map.of("name", new TextFilterModel("contains", "uniquecsvmonitor", null)));
+      PagedRequest request =
+          new PagedRequest(
+              0,
+              10,
+              List.of(),
+              Map.of("name", new TextFilterModel("contains", "uniquecsvmonitor", null)));
 
-          // when
-          String csv = streamToString(request);
+      // when
+      String csv = streamToString(request);
 
-          // then
-          List<String> lines = List.of(csv.split("\r\n"));
-          assertEquals(2, lines.size(), "Header plus exactly one row");
-          assertTrue(
-              lines.get(1).endsWith(";true;-1000.0;1000.0;-10.0;110.0;true;true;3;9000"),
-              "Monitoring fields must follow parameter.active: " + lines.get(1));
-        });
+      // then
+      List<String> lines = List.of(csv.split("\r\n"));
+      assertEquals(2, lines.size(), "Header plus exactly one row");
+      assertTrue(
+          lines.get(1).endsWith(";true;-1000.0;1000.0;-10.0;110.0;true;true;3;9000"),
+          "Monitoring fields must follow parameter.active: " + lines.get(1));
+    });
   }
 
   @Test

@@ -170,13 +170,13 @@ export function createColumns(): TableColumn<SensorParameterRowResponseDto>[] {
     },
     {
       field: 'parameter.alarmLimits.lower',
-      headerName: translateService.translate('sensor.alarmLimit.from.label')(),
+      headerName: translateService.translate('sensor.alarmLimit.low.label')(),
       sortable: true,
       filter: 'agNumberColumnFilter',
     },
     {
       field: 'parameter.alarmLimits.upper',
-      headerName: translateService.translate('sensor.alarmLimit.to.label')(),
+      headerName: translateService.translate('sensor.alarmLimit.high.label')(),
       sortable: true,
       filter: 'agNumberColumnFilter',
     },

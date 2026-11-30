@@ -360,7 +360,7 @@
           </mat-form-field>
 
           <mat-form-field appearance="outline">
-            <mat-label>{{ 'sensor.alarmLimit.from.label' | translate }}</mat-label>
+            <mat-label>{{ 'sensor.alarmLimit.low.label' | translate }}</mat-label>
             <input matInput type="number" [formField]="parameter.alarmLimits.lower" />
             @if (
               parameter.alarmLimits.lower().touched() && parameter.alarmLimits.lower().invalid()
@@ -374,7 +374,7 @@
           </mat-form-field>
 
           <mat-form-field appearance="outline">
-            <mat-label>{{ 'sensor.alarmLimit.to.label' | translate }}</mat-label>
+            <mat-label>{{ 'sensor.alarmLimit.high.label' | translate }}</mat-label>
             <input matInput type="number" [formField]="parameter.alarmLimits.upper" />
             @if (
               parameter.alarmLimits.upper().touched() && parameter.alarmLimits.upper().invalid()

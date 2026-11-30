@@ -85,10 +85,7 @@ interface SensorParameterFormData {
   formula: {
     expression: string;
   };
-  alarmLimits: {
-    lower: number;
-    upper: number;
-  };
+  alarmLimits: OptionalLimits;
   rangeLimits: OptionalLimits;
   notificationActive: boolean;
   timeout: number | null;
@@ -131,7 +128,7 @@ function blankParameter(): SensorParameterFormData {
     unit: WriteSensorParameterDto.UnitEnum.Ampere,
     type: { name: '' },
     formula: { expression: '' },
-    alarmLimits: { lower: 0, upper: 100 },
+    alarmLimits: { lower: null, upper: null },
     rangeLimits: { lower: null, upper: null },
     notificationActive: false,
     timeout: null,
@@ -160,8 +157,8 @@ function domainModelToFormModel(domainModel: SensorResponseDto): SensorFormData 
           type: { name: parameter.type?.name ?? '' },
           formula: { expression: parameter.formula?.expression ?? '' },
           alarmLimits: {
-            lower: parameter.alarmLimits?.lower ?? 0,
-            upper: parameter.alarmLimits?.upper ?? 100,
+            lower: parameter.alarmLimits?.lower ?? null,
+            upper: parameter.alarmLimits?.upper ?? null,
           },
           rangeLimits: {
             lower: parameter.rangeLimits?.lower ?? null,
@@ -390,35 +387,24 @@ export default class SensorEdit {
           message: translate('sensor.formula.validation.maxLength')(),
         });
         required(parameter.alarmLimits.lower, {
-          message: translate('sensor.alarmLimit.from.validation.required')(),
+          when: ({ valueOf }) => valueOf(parameter.notificationActive),
+          message: translate('sensor.alarmLimit.validation.requiredForNotification')(),
         });
         required(parameter.alarmLimits.upper, {
-          message: translate('sensor.alarmLimit.to.validation.required')(),
+          when: ({ valueOf }) => valueOf(parameter.notificationActive),
+          message: translate('sensor.alarmLimit.validation.requiredForNotification')(),
         });
-        validate(parameter.alarmLimits.lower, ({ value, valueOf }) => {
-          const lower = value();
-          const upper = valueOf(parameter.alarmLimits.upper);
-          if (lower > upper) {
-            return {
-              kind: 'bounds',
-              message: this.translateService.translate(
-                'sensor.alarmLimit.from.validation.bounds',
-              )(),
-            };
-          }
-          return undefined;
+        required(parameter.alarmLimits.lower, {
+          when: ({ valueOf }) =>
+            !valueOf(parameter.notificationActive) && valueOf(parameter.alarmLimits.upper) !== null,
+          message: translate('sensor.alarmLimit.validation.bothRequired')(),
         });
-        validate(parameter.alarmLimits.upper, ({ value, valueOf }) => {
-          const upper = value();
-          const lower = valueOf(parameter.alarmLimits.lower);
-          if (upper < lower) {
-            return {
-              kind: 'bounds',
-              message: this.translateService.translate('sensor.alarmLimit.to.validation.bounds')(),
-            };
-          }
-          return undefined;
+        required(parameter.alarmLimits.upper, {
+          when: ({ valueOf }) =>
+            !valueOf(parameter.notificationActive) && valueOf(parameter.alarmLimits.lower) !== null,
+          message: translate('sensor.alarmLimit.validation.bothRequired')(),
         });
+        this.validateLimitBounds(parameter.alarmLimits, 'sensor.alarmLimit');
 
         validate(parameter.timeout, ({ value }) =>
           value() === null || hoursToSeconds(value())! > 0
@@ -628,10 +614,7 @@ export default class SensorEdit {
         dasParameterAlias: parameter.dasParameterAlias?.trim() || undefined,
         unit: parameter.unit,
         type: { name: parameter.type.name },
-        alarmLimits: {
-          lower: Number(parameter.alarmLimits.lower),
-          upper: Number(parameter.alarmLimits.upper),
-        },
+        alarmLimits: toLimitsDto(parameter.alarmLimits),
         rangeLimits: toLimitsDto(parameter.rangeLimits),
         notificationActive: parameter.notificationActive,
         timeout: hoursToSeconds(parameter.timeout),
