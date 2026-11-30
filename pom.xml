@@ -69,6 +69,12 @@
 
     <jooq.codegen.skip>false</jooq.codegen.skip>
 
+    <!-- Since maven-failsafe-plugin 3.6 (Spring Boot 4.2), -DskipTests no longer skips
+         integration tests. Default skipITs to skipTests so CI's `install -DskipTests` steps and
+         the README commands keep skipping ITs; -DskipITs still works on its own. -->
+    <skipTests>false</skipTests>
+    <skipITs>${skipTests}</skipITs>
+
   </properties>
 
   <dependencyManagement>

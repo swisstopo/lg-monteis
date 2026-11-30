@@ -198,6 +198,11 @@
             <goals>
               <goal>stop</goal>
             </goals>
+            <configuration>
+              <!-- Must mirror the start execution: since Spring Boot 4.2, stop reads the JMX
+                   password file that start writes, so stopping a never-started app fails. -->
+              <skip>${openapi.codegen.skip}</skip>
+            </configuration>
           </execution>
         </executions>
       </plugin>
