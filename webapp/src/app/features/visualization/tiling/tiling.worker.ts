@@ -1,9 +1,8 @@
-import { tileIfcFile, TilingProgressPhase } from './ifc-tiler';
-import { OctreeConfig } from './octree';
+import { tileIfcFile, TilingConfig, TilingProgressPhase } from './ifc-tiler';
 
 export interface TilingWorkerRequest {
   ifcBytes: ArrayBuffer;
-  config: OctreeConfig;
+  config: TilingConfig;
 }
 
 export type TilingWorkerResponse =
