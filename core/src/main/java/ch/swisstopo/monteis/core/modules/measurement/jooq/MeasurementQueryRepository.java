@@ -251,7 +251,9 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                     row.unit().name(),
                     row.sensorType(),
                     new CoordinatesDto(row.x(), row.y(), row.z()),
-                    new AlarmLimitsDto(row.alarmLimitFrom(), row.alarmLimitTo()),
+                    row.alarmLimitFrom() == null
+                        ? null
+                        : new AlarmLimitsDto(row.alarmLimitFrom(), row.alarmLimitTo()),
                     row.active(),
                     row.comment(),
                     trendByParamId.getOrDefault(row.sensorParameterId(), List.of()),

@@ -385,62 +385,62 @@ class JooqSensorRepositoryIT {
   @Test
   @Transactional
   void should_persist_and_read_back_monitoring_settings() {
-    SecurityContextTestSupport.runAsAdmin(
-        () -> {
-          // Arrange
-          Sensor sensor = createDummySensor("MON-001", "Monitored Sensor", "x");
-          SensorParameter parameter = sensor.getParameters().getFirst();
-          parameter.setRangeLimits(new RangeLimits(-100.0, 200.0));
-          parameter.setNotificationActive(true);
-          parameter.setCloselyMonitored(true);
-          parameter.setSpecialAlarmLimits(new AlarmLimits(-60.0, 110.0));
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      // Arrange
+      Sensor sensor = createDummySensor("MON-001", "Monitored Sensor", "x");
+      SensorParameter parameter = sensor.getParameters().getFirst();
+      parameter.setRangeLimits(new RangeLimits(-100.0, 200.0));
+      parameter.setNotificationActive(true);
+      parameter.setCloselyMonitored(true);
+      parameter.setSpecialAlarmLimits(new AlarmLimits(-60.0, 110.0));
 
-          // Act
-          Sensor saved = repository.create(sensor);
-          SensorParameter found =
-              repository.findById(saved.getId()).orElseThrow().getParameters().getFirst();
+      // Act
+      Sensor saved = repository.create(sensor);
+      SensorParameter found =
+          repository.findById(saved.getId()).orElseThrow().getParameters().getFirst();
 
-          // Assert
-          assertAll(
-              () -> assertEquals(new RangeLimits(-100.0, 200.0), found.getRangeLimits()),
-              () -> assertTrue(found.getNotificationActive()),
-              () -> assertTrue(found.getCloselyMonitored()),
-              () -> assertEquals(new AlarmLimits(-60.0, 110.0), found.getSpecialAlarmLimits()));
-        });
+      // Assert
+      assertAll(
+          () -> assertEquals(new RangeLimits(-100.0, 200.0), found.getRangeLimits()),
+          () -> assertTrue(found.getNotificationActive()),
+          () -> assertTrue(found.getCloselyMonitored()),
+          () -> assertEquals(new AlarmLimits(-60.0, 110.0), found.getSpecialAlarmLimits()));
+    });
   }
 
   @Test
   @Transactional
   void should_clear_optional_monitoring_settings_on_update() {
-    SecurityContextTestSupport.runAsAdmin(
-        () -> {
-          // Arrange
-          Sensor sensor = createDummySensor("MON-002", "Monitored Sensor", "x");
-          SensorParameter parameter = sensor.getParameters().getFirst();
-          parameter.setRangeLimits(new RangeLimits(-100.0, 200.0));
-          parameter.setNotificationActive(true);
-          parameter.setCloselyMonitored(true);
-          parameter.setSpecialAlarmLimits(new AlarmLimits(-60.0, 110.0));
-          Sensor saved = repository.create(sensor);
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      // Arrange
+      Sensor sensor = createDummySensor("MON-002", "Monitored Sensor", "x");
+      SensorParameter parameter = sensor.getParameters().getFirst();
+      parameter.setRangeLimits(new RangeLimits(-100.0, 200.0));
+      parameter.setNotificationActive(true);
+      parameter.setCloselyMonitored(true);
+      parameter.setSpecialAlarmLimits(new AlarmLimits(-60.0, 110.0));
+      Sensor saved = repository.create(sensor);
 
-          SensorParameter savedParameter = saved.getParameters().getFirst();
-          savedParameter.setRangeLimits(null);
-          savedParameter.setNotificationActive(false);
-          savedParameter.setCloselyMonitored(false);
-          savedParameter.setSpecialAlarmLimits(null);
+      SensorParameter savedParameter = saved.getParameters().getFirst();
+      savedParameter.setAlarmLimits(null);
+      savedParameter.setRangeLimits(null);
+      savedParameter.setNotificationActive(false);
+      savedParameter.setCloselyMonitored(false);
+      savedParameter.setSpecialAlarmLimits(null);
 
-          // Act
-          repository.update(saved);
-          SensorParameter found =
-              repository.findById(saved.getId()).orElseThrow().getParameters().getFirst();
+      // Act
+      repository.update(saved);
+      SensorParameter found =
+          repository.findById(saved.getId()).orElseThrow().getParameters().getFirst();
 
-          // Assert
-          assertAll(
-              () -> assertNull(found.getRangeLimits()),
-              () -> assertFalse(found.getNotificationActive()),
-              () -> assertFalse(found.getCloselyMonitored()),
-              () -> assertNull(found.getSpecialAlarmLimits()));
-        });
+      // Assert
+      assertAll(
+          () -> assertNull(found.getAlarmLimits()),
+          () -> assertNull(found.getRangeLimits()),
+          () -> assertFalse(found.getNotificationActive()),
+          () -> assertFalse(found.getCloselyMonitored()),
+          () -> assertNull(found.getSpecialAlarmLimits()));
+    });
   }
 
   @Test

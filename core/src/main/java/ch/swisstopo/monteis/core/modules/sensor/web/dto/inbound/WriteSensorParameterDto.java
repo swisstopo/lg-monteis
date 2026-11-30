@@ -22,7 +22,11 @@ public record WriteSensorParameterDto(
     @NullOrNotBlank @Size(max = 255) String dasParameterAlias,
     @NotNull Unit unit,
     @NotNull @Valid WriteSensorTypeDto type,
-    @NotNull @Valid AlarmLimitsDto alarmLimits,
+    @Schema(
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED,
+            description = "Required while notificationActive is true.")
+        @Valid
+        AlarmLimitsDto alarmLimits,
     @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Valid RangeLimitsDto rangeLimits,
     @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Omit for false.")
         Boolean notificationActive,
@@ -49,6 +53,12 @@ public record WriteSensorParameterDto(
         WriteFormulaDto formula,
     @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Null(groups = Create.class)
         Integer version) {
+
+  @JsonIgnore
+  @AssertTrue(message = "sensor.alarmLimits.required")
+  public boolean isAlarmLimitsPresentWhenNotificationActive() {
+    return !Boolean.TRUE.equals(notificationActive) || alarmLimits != null;
+  }
 
   @JsonIgnore
   @AssertTrue(message = "sensor.specialAlarmLimits.required")

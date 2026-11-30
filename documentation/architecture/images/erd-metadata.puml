@@ -182,8 +182,8 @@ entity "Sensor_Parameter" as sensor_param {
   * <color:#1976D2><&link-intact></color> type_id : UUID
   * unit : UNIT_ENUM
   * <color:#1976D2><&link-intact></color> formula_id : UUID
-  * lower_alarm_limit : DOUBLE PRECISION
-  * upper_alarm_limit : DOUBLE PRECISION
+    lower_alarm_limit : DOUBLE PRECISION
+    upper_alarm_limit : DOUBLE PRECISION
   * active : BOOLEAN
   - comment : VARCHAR(4096)
   --
