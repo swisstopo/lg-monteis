@@ -52,21 +52,6 @@
          runner so CI actually exercises the version that migrates cloud RDS/TimescaleDB. -->
     <flyway.version>13.13.0</flyway.version>
 
-    <!-- Override the Spring Boot BOM's managed tomcat.version to pull the patched
-         tomcat-embed-core 11.0.25. Fixes CVE-2026-65182 (security constraint bypass),
-         CVE-2026-65905 (DIGEST auth replay bypass) and CVE-2026-68525 (FORM auth
-         bypass) in tomcat-embed-core 11.0.24, caught by the Trivy scan. Spring Boot
-         4.1.1 is currently the latest release and still manages the vulnerable 11.0.24.
-         Drop this override once the Spring Boot BOM manages >= 11.0.25. -->
-    <tomcat.version>11.0.25</tomcat.version>
-
-    <!-- Override the Spring Boot BOM's managed Jackson 3 and Jackson 2 BOM versions to fix
-         CVE-2026-89407, CVE-2026-89425, CVE-2026-68497, CVE-2026-91776 and CVE-2026-91777,
-         caught by the Trivy scan. Overriding the BOMs keeps every Jackson module on the same
-         version. Drop this override once the Spring Boot BOM manages >= 3.1.7 and >= 2.21.7. -->
-    <jackson-bom.version>3.1.7</jackson-bom.version>
-    <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
-
     <!-- Pin lz4-java (transitive via kafka-clients, not managed by the Spring Boot BOM) to
          1.11.4 to fix CVE-2026-106451 (TOCTOU on the native library in the shared tmp dir).
          Drop this pin and the dependencyManagement entry once kafka-clients pulls >= 1.11.4. -->
