@@ -38,77 +38,6 @@ import { TilesFetch, TilesFetchPlugin } from './tiles-fetch-plugin';
 
 const BLACK = new Color('#000');
 
-// these are mock positions until we get the real positions from the api. the keys are the dev and
-// local seed ids, anywhere else nothing matches and every sphere ends up wherever the api
-// coordinates say, today `0/0/0` for all of them.
-// MON-203: this table and the branch reading it in `createSensorObject3D` have to go together.
-// that branch is checked before `sensor.coordinates`, so as long as it exists the mock wins over
-// whatever the api sends
-const SENSOR_POSITIONS_MOCK: Record<string, Vector3Like> = {
-  // dev sensors
-  // Demo 1
-  '01a066a9-9775-79b0-98dd-dc4bac1c6269': {
-    x: -55.3,
-    y: -103.5,
-    z: -4.7,
-  },
-  // Demo 3
-  '01a066a9-9775-79b8-ba51-fc1d72220b92': {
-    x: -55.0,
-    y: -101.5,
-    z: -6.8,
-  },
-  // Demo 4
-  '01a066a9-9775-79bf-bf9c-c567ecf1c848': {
-    x: -57.0,
-    y: -99.6,
-    z: -4.6,
-  },
-  // Demo Sensor
-  '01a066a9-9775-79a4-a762-ee0a6eda9f65': {
-    x: -57.7,
-    y: -97.0,
-    z: 0.3,
-  },
-  // Test Sensor 01
-  '01a066a9-9775-78be-b6a1-efbd8a6c2900': {
-    x: -63.1,
-    y: -101.3,
-    z: -4.2,
-  },
-  // Local sensors
-  // Air temperature sensor near ventilation intake
-  '00000000-0000-7000-8000-000000000201': {
-    x: -64,
-    y: -94,
-    z: 0,
-  },
-  // Radial stress/pressure sensor
-  '00000000-0000-7000-8000-000000000202': {
-    x: -58,
-    y: -95,
-    z: -5,
-  },
-  // Displacement monitoring sensor
-  '00000000-0000-7000-8000-000000000203': {
-    x: -56,
-    y: -95,
-    z: -9,
-  },
-  // Flow/volume monitoring sensor
-  '00000000-0000-7000-8000-000000000204': {
-    x: -42,
-    y: -100,
-    z: -18,
-  },
-  // Admin-only flow sensor
-  '00000000-0000-7000-8000-000000000205': {
-    x: -36,
-    y: -100,
-    z: -19,
-  },
-};
-
 // MON-203: this builds the popup as a string that `setInfo` writes with `innerHTML`, so a sensor
 // name or comment coming from the api is interpreted as markup. should be a real angular template,
 // or at minimum `textContent`
@@ -464,9 +393,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
     let geom = new SphereGeometry(0.3, 32, 16);
     let sensor3D = new Mesh(geom, new MeshLambertMaterial({ color: 0x02cb02 }));
     let sensorCoordinates;
-    if (sensor.sensorId && sensor.sensorId in SENSOR_POSITIONS_MOCK) {
-      sensorCoordinates = SENSOR_POSITIONS_MOCK[sensor.sensorId];
-    } else if (sensor.coordinates != null) {
+    if (sensor.coordinates != null) {
       sensorCoordinates = sensor.coordinates;
     } else {
       return;
