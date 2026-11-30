@@ -56,6 +56,22 @@ class BoundsValidatorTest {
   }
 
   @Test
+  void should_return_correct_and_publish_nothing_when_parameter_has_no_alarm_limits() {
+    // given
+    SensorParameterConfig config =
+        new SensorParameterConfig(
+            Das.SOL_EXPERTS, "deviceA", "temperature", UUID.randomUUID(), "x + 1", null, null, 1);
+
+    // when
+    MeasurementStatus status =
+        boundsValidator.evaluateBounds("deviceA", 1_000_000.0, config, ProcessingOrigin.INGEST);
+
+    // then
+    assertThat(status).isEqualTo(MeasurementStatus.CORRECT);
+    then(eventPublisher).shouldHaveNoInteractions();
+  }
+
+  @Test
   void should_return_too_high_and_publish_upper_breach_event_with_exact_timestamp() {
     // given
     SensorParameterConfig config =

@@ -104,6 +104,10 @@
                      7.25 ignored useRecords=true; 7.27 honours it. Migrating to records is a
                      separate ticket. -->
                 <useRecords>false</useRecords>
+                <!-- Nullable fields stay plain Java types instead of JsonNullable. Config messages
+                     always replace the whole config, so "absent" vs "null" never matters, and
+                     JsonNullable would need its Jackson module in every consumer. -->
+                <openApiNullable>false</openApiNullable>
               </configOptions>
             </configuration>
           </execution>

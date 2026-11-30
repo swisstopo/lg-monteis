@@ -3,6 +3,7 @@ package ch.swisstopo.monteis.core.infrastructure.kafka;
 import ch.swisstopo.monteis.contracts.Das;
 import ch.swisstopo.monteis.contracts.DasKey;
 import ch.swisstopo.monteis.contracts.SensorParameterConfig;
+import ch.swisstopo.monteis.core.modules.sensor.domain.AlarmLimits;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Sensor;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorParameter;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,6 +39,7 @@ public class SensorConfigPublisher {
 
     Das das = sensor.getDAS();
     String dasKey = DasKey.compose(das, sensor.getDasSensorAlias(), dasParameterAlias);
+    AlarmLimits alarmLimits = parameter.getAlarmLimits();
 
     SensorParameterConfig config =
         new SensorParameterConfig()
@@ -46,8 +48,8 @@ public class SensorConfigPublisher {
             .dasParameterAlias(dasParameterAlias)
             .sensorParameterId(parameter.getId())
             .formula(parameter.getFormula().getExpression())
-            .upperBound(parameter.getAlarmLimits().upper())
-            .lowerBound(parameter.getAlarmLimits().lower())
+            .upperBound(alarmLimits == null ? null : alarmLimits.upper())
+            .lowerBound(alarmLimits == null ? null : alarmLimits.lower())
             .version(parameter.getVersion());
 
     kafkaTemplate.send(sensorConfigTopic, dasKey, config);

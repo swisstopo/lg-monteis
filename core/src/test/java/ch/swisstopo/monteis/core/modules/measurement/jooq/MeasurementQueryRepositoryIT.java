@@ -22,6 +22,7 @@ import ch.swisstopo.monteis.core.modules.measurement.web.dto.outbound.SensorDeta
 import ch.swisstopo.monteis.core.modules.sensor.domain.AlarmLimits;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Coordinates;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Formula;
+import ch.swisstopo.monteis.core.modules.sensor.domain.RangeLimits;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Sensor;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorParameter;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorType;
@@ -459,8 +460,13 @@ class MeasurementQueryRepositoryIT {
               Unit.METER,
               formula,
               new AlarmLimits(0.0, 100.0),
-              true,
-              null);
+              new RangeLimits(-1000.0, 1000.0),
+              false,
+              null,
+              null,
+              false,
+              null,
+              true);
       Sensor sensor =
           new Sensor(
               "No Reading Sensor",
@@ -698,7 +704,7 @@ class MeasurementQueryRepositoryIT {
       assertEquals(EXPERIMENT_ALPHA, mainExperiment.id());
       assertEquals("Mont Terri Alpha", mainExperiment.name());
       assertEquals(
-          new PeriodDto(LocalDate.of(2024, Month.JANUARY, 15), LocalDate.of(2024, 6, 30)),
+          new PeriodDto(LocalDate.of(2024, Month.JANUARY, 15), LocalDate.of(2024, Month.JUNE, 30)),
           mainExperiment.period());
       assertEquals(Status.UPCOMING, mainExperiment.status());
       assertEquals(1, mainExperiment.version());
@@ -784,8 +790,13 @@ class MeasurementQueryRepositoryIT {
         Unit.METER,
         formula,
         new AlarmLimits(0.0, 100.0),
-        true,
+        new RangeLimits(-1000.0, 1000.0),
+        false,
         null,
+        null,
+        false,
+        null,
+        true,
         null);
   }
 }

@@ -63,3 +63,13 @@ export function getDasMetadata(): Record<Das, { label: Signal<string> }> {
     ]),
   ) as Record<Das, { label: Signal<string> }>;
 }
+
+// The timeout is entered in hours (e.g. 2.5) and stored in whole seconds (9000).
+// 4 decimals keep every whole second: 1 s is 0.0003 h, and converting back rounds to 1 s again.
+export function secondsToHours(seconds: number | undefined): number | null {
+  return seconds == null ? null : Math.round((seconds / 3600) * 10_000) / 10_000;
+}
+
+export function hoursToSeconds(hours: number | null): number | undefined {
+  return hours === null ? undefined : Math.round(hours * 3600);
+}

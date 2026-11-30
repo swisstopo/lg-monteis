@@ -81,12 +81,18 @@ components:
         upper_bound:
           type: number
           format: double
-          description: The maximum limit for this sensor parameter used for alerting.
+          nullable: true
+          description: The maximum limit for this sensor parameter used for alerting. Null when the
+            parameter has no alarm limits; then readings are stored without a bounds check. Null
+            together with lower_bound.
           example: 150000.5
         lower_bound:
           type: number
           format: double
-          description: The minimum limit for this sensor parameter used for alerting.
+          nullable: true
+          description: The minimum limit for this sensor parameter used for alerting. Null when the
+            parameter has no alarm limits; then readings are stored without a bounds check. Null
+            together with upper_bound.
           example: -100.0
         version:
           type: integer
