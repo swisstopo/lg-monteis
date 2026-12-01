@@ -6,7 +6,7 @@ import { expectGridPage, filterGrid, gridCell } from './grid';
 const ORGANISATIONS = '/api/organisations';
 
 /**
- * Organisations of db/meta/seed/R__seed_dev_data.sql. Names are unique case-insensitively and
+ * Organisations of db/seed/R__seed_dev_data.sql. Names are unique case-insensitively and
  * these tests never delete what they create, so a test that changes one changes its own.
  */
 export const SEEDED_ORGANISATIONS = { swisstopo: 'swisstopo', eth: 'ETH Zurich' };

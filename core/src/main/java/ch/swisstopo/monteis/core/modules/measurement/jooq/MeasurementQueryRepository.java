@@ -79,6 +79,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       SENSORS
           .join(SENSOR_PARAMETER)
           .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
+          // soft-deleted parameters are never shown
+          .and(SENSOR_PARAMETER.DELETED_AT.isNull())
           .leftJoin(EXPERIMENTS)
           .on(SENSORS.MAIN_EXPERIMENT.eq(EXPERIMENTS.ID))
           .leftJoin(SENSOR_TYPES)
@@ -146,6 +148,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
             .on(SENSORS.MAIN_EXPERIMENT.eq(EXPERIMENTS.ID))
             .leftJoin(SENSOR_PARAMETER)
             .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
+            // soft-deleted parameters are never shown; in the join so a sensor without any stays
+            .and(SENSOR_PARAMETER.DELETED_AT.isNull())
             .leftJoin(FORMULAS)
             .on(SENSOR_PARAMETER.FORMULA_ID.eq(FORMULAS.ID))
             .leftJoin(SENSOR_TYPES)
@@ -174,6 +178,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
             .join(SENSORS)
             .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
             .where(SENSOR_PARAMETER.ID.eq(id))
+            .and(SENSOR_PARAMETER.DELETED_AT.isNull())
             .fetchOne();
 
     if (parameterInfo == null) {

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ch.swisstopo.monteis.pipeline.ITConfiguration.IT;
+import ch.swisstopo.monteis.pipeline.ITConfiguration.SensorParameterFixture;
 import ch.swisstopo.monteis.pipeline.jooq.generated.Tables;
 import ch.swisstopo.monteis.pipeline.jooq.generated.enums.RangeCategory;
 import ch.swisstopo.monteis.pipeline.jooq.generated.tables.records.SensorReadingRecord;
@@ -24,6 +25,9 @@ class SensorReadingRepositoryIT {
 
   @Autowired DSLContext ctx;
 
+  // sensor_parameter_id is a foreign key: readings need an existing parameter
+  @Autowired SensorParameterFixture parameters;
+
   @BeforeEach
   void cleanup() {
     ctx.deleteFrom(Tables.SENSOR_READING).execute();
@@ -33,7 +37,7 @@ class SensorReadingRepositoryIT {
   void upsertBatch_should_upsert_records() {
     // given
     var ts = OffsetDateTime.parse("2026-06-24T10:00:00Z");
-    var sensorParameterId = UUID.randomUUID();
+    var sensorParameterId = parameters.create();
 
     var first =
         new SensorReadingRecord(
@@ -159,7 +163,7 @@ class SensorReadingRepositoryIT {
   @Test
   void checkStaleSensorDataByDasKey_should_detect_rows_with_older_version() {
     // given
-    var sensorParameterId = UUID.randomUUID();
+    var sensorParameterId = parameters.create();
     insertReading("sensor-001", sensorParameterId, (short) 3, OffsetDateTime.now());
 
     // when
@@ -188,7 +192,7 @@ class SensorReadingRepositoryIT {
   @Test
   void checkStaleSensorDataByDasKey_should_detect_rows_of_a_previously_mapped_parameter() {
     // given: the DAS key used to belong to another sensor parameter with a higher version
-    insertReading("sensor-001", UUID.randomUUID(), (short) 7, OffsetDateTime.now());
+    insertReading("sensor-001", parameters.create(), (short) 7, OffsetDateTime.now());
 
     // when
     boolean result =
@@ -202,7 +206,7 @@ class SensorReadingRepositoryIT {
   @Test
   void checkStaleSensorDataByDasKey_should_ignore_up_to_date_rows() {
     // given
-    var sensorParameterId = UUID.randomUUID();
+    var sensorParameterId = parameters.create();
     insertReading("sensor-001", sensorParameterId, (short) 2, OffsetDateTime.now());
 
     // when
@@ -217,7 +221,7 @@ class SensorReadingRepositoryIT {
   @Test
   void checkStaleSensorDataByDasKey_should_ignore_rows_of_other_das_keys() {
     // given: same sensor parameter, stale version, but stored under another DAS key
-    var sensorParameterId = UUID.randomUUID();
+    var sensorParameterId = parameters.create();
     insertReading("sensor-002", sensorParameterId, (short) 1, OffsetDateTime.now());
 
     // when
@@ -232,7 +236,7 @@ class SensorReadingRepositoryIT {
   @Test
   void fetchStaleSensorDataByDasKey_should_fetch_only_data_within_limit() {
     // given
-    var sensorParameterId = UUID.randomUUID();
+    var sensorParameterId = parameters.create();
     for (int i = 1; i <= 5; i++) {
       insertReading(
           "sensor-001", sensorParameterId, (short) i, OffsetDateTime.now().plusMinutes(i));
@@ -251,10 +255,10 @@ class SensorReadingRepositoryIT {
   void fetchStaleSensorDataByDasKey_should_only_return_stale_rows_for_the_das_key() {
     // given
     var dasKey = "sensor-001";
-    var sensorParameterId = UUID.randomUUID();
+    var sensorParameterId = parameters.create();
     var now = OffsetDateTime.now();
     insertReading(dasKey, null, (short) 0, now); // never resolved
-    insertReading(dasKey, UUID.randomUUID(), (short) 9, now.plusMinutes(1)); // remapped
+    insertReading(dasKey, parameters.create(), (short) 9, now.plusMinutes(1)); // remapped
     insertReading(dasKey, sensorParameterId, (short) 1, now.plusMinutes(2)); // older version
     insertReading(dasKey, sensorParameterId, (short) 2, now.plusMinutes(3)); // up to date
     insertReading("sensor-002", sensorParameterId, (short) 1, now.plusMinutes(4)); // other key
@@ -275,7 +279,7 @@ class SensorReadingRepositoryIT {
   void fetchStaleSensorDataByDasKey_should_resume_from_cursor_without_gaps_or_duplicates() {
     // given
     var sensorId = "sensor-001";
-    var sensorParameterId = UUID.randomUUID();
+    var sensorParameterId = parameters.create();
     // Postgres TIMESTAMPTZ has microsecond precision, so truncate before inserting — otherwise
     // the nanosecond-precision in-memory value never equals what's read back from the DB.
     var baseTime = OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS);
@@ -335,7 +339,7 @@ class SensorReadingRepositoryIT {
 
     assertThat(updated).isNotNull();
 
-    var sensorParameterId = UUID.randomUUID();
+    var sensorParameterId = parameters.create();
     updated.setRawValue(999.0);
     updated.setNormValue(888.0);
     updated.setSensorParameterId(sensorParameterId);
