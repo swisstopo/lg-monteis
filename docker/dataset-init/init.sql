@@ -22,6 +22,12 @@ ALTER DATABASE monteis OWNER TO monteis_ts;
 CREATE ROLE core WITH LOGIN ENCRYPTED PASSWORD 'pwd_core';
 CREATE ROLE pipeline WITH LOGIN ENCRYPTED PASSWORD 'pwd_pipeline';
 
+-- No JIT for core: its queries are short, but the planner overestimates some of
+-- them (LATERAL over sensor_reading_secured) and then spends more than a second
+-- compiling a query that runs in a few milliseconds (db-migration.md, A4.9).
+-- Applies to every new connection of core.
+ALTER ROLE core SET jit = off;
+
 GRANT USAGE ON SCHEMA public TO core, pipeline;
 
 -- core reads and writes every table monteis_ts creates; V1__baseline.sql takes

@@ -11,6 +11,7 @@ Every environment starts with an empty database: only the schema is migrated, no
 * **`db/schema`**: the Flyway migrations, starting with `V1__baseline.sql`. This is the only location that runs in AWS.
 * **`db/seed`**: `R__seed_dev_data.sql`, a repeatable migration with development data. It runs **only locally and in Testcontainers**, never in AWS: the migration image does not contain it, and its `TRUNCATE … CASCADE` would delete real data.
 * **`db/archive`**: the migrations of the former two databases (`meta`, `timescale`), kept for reference. No Flyway location points here.
+* **`db/perf`**: scripts for performance measurements on generated data, local only (see `db/perf/README.md`). No Flyway location points here.
 
 ---
 
@@ -46,8 +47,9 @@ The database roles are technical users, not business identities. Which experimen
 * `core` and `pipeline` have `USAGE` on `public`. No role is a member of `pg_read_all_data` or `pg_write_all_data`; only explicit grants apply.
 * The privileges of `core` on the metadata and `jv_*` tables come from `ALTER DEFAULT PRIVILEGES FOR ROLE monteis_ts IN SCHEMA public`. The baseline therefore revokes everything from `core` on `sensor_reading` and on `sensor_reading_secured`, and then grants only `SELECT` on the view.
 * `pipeline` gets no default privileges, only the explicit grants on `sensor_reading` from the baseline.
-* There is no RLS on the hypertable `sensor_reading`: TimescaleDB refuses compression and continuous aggregates on a hypertable with row security. `core` reads it only through the view `sensor_reading_secured`, which runs with the rights of `monteis_ts`, has `security_barrier`, and filters by `can_access_sensor`. TimescaleDB copies the grants of the hypertable to its chunks, so `core` has no access to the chunks either.
+* There is no RLS on the hypertable `sensor_reading`: TimescaleDB refuses compression and continuous aggregates on a hypertable with row security. `core` reads it only through the view `sensor_reading_secured`, which runs with the rights of `monteis_ts` and filters by `can_access_sensor`. The view has no `security_barrier` (it would stop `ORDER BY ... LIMIT` from reaching the index); queries of `core` on it therefore compare only timestamp, IDs and `das_key`, see the comment in `V1__baseline.sql`. TimescaleDB copies the grants of the hypertable to its chunks, so `core` has no access to the chunks either.
 * The schemas of TimescaleDB (`_timescaledb_internal` and others) keep their default `USAGE` for `PUBLIC`; revoking it breaks all queries.
+* `core` runs with `jit = off` (`ALTER ROLE core SET jit = off`): its queries are short, and JIT compilation cost more than a second on overestimated queries.
 * Every future continuous aggregate also gets privileges for `core` through the default privileges. It needs a `REVOKE` and its own filtered view.
 
 ---
