@@ -432,7 +432,7 @@ Schlägt die Query fehl, bleibt alles wie es ist und der letzte erfolgreiche Syn
 | 01.12.2026
 
 | Status
-| entschieden (MON-250). `security_barrier` auf dem View ist vorläufig: die Messung T6 auf 3 Monaten Daten steht aus und entscheidet endgültig, Ergebnis und Entscheid werden hier nachgetragen.
+| entschieden (MON-250), bestätigt durch die Messung auf 3 Monaten Daten (siehe Tabelle nach dieser ADR).
 
 | Kontext & Problem
 | Bisher lagen die Metadaten (PostgreSQL mit RLS) und die Messwerte (TimescaleDB) in zwei Datenbanken. `core` las die Messwerte über `postgres_fdw`: die Foreign Table `raw_sensor_reading` und darauf den View `sensor_reading_secured`. Die FDW war beim Lesen der Zeitreihen der Engpass: damit Bedingungen auf Zeit und IDs die entfernte Tabelle erreichten, schrieb `core` sie als Literale ins SQL (`DSL.inline`), und die Messwerte mussten über die Verbindung zwischen den Datenbanken übertragen werden. Zwischen `sensor_reading.sensor_parameter_id` und `sensor_parameter` gab es keinen Fremdschlüssel, eine falsche ID fiel der Datenbank nicht auf. Ausserdem hatte die Rolle `core_app` über die Default Privileges `SELECT` auf die Foreign Table und konnte den View umgehen. Betrieb und Tests brauchten zwei Datenbanken, zwei Flyway-Läufe und die FDW-Verbindung dazwischen.
@@ -442,7 +442,7 @@ Mit einer Datenbank stellt sich die Frage neu, wie die Messwerte geschützt werd
 | Entscheidung
 | Metadaten und Messwerte liegen in einer PostgreSQL-18-Datenbank `monteis` mit TimescaleDB und einem einzigen Schema `public`. Es gibt drei Rollen: `monteis_ts` ist Owner und führt Flyway aus, `core` hat CRUD auf die Metadaten- und `jv_*`-Tabellen (gefiltert durch RLS wie bisher), `pipeline` hat CRUD nur auf `sensor_reading`. Keine Rolle ist Mitglied von `pg_read_all_data` oder `pg_write_all_data`.
 
-`sensor_reading` ist eine lokale Hypertable ohne RLS, mit Fremdschlüssel `sensor_parameter_id -> sensor_parameter(id) ON DELETE SET NULL`. `core` hat auf die Hypertable (und damit auf ihre Chunks) kein Recht und liest sie nur über den View `sensor_reading_secured`. Der View läuft mit den Rechten seines Owners `monteis_ts` und filtert selbst: er liefert nur Messwerte, deren Sensor-Parameter nicht gelöscht ist und für den `can_access_sensor` den Zugriff erlaubt, dieselbe Funktion, die auch die Policy `sensor_parameter_read` nutzt. Die Funktion liest den transaktionslokalen Berechtigungskontext des Aufrufers (`RlsConnectionProvider`). Der View hat `security_barrier`, damit sein Filter vor jeder Bedingung des Aufrufers ausgewertet wird.
+`sensor_reading` ist eine lokale Hypertable ohne RLS, mit Fremdschlüssel `sensor_parameter_id -> sensor_parameter(id) ON DELETE SET NULL`. `core` hat auf die Hypertable (und damit auf ihre Chunks) kein Recht und liest sie nur über den View `sensor_reading_secured`. Der View läuft mit den Rechten seines Owners `monteis_ts` und filtert selbst: er liefert nur Messwerte, deren Sensor-Parameter nicht gelöscht ist und für den `can_access_sensor` den Zugriff erlaubt, dieselbe Funktion, die auch die Policy `sensor_parameter_read` nutzt. Die Funktion liest den transaktionslokalen Berechtigungskontext des Aufrufers (`RlsConnectionProvider`). Der View hat kein `security_barrier`. Abfragen von `core` auf den View vergleichen deshalb nur Zeit, IDs und `das_key`. Für die Rolle `core` ist JIT ausgeschaltet (`ALTER ROLE core SET jit = off`).
 
 Sensor-Parameter werden nur noch soft gelöscht (`deleted_at`, partieller Unique-Index auf `(sensor_id, das_parameter_alias)`), ihre Messwerte bleiben erhalten und sind unsichtbar. Das harte Löschen samt Bereinigung folgt mit MON-265.
 
@@ -457,7 +457,9 @@ Jede Umgebung startet leer mit `db/schema/V1__baseline.sql`, spätere Änderunge
 
 **Kein Weg am Filter vorbei:** Ohne Grant auf die Hypertable hat `core` auch keinen auf die Chunks. Gegenüber dem bisherigen Stand ist die Umgehung über die Foreign Table geschlossen.
 
-**`security_barrier`:** Der View läuft mit Owner-Rechten und ist der einzige Schutz der Messwerte. Ohne `security_barrier` darf der Planer eine Bedingung des Aufrufers vor dem Filter des Views auswerten. Eine Funktion mit Seiteneffekt (zum Beispiel eine Fehlermeldung, die den Wert enthält) könnte so Messwerte sehen, die der Filter danach entfernt.
+**Kein `security_barrier`:** Mit `security_barrier` darf ein `ORDER BY ... LIMIT` des Aufrufers nicht in den View hinein. Jeder Lesepfad, der die neuesten Messwerte will, liest und sortiert dann alle sichtbaren Messwerte, statt den Index von hinten zu lesen und nach wenigen Zeilen aufzuhören. Gemessen lokal auf 20 Mio. Zeilen (500 Parameter über 10 Tage, Overview mit 100 Zeilen, Rolle `core` ohne JIT): mit `security_barrier` 5 088 ms für einen Benutzer mit einem Experiment und 78 233 ms für einen mit allen Experimenten, ohne `security_barrier` 15 ms und 50 ms; für einen Benutzer ohne sichtbare Messwerte in beiden Fällen unter 10 ms.
+
+**JIT aus für `core`:** Der Planer schätzt die Overview-Abfrage weit zu teuer ein und schaltet JIT ein; die Kompilierung kostete 1,2 s bei 7 ms eigentlicher Arbeit. Die Abfragen von `core` sind kurz, JIT lohnt sich für sie nicht.
 
 **Einfacherer Betrieb:** eine Datenbank, ein Flyway-Lauf, ein Testcontainer, keine FDW-Rollen und kein User Mapping.
 
@@ -466,7 +468,9 @@ Jede Umgebung startet leer mit `db/schema/V1__baseline.sql`, spätere Änderunge
 
 **Rechte können driften:** Die Default Privileges von `monteis_ts` geben `core` CRUD auf jede neue Tabelle und jeden neuen View. Die Baseline entzieht `core` deshalb alle Rechte auf `sensor_reading` und vergibt auf den View nur `SELECT`. Jeder spätere Continuous Aggregate braucht ebenso ein `REVOKE` und einen eigenen gefilterten View, sonst liest `core` ihn ungefiltert. `DatabasePermissionsIT` prüft die Rechte beider Rollen lokal und in CI.
 
-**Kosten von `security_barrier`:** Ein `ORDER BY ... LIMIT` des Aufrufers erreicht die Hypertable nicht mehr; dann werden alle sichtbaren Messwerte gelesen und sortiert. Vormessung (lokal, 5 Mio. Zeilen über 10 Tage, 500 Parameter, von Hand geschriebene Näherungen der Abfragen): Overview "letzte 100 Messwerte" für einen Benutzer mit allen Experimenten 1 458 ms mit gegenüber 2 ms ohne `security_barrier`, letzter Messwert je Parameter 1 667 ms gegenüber 11 ms, Chart über 7 Tage 6,7 ms gegenüber 2,5 ms. Ohne sichtbare Messwerte ist die Overview mit `security_barrier` schneller (16 ms gegenüber 4 806 ms). Die Overview-Abfrage liest deshalb je sichtbarem Parameter über einen `LATERAL`-Join mit eigenem Limit. Die Messung T6 (3 Monate, rund 180 Mio. Zeilen, echte jOOQ-Abfragen, mit und ohne `security_barrier`) entscheidet, ob es dabei bleibt oder ob weitere Lesepfade umgebaut werden. Ein späteres Ausschalten geht über eine neue Migration (`ALTER VIEW sensor_reading_secured SET (security_barrier = false)`), ohne Auswirkung auf Codegen und App.
+**Leak über Bedingungen des Aufrufers:** Ohne `security_barrier` darf PostgreSQL eine Bedingung des Aufrufers vor dem Filter des Views auswerten. Vergleiche auf Zeit, IDs und `das_key` verraten dabei nichts. Eine Funktion, die Werte nach aussen gibt (zum Beispiel in einer Fehlermeldung), könnte versteckte Messwerte sehen. Die Bedingungen kommen nur aus dem Code von `core`; neue Abfragen auf den View werden mit `EXPLAIN` geprüft. Falls nötig, lässt sich `security_barrier` mit einer neuen Migration (`ALTER VIEW sensor_reading_secured SET (security_barrier = true)`) einschalten, ohne Auswirkung auf Codegen und App, dann müssen aber die Lesepfade mit `ORDER BY ... LIMIT` anders gebaut werden.
+
+**JIT-Einstellung in jeder Umgebung:** `jit = off` für `core` steht lokal und in Tests in `docker/dataset-init/init.sql`, in AWS setzt es das Infra-Team.
 
 **Keine Workload-Isolation:** Ingest und Lesen teilen sich die Ressourcen einer Datenbank.
 
@@ -479,6 +483,34 @@ Jede Umgebung startet leer mit `db/schema/V1__baseline.sql`, spätere Änderunge
 *RLS direkt auf `sensor_reading`:* TimescaleDB lehnt dann Kompression und Continuous Aggregates ab. +
 *View mit `security_invoker`:* `core` bräuchte `SELECT` auf die Hypertable und könnte den View umgehen. +
 *Join statt `IN`-Unterabfrage im View:* `can_access_sensor` liefe je Messwert statt einmal je Parameter. +
-*View ohne `security_barrier`:* schneller bei `ORDER BY ... LIMIT`, aber Bedingungen des Aufrufers könnten Messwerte vor dem Filter sehen. Bleibt offen bis T6. +
+*View mit `security_barrier`:* schützt auch gegen künftige Abfragen mit nicht-leakproof Funktionen, macht aber jeden Lesepfad mit `ORDER BY ... LIMIT` langsam (bis 78 s bei 20 Mio. Zeilen). +
+*Overview über eine eigene Datenbankfunktion mit Owner-Rechten, damit `security_barrier` bleiben kann:* mehr Code, die Leseregel stünde an einer dritten Stelle, und Chart und letzter Messwert je Parameter bräuchten dasselbe.
 *Sensor-Parameter schon jetzt hart löschen:* ohne Tombstone und Cache-Eviction in der Pipeline würden Batches mit einer gelöschten ID am Fremdschlüssel scheitern (`23503`); kommt mit MON-265.
 |===
+
+.Messung zur ADR "Eine Datenbank für Metadaten und Zeitreihen": Lesepfade von `core` auf 3 Monaten Daten
+[cols="3,2,1,1", options="header"]
+|===
+| Lesepfad | Benutzer | ohne `security_barrier` | mit `security_barrier`
+
+| Overview | ohne sichtbare Messwerte | 6 ms | 4 ms
+| Overview | ein Experiment | 12 ms | 60 596 ms
+| Overview | alle Experimente | 44 ms | > 300 s
+| Messwerttabelle, erste Seite | ohne sichtbare Messwerte | 6 ms | 4 ms
+| Messwerttabelle, erste Seite | ein Experiment | 8 ms | 60 396 ms
+| Messwerttabelle, erste Seite | alle Experimente | 13 ms | 90 857 ms
+| Messwerttabelle, sortiert nach neuestem Messwert | ein Experiment | 8 ms | 56 745 ms
+| Messwerttabelle, sortiert nach neuestem Messwert | alle Experimente | 13 ms | > 300 s
+| Messwerttabelle, Anzahl Zeilen | ein Experiment | 8 ms | 6 709 ms
+| Messwerttabelle, Anzahl Zeilen | alle Experimente | 13 ms | 135 516 ms
+| Messwerttabelle, Trend 4 Tage | ein Experiment | 999 ms | 964 ms
+| Messwerttabelle, Trend 4 Tage | alle Experimente | 1 126 ms | 1 486 ms
+| Chart, 7 Tage | ein Experiment | 75 ms | 64 ms
+| Chart, 7 Tage | alle Experimente | 75 ms | 82 ms
+| Chart, 3 Monate | ein Experiment | 692 ms | 716 ms
+| Chart, 3 Monate | alle Experimente | 725 ms | 1 427 ms
+| Chart, `das_key` des neuesten Messwerts | ein Experiment | 1 ms | 773 ms
+| Chart, `das_key` des neuesten Messwerts | alle Experimente | 1 ms | 1 461 ms
+|===
+
+Aufbau: lokal 180,5 Mio. Messwerte (500 Parameter über 90 Tage), erzeugt mit `db/perf/generate_readings.sql`; gemessen mit `db/perf/measure_read_paths.sh` und den SQL-Abfragen, die jOOQ erzeugt, als Rolle `core` mit `jit = off`, Seitengrösse und Limit 100, Median aus 4 Läufen nach einem ersten Lauf direkt nach dem Neustart der Datenbank. Für einen Benutzer ohne sichtbare Messwerte liefern alle Abfragen 0 Zeilen und brauchen unter 10 ms. Trend und Chart über 3 Monate sind wegen der Datenmenge langsam (885 000 bis 1,3 Mio. bzw. 360 000 Rohwerte), nicht wegen des Views: direkt auf `sensor_reading` brauchen sie gleich lang. Sie werden in einem eigenen Ticket verdichtet (Downsampling, siehe Kapitel 6, Szenario 5).

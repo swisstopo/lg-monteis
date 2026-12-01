@@ -1,0 +1,3 @@
+-- MeasurementQueryRepository.fetchTrends: readings of the last 4 days for the parameters of one page.
+-- :param_ids is a comma separated list of quoted UUIDs, :trend_from is now minus 4 days.
+select "public"."sensor_reading_secured"."sensor_parameter_id", "public"."sensor_reading_secured"."timestamp", "public"."sensor_reading_secured"."norm_value" from "public"."sensor_reading_secured" where ("public"."sensor_reading_secured"."sensor_parameter_id" in (:param_ids) and "public"."sensor_reading_secured"."timestamp" >= timestamp with time zone :'trend_from') order by "public"."sensor_reading_secured"."timestamp" asc;

@@ -597,23 +597,25 @@ CREATE POLICY sensor_documents_delete ON sensor_documents FOR DELETE
 -- parameter (sensor_parameter_id NULL) and readings of soft-deleted parameters
 -- never match and stay invisible.
 --
--- security_barrier: the view runs with owner rights and is the only protection
--- of the readings, so its filter must run before any condition of the caller.
--- Without the barrier a non-leakproof condition supplied by the caller could
--- see a row before the filter (native RLS policies behave like a barrier by
--- themselves). Leakproof conditions (comparisons on timestamp, uuid, text) are
--- still pushed down into the index scans; only non-leakproof ones are evaluated
--- after the filter.
--- The cost: the caller's ORDER BY ... LIMIT does not reach the hypertable, so
--- such a query reads and sorts all visible readings. db-migration.md (T6)
--- measures both settings on three months of data; the option can be switched
--- with ALTER VIEW ... SET (security_barrier = ...) in a later migration.
+-- No security_barrier, on purpose. With the barrier the caller's
+-- ORDER BY ... LIMIT does not reach the index, so every read path that asks for
+-- the newest readings reads and sorts all visible readings. Measured on 20
+-- million rows (db-migration.md, A4.9): up to 78 s with the barrier, under
+-- 60 ms without it.
+-- The price: without the barrier PostgreSQL may evaluate a condition of the
+-- caller before the filter of the view. For leakproof conditions (comparisons
+-- on timestamp, uuid and text, the only ones core uses today) that reveals
+-- nothing. A non-leakproof function in a condition (for example one that raises
+-- an error containing the value) could see readings the filter hides. Queries
+-- of core on this view therefore compare only timestamp, IDs and das_key; check
+-- every new query with EXPLAIN. The option can be switched with
+-- ALTER VIEW ... SET (security_barrier = ...) in a later migration.
 --
 -- The column list is fixed when the view is created: a new column in
 -- sensor_reading needs the view to be recreated.
 -- -----------------------------------------------------------------------------
 
-CREATE VIEW sensor_reading_secured WITH (security_barrier = true) AS
+CREATE VIEW sensor_reading_secured AS
 SELECT r."timestamp",
        r.das_key,
        r.raw_value,
