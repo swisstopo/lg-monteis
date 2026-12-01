@@ -1,15 +1,14 @@
 name: Build and Push Migration Image
 
 # Triggers on changes to the schema SQL files or the Dockerfile itself.
-# Seed directories (db/*/seed) are intentionally excluded from the trigger path —
-# they are not baked into the image (Q3 decision).
+# db/seed (local and Testcontainers only) are intentionally excluded from
+# the trigger path — they are not baked into the image (Q3 decision).
 on:
   push:
     branches:
       - main
     paths:
-      - 'db/meta/schema/**'
-      - 'db/timescale/schema/**'
+      - 'db/schema/**'
       - 'docker/migration/Dockerfile'
 
 permissions:
@@ -39,7 +38,7 @@ jobs:
         uses: paulhatch/semantic-version@v6.0.7
         with:
           tag_prefix: "${{ env.SERVICE }}-v"
-          change_path: "db/meta/schema db/timescale/schema docker/migration/Dockerfile"
+          change_path: "db/schema docker/migration/Dockerfile"
 
       - name: "[TAG]: Check if already tagged"
         run: |

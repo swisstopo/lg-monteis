@@ -13,8 +13,8 @@ import org.jooq.ExecuteListener;
  * turn it off when measuring.
  *
  * <p>{@code start}/{@code end} bracket the whole statement lifecycle, so the time includes fetching
- * every row. That matters here: the FDW streams rows from TimescaleDB during the fetch rather than
- * at execute time, so measuring only execution would miss most of the cost.
+ * every row. That matters here: the driver streams the rows of a large result during the fetch
+ * rather than at execute time, so measuring only execution would miss most of the cost.
  *
  * <p>Instances hold per-statement state, so a fresh one is created per execution — see {@link
  * ObservabilityConfig}.

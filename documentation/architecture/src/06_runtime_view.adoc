@@ -75,15 +75,15 @@ include::../images/filtering-sequence.puml[]
 ....
 
 
-=== Szenario 5: Visualisierung langer Zeitreihen (FDW & Downsampling)
+=== Szenario 5: Visualisierung langer Zeitreihen (Downsampling)
 
-Das Abfragen von Zeitreihen, die Jahre zurückreichen, ist hochgradig datenintensiv. Hier kommt die Performance der `TimeScaleDB` in Kombination mit `postgres_fdw` und Downsampling zum Tragen.
+Das Abfragen von Zeitreihen, die Jahre zurückreichen, ist hochgradig datenintensiv. Hier kommt die Performance der `TimeScaleDB` in Kombination mit Downsampling zum Tragen.
 
 **Ablauf:**
 
 1. Der Nutzer wählt einen Sensor und einen grossen Zeitraum (z. B. 10 Jahre) für einen Plot (`Chart.js`) aus.
 2. Das Backend prüft die Zeitspanne und leitet einen Downsampling-Request an die TimeScaleDB weiter. (Vordefinierte Buckets, z.B. Zeitspanne > 1 Jahr -> Bucket=hourly)
-3. Die TimeScaleDB aggregiert die Messwerte nativ (z. B. via `time_bucket`) und joined via `FDW` transparent notwendige Metadaten (wie Einheiten) aus der PostgreSQL.
+3. Die TimeScaleDB aggregiert die Messwerte nativ (z. B. via `time_bucket`). Notwendige Metadaten (wie Einheiten) liegen in derselben Datenbank und werden direkt per Join gelesen.
 4. Das Backend empfängt ein stark komprimiertes, aber visuell akkurates JSON-Array und liefert es an das Frontend aus.
 
 [plantuml, seq-downsampling, format="svg"]
@@ -100,7 +100,7 @@ Die Sicherheit und rollenbasierte Zugriffskontrolle ist eine Anforderung der Pri
 2. Das Frontend sendet dieses JWT bei jedem REST-Call im `Authorization: Bearer`-Header mit.
 3. Ein Security-Filter im Spring Boot Backend (OAuth2 Resource Server) fängt den Request ab, verifiziert Signatur, Aussteller und Audience des Tokens (via JWKS von Keycloak) und übergibt es an einen custom `Converter`, der daraus die vollständige `Authentication` baut und im Standard-`SecurityContextHolder` ablegt. Fehlt eine gültige Leseberechtigung, werden Experiment-IDs strikt auf "keine Rechte" verengt (*fail closed*), selbst wenn der Claim befüllt wäre.
 4. Bei jeder jOOQ-Datenbankverbindung schreibt ein custom `ConnectionProvider` (`RlsConnectionProvider`) die aktuelle `Authentication` transaktionslokal als Postgres-GUCs auf die Connection.
-5. Native **Row-Level-Security-Policies** auf `sensors`/`experiments` sowie eine `security_barrier`-View für die (per Foreign Data Wrapper eingebundenen) Sensormesswerte werten diese GUCs serverseitig aus und filtern Zeilen automatisch — der jOOQ-Code selbst enthält keine manuelle Berechtigungs-`WHERE`-Klausel. Admins sehen alles; reguläre Nutzer nur Daten aus Experimenten, deren Gruppe sie angehören.
+5. Native **Row-Level-Security-Policies** auf `sensors`/`experiments` sowie der View `sensor_reading_secured` (mit `security_barrier`) für die Sensormesswerte in der Hypertable werten diese GUCs serverseitig aus und filtern Zeilen automatisch — der jOOQ-Code selbst enthält keine manuelle Berechtigungs-`WHERE`-Klausel. Admins sehen alles; reguläre Nutzer nur Daten aus Experimenten, deren Gruppe sie angehören.
 6. Schreibende Requests (`POST`/`PUT`/`PATCH`/`DELETE`) werden unabhängig davon zentral im Filterchain (`SecurityConfig`) geprüft und erfordern eine Write-Berechtigung. Das Frontend fragt diese zusätzlich über `GET /api/me` ab, um schreibende UI-Elemente rein kosmetisch auszublenden — die eigentliche Durchsetzung bleibt serverseitig im Filterchain.
 
 Die Experiment-Zugehörigkeit wird aktuell bewusst als JWT-Claim geführt, gespeist aus der Gruppenmitgliedschaft des Nutzers. Das ist einfach zu betreiben, solange die Zugehörigkeitsmengen klein bleiben — in der Praxis meist ein einzelnes Experiment pro Nutzer. Sollte das nicht mehr skalieren (viele Experimente pro Nutzer, häufig wechselnde Zuordnungen, oder schlicht Token-Grössenlimits), ist die vorgesehene Ausweichlösung eine eigene `experiment_membership`-Tabelle (Schlüssel: `sub`), die der `MonteisJwtAuthenticationConverter` pro Request abfragt, statt die Zugehörigkeit aus dem Token zu lesen.

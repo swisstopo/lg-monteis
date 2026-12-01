@@ -52,7 +52,7 @@ image::deploy-aws-resources.drawio.svg[]
 | Business 
 | Keycloak 
 | Open-Source Identity Provider & User-Management 
-| 
+| Seine Datenbank liegt in der PostgreSQL-Instanz mit TimescaleDB.
 
 | Business 
 | VPC Endpoint 
@@ -70,14 +70,9 @@ Ref: https://pcg.io/insights/vpc-endpoints-explanation-and-cost-comparison/
 | 
 
 | Persistence 
-| AWS RDS for PostgreSQL 
-| Managed Datenbank für Metadaten 
-|
-
-| Persistence 
-| TimescaleDB 
-| Datenbank für Zeitreihen-Daten 
-| 
+| PostgreSQL mit TimescaleDB 
+| Eine PostgreSQL-Instanz mit der Erweiterung TimescaleDB. Sie hält die Datenbank `monteis` (Metadaten und Zeitreihen, siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9) und die Datenbank von Keycloak. 
+| Löst AWS RDS for PostgreSQL vollständig ab (MON-250).
 
 | Persistence 
 | AWS S3 

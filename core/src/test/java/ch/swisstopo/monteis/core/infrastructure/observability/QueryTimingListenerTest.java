@@ -72,7 +72,7 @@ class QueryTimingListenerTest {
     listener.recordEnd(ctx);
     listener.end(ctx);
 
-    // The FDW streams rows during the fetch, so time spent between start and end must be counted,
+    // Rows are streamed during the fetch, so time spent between start and end must be counted,
     // not just statement execution
     assertTrue(
         RequestTiming.current().databaseMillis() >= 5,

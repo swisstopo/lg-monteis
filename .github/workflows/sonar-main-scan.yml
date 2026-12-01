@@ -14,7 +14,6 @@ permissions:
 env:
   TEST_CONTAINER_IMAGE: ${{ vars.TEST_CONTAINER_IMAGE }}
   TIMESCALE_DB_IMAGE: ${{ vars.TIMESCALE_DB_IMAGE }}
-  POSTGRES_DB_IMAGE: ${{ vars.POSTGRES_DB_IMAGE }}
   JAVA_VERSION: ${{ vars.JAVA_VERSION }}
   JAVA_DISTRIBUTION: ${{ vars.JAVA_DISTRIBUTION }}
 
@@ -50,11 +49,6 @@ jobs:
             uses: ./.github/actions/global-docker-cache
             with:
               image: ${{ env.TIMESCALE_DB_IMAGE }}
-
-          - name: Load Postgres Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.POSTGRES_DB_IMAGE }}
 
       - name: Sonar Maven Scan
         uses: ./.github/actions/sonarqube-maven-scan
