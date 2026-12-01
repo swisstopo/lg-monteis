@@ -23,7 +23,7 @@ import { dataRows } from '../support/table';
  * through the UI: which experiments the table lists (row-level security), that a basic user can
  * open the 3D view, and that an ExperimentPI can save an edit on its own experiment.
  *
- * Seed data (db/meta/seed, docker/keycloak/realm/patch.local.json): alice holds "read + write" on
+ * Seed data (db/seed/R__seed_dev_data.sql, docker/keycloak/realm/patch.local.json): alice holds "read + write" on
  * Mont Terri Alpha and "read" on Mont Terri Gamma, bob holds "read" on Mont Terri Beta, basis-user
  * holds nothing; the admin sees every experiment.
  */

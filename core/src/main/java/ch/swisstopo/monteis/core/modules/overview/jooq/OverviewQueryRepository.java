@@ -65,6 +65,7 @@ public class OverviewQueryRepository implements QueryInterface {
             SENSOR_PARAMETER.ID)
         .from(SENSOR_PARAMETER)
         .crossJoin(recent)
+        .where(SENSOR_PARAMETER.DELETED_AT.isNull())
         .orderBy(timestamp.desc())
         .limit(limit)
         .fetch(

@@ -57,7 +57,7 @@ export default defineConfig({
       // immediately, well before Postgres/Keycloak are actually up.
       url: 'http://localhost:8080/actuator/health',
       reuseExistingServer: !process.env['CI'],
-      // Booting 2x Postgres, a JVM-based Keycloak Testcontainer, and a Kafka Testcontainer is
+      // Booting a TimescaleDB Testcontainer, a JVM-based Keycloak Testcontainer, and a Kafka Testcontainer is
       // slower than a plain backend start.
       timeout: 300_000,
     },

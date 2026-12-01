@@ -1,6 +1,5 @@
 package ch.swisstopo.monteis.pipeline.ITConfiguration;
 
-import java.util.Map;
 import org.flywaydb.core.Flyway;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,7 +8,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
-import org.testcontainers.containers.Network;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.output.Slf4jLogConsumer;
 import org.testcontainers.utility.DockerImageName;
@@ -20,39 +18,28 @@ public class TestcontainersConfiguration {
   private static final Logger log = LoggerFactory.getLogger(TestcontainersConfiguration.class);
 
   @Bean
-  Network testNetwork() {
-    return Network.newNetwork();
-  }
-
-  @Bean
-  PostgreSQLContainer<?> timescaleDB(@Value("${ts.db.name}") String dbName, Network network) {
+  PostgreSQLContainer<?> database(@Value("${db.name}") String dbName) {
     String monteisRoot = System.getProperty("monteis.repo.root", "..");
     return new PostgreSQLContainer<>(
             DockerImageName.parse("timescale/timescaledb:latest-pg18")
                 .asCompatibleSubstituteFor("postgres"))
-        .withNetwork(network)
-        .withNetworkAliases("ts_db") // needed for fdw
         .withDatabaseName(dbName)
         .withCopyFileToContainer(
-            MountableFile.forHostPath(monteisRoot + "/docker/dataset-tsdb/init_tsdb.sql"),
-            "/docker-entrypoint-initdb.d/init_tsdb.sql")
-        .withLogConsumer(new Slf4jLogConsumer(log).withPrefix("TIMESCALEDB"));
+            MountableFile.forHostPath(monteisRoot + "/docker/dataset-init/init.sql"),
+            "/docker-entrypoint-initdb.d/init.sql")
+        .withLogConsumer(new Slf4jLogConsumer(log).withPrefix("DATABASE"));
   }
 
   @Bean
-  DatabaseMigrations timeScaleMigrations(
-      @Qualifier("timescaleDB") PostgreSQLContainer<?> timescaleDB,
-      @Value("${ts.flyway.user.name}") String flywayUserName,
-      @Value("${ts.flyway.user.pwd}") String flywayUserPwd,
-      @Value("${fdw.read.user}") String fdwReadUser) {
+  DatabaseMigrations databaseMigrations(
+      @Qualifier("database") PostgreSQLContainer<?> database,
+      @Value("${db.flyway.user.name}") String flywayUserName,
+      @Value("${db.flyway.user.pwd}") String flywayUserPwd) {
     String monteisRoot = System.getProperty("monteis.repo.root", "..");
-    log.info("Migrating Timescale DB...");
+    log.info("Migrating database...");
     Flyway.configure()
-        .dataSource(timescaleDB.getJdbcUrl(), flywayUserName, flywayUserPwd)
-        .locations("filesystem:" + monteisRoot + "/db/timescale/schema")
-        .placeholders(
-            Map.of(
-                "fdw_read_user", fdwReadUser)) // let the fdw read user be controlled from outside
+        .dataSource(database.getJdbcUrl(), flywayUserName, flywayUserPwd)
+        .locations("filesystem:" + monteisRoot + "/db/schema")
         .load()
         .migrate();
     return new DatabaseMigrations();
@@ -61,10 +48,20 @@ public class TestcontainersConfiguration {
   static final class DatabaseMigrations {}
 
   @Bean
+  SensorParameterFixture sensorParameterFixture(
+      @Qualifier("database") PostgreSQLContainer<?> database,
+      // the metadata tables exist only after the migration
+      DatabaseMigrations databaseMigrations,
+      @Value("${db.flyway.user.name}") String flywayUserName,
+      @Value("${db.flyway.user.pwd}") String flywayUserPwd) {
+    return new SensorParameterFixture(database.getJdbcUrl(), flywayUserName, flywayUserPwd);
+  }
+
+  @Bean
   DynamicPropertyRegistrar dynamicPropertyRegistrar(
-      @Qualifier("timescaleDB") PostgreSQLContainer<?> tsDb) {
+      @Qualifier("database") PostgreSQLContainer<?> database) {
     return registry -> {
-      registry.add("spring.datasource.url", tsDb::getJdbcUrl);
+      registry.add("spring.datasource.url", database::getJdbcUrl);
     };
   }
 }
