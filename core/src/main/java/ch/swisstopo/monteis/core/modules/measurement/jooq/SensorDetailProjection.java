@@ -5,7 +5,6 @@ import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
 
 import ch.swisstopo.monteis.contracts.Das;
-import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.core.modules.experiment.jooq.ExperimentRecordProjections;
 import ch.swisstopo.monteis.core.modules.measurement.web.dto.outbound.SensorDetailParameterResponseDto;
 import ch.swisstopo.monteis.core.modules.measurement.web.dto.outbound.SensorDetailResponseDto;
@@ -74,8 +73,8 @@ final class SensorDetailProjection {
     return new SensorParameterReadingResponseDto(
         r.get(latest.field(SENSOR_READING_SECURED.NORM_VALUE)),
         r.get(latest.field(SENSOR_READING_SECURED.RAW_VALUE)),
-        MeasurementStatus.fromDbValue(
-            r.get(latest.field(SENSOR_READING_SECURED.STATUS), String.class)),
+        MeasurementStatusMapping.toMeasurementStatus(
+            r.get(latest.field(SENSOR_READING_SECURED.STATUS))),
         timestamp);
   }
 }

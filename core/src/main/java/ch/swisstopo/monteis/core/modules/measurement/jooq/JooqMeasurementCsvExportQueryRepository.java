@@ -5,11 +5,11 @@ import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecur
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.DAS_KEY;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.LATEST_READINGS;
 
-import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.core.infrastructure.csv.CsvWriter;
 import ch.swisstopo.monteis.core.infrastructure.exception.TooManyExportRowsException;
 import ch.swisstopo.monteis.core.infrastructure.jooq.PagedRequestJooqTranslator;
 import ch.swisstopo.monteis.core.infrastructure.query.PagedRequest;
+import ch.swisstopo.monteis.core.jooq.generated.enums.RangeCategory;
 import ch.swisstopo.monteis.core.modules.measurement.query.MeasurementCsvExportQueryRepository;
 import java.io.IOException;
 import java.io.Writer;
@@ -64,7 +64,7 @@ public class JooqMeasurementCsvExportQueryRepository
       LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP);
   private static final Field<Double> MEASURE_VALUE =
       LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE);
-  private static final Field<String> MEASUREMENT_STATUS =
+  private static final Field<RangeCategory> MEASUREMENT_STATUS =
       LATEST_READINGS.field(SENSOR_READING_SECURED.STATUS);
 
   private final DSLContext dsl;
@@ -125,7 +125,7 @@ public class JooqMeasurementCsvExportQueryRepository
         r.get(SENSOR_TYPES.NAME),
         r.get(NEWEST_MEASUREMENT),
         r.get(MEASURE_VALUE),
-        MeasurementStatus.fromDbValue(r.get(MEASUREMENT_STATUS)),
+        MeasurementStatusMapping.toMeasurementStatus(r.get(MEASUREMENT_STATUS)),
         r.get(SENSOR_PARAMETER.UNIT),
         r.get(SENSOR_PARAMETER.LOWER_ALARM_LIMIT),
         r.get(SENSOR_PARAMETER.UPPER_ALARM_LIMIT),

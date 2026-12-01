@@ -255,30 +255,16 @@
                             if ("${jooq.codegen.skip}" == "true") {
                                 println "[INFO] Skipping Testcontainers setup for jOOQ."
                             } else {
-                                println "[INFO] Spinning up TimescaleDB and MetaDB on shared network..."
+                                println "[INFO] Spinning up TimescaleDB for jOOQ codegen..."
 
-                                def network = org.testcontainers.containers.Network.SHARED
-
-                                def tsDb = new PostgreSQLContainer(DockerImageName.parse("timescale/timescaledb:latest-pg18").asCompatibleSubstituteFor("postgres"))
-                                        .withNetwork(network)
-                                        .withNetworkAliases("ts_db")
-                                        .withDatabaseName("monteis-tsdb")
+                                def db = new PostgreSQLContainer(DockerImageName.parse("timescale/timescaledb:latest-pg18").asCompatibleSubstituteFor("postgres"))
+                                        .withDatabaseName("monteis")
                                         .withUsername("user")
                                         .withPassword("pwd")
-                                        .withCopyFileToContainer(MountableFile.forHostPath("${project.basedir}/../docker/dataset-tsdb/init_tsdb.sql"), "/docker-entrypoint-initdb.d/init_tsdb.sql")
-                                tsDb.start()
+                                        .withCopyFileToContainer(MountableFile.forHostPath("${project.basedir}/../docker/dataset-init/init.sql"), "/docker-entrypoint-initdb.d/init.sql")
+                                db.start()
 
-                                def metaDb = new PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"))
-                                        .withNetwork(network)
-                                        .withDatabaseName("monteis-meta-db")
-                                        .withUsername("user")
-                                        .withPassword("pwd")
-                                        .withCopyFileToContainer(MountableFile.forHostPath("${project.basedir}/../docker/dataset-meta/init_meta.sql"), "/docker-entrypoint-initdb.d/init_meta.sql")
-                                        .dependsOn(tsDb)
-                                metaDb.start()
-
-                                project.properties.setProperty('codegen.ts.url', tsDb.getJdbcUrl())
-                                project.properties.setProperty('codegen.meta.url', metaDb.getJdbcUrl())
+                                project.properties.setProperty('codegen.db.url', db.getJdbcUrl())
                             }</source>
             </configuration>
           </execution>
@@ -290,35 +276,19 @@
         <artifactId>flyway-maven-plugin</artifactId>
         <executions>
           <execution>
-            <!-- Cares only for migration of the TimeScaleDB -->
-            <id>flyway-migrate-timescale</id>
+            <!-- Migrates the one database as its owner monteis_ts, like every other Flyway run -->
+            <id>flyway-migrate</id>
             <goals>
               <goal>migrate</goal>
             </goals>
             <phase>generate-sources</phase>
             <configuration>
               <!--suppress UnresolvedMavenProperty -->
-              <url>${codegen.ts.url}</url>
+              <url>${codegen.db.url}</url>
+              <user>monteis_ts</user>
+              <password>pwd_monteis_ts</password>
               <locations>
-                <location>filesystem:${maven.multiModuleProjectDirectory}/db/timescale/schema</location>
-              </locations>
-              <placeholders>
-                <fdw_read_user>fdw_user</fdw_read_user>
-              </placeholders>
-            </configuration>
-          </execution>
-          <execution>
-            <!-- Cares only for migration of the Metadata PostgreSQL DB -->
-            <id>flyway-migrate-meta</id>
-            <goals>
-              <goal>migrate</goal>
-            </goals>
-            <phase>generate-sources</phase>
-            <configuration>
-              <!--suppress UnresolvedMavenProperty -->
-              <url>${codegen.meta.url}</url>
-              <locations>
-                <location>filesystem:${maven.multiModuleProjectDirectory}/db/meta/schema</location>
+                <location>filesystem:${maven.multiModuleProjectDirectory}/db/schema</location>
               </locations>
             </configuration>
           </execution>
@@ -337,20 +307,25 @@
             <phase>generate-sources</phase>
             <configuration>
               <jdbc>
-                <!-- Only connect to metadata DB for JOOQ -->
                 <!--suppress UnresolvedMavenProperty -->
-                <url>${codegen.meta.url}</url>
+                <url>${codegen.db.url}</url>
                 <user>user</user>
                 <password>pwd</password>
               </jdbc>
               <generator>
                 <database>
+                  <!-- TimescaleDB installs its API functions (show_chunks, time_bucket, ...) into
+                       public; leave everything that belongs to an extension out of the codegen. -->
+                  <excludeSql>SELECT 'public.' || p.proname
+                    FROM pg_proc p
+                    JOIN pg_depend d ON d.objid = p.oid AND d.deptype = 'e'
+                    WHERE p.pronamespace = 'public'::regnamespace</excludeSql>
                   <recordVersionFields>VERSION|version</recordVersionFields>
                   <forcedTypes>
                     <forcedType>
                       <userType>ch.swisstopo.monteis.core.modules.sensor.domain.Unit</userType>
                       <enumConverter>true</enumConverter>
-                      <includeExpression>(?i:sensors\.unit)</includeExpression>
+                      <includeExpression>(?i:sensor_parameter\.unit)</includeExpression>
                     </forcedType>
                   </forcedTypes>
                 </database>

@@ -162,10 +162,10 @@
                     DockerImageName.parse("timescale/timescaledb:latest-pg18")
                       .asCompatibleSubstituteFor("postgres")
                   )
-                    .withDatabaseName("monteis-tsdb")
+                    .withDatabaseName("monteis")
                     .withUsername("user")
                     .withPassword("pwd")
-                    .withCopyFileToContainer(MountableFile.forHostPath("${project.basedir}/../docker/dataset-tsdb/init_tsdb.sql"), "/docker-entrypoint-initdb.d/init_tsdb.sql")
+                    .withCopyFileToContainer(MountableFile.forHostPath("${project.basedir}/../docker/dataset-init/init.sql"), "/docker-entrypoint-initdb.d/init.sql")
                   tsDb.start()
 
                   project.properties.setProperty("pipeline.codegen.timescale.url", tsDb.getJdbcUrl())
@@ -190,12 +190,11 @@
             <configuration>
               <!--suppress UnresolvedMavenProperty -->
               <url>${pipeline.codegen.timescale.url}</url>
+              <user>monteis_ts</user>
+              <password>pwd_monteis_ts</password>
               <locations>
-                <location>filesystem:${maven.multiModuleProjectDirectory}/db/timescale/schema</location>
+                <location>filesystem:${maven.multiModuleProjectDirectory}/db/schema</location>
               </locations>
-              <placeholders>
-                <fdw_read_user>fdw_user</fdw_read_user>
-              </placeholders>
             </configuration>
           </execution>
         </executions>
@@ -219,6 +218,9 @@
                 <password>pwd</password>
               </jdbc>
               <generator>
+                <database>
+                  <includes>sensor_reading|range_category</includes>
+                </database>
                 <target>
                   <packageName>ch.swisstopo.monteis.pipeline.jooq.generated</packageName>
                 </target>
