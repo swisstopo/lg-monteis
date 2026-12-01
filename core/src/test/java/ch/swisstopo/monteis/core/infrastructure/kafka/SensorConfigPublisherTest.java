@@ -11,6 +11,7 @@ import ch.swisstopo.monteis.contracts.SensorParameterConfig;
 import ch.swisstopo.monteis.core.modules.sensor.domain.AlarmLimits;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Coordinates;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Formula;
+import ch.swisstopo.monteis.core.modules.sensor.domain.RangeLimits;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Sensor;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorParameter;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorType;
@@ -54,8 +55,13 @@ class SensorConfigPublisherTest {
         Unit.METER,
         formula,
         new AlarmLimits(0.0, 100.0),
-        active,
+        new RangeLimits(-1000.0, 1000.0),
+        false,
         null,
+        null,
+        false,
+        null,
+        active,
         3);
   }
 
@@ -85,6 +91,25 @@ class SensorConfigPublisherTest {
     assertThat(sentConfig.getUpperBound()).isEqualTo(100.0);
     assertThat(sentConfig.getLowerBound()).isEqualTo(0.0);
     assertThat(sentConfig.getVersion()).isEqualTo(3);
+  }
+
+  @Test
+  void should_publish_null_bounds_when_parameter_has_no_alarm_limits() {
+    // given
+    String topic = "internal-sensor-config";
+    SensorConfigPublisher publisher = new SensorConfigPublisher(kafkaTemplate, topic);
+    SensorParameter parameter = parameter(UUID.randomUUID(), true, "temperature");
+    parameter.setAlarmLimits(null);
+
+    // when
+    publisher.publish(sensor(), parameter);
+
+    // then
+    then(kafkaTemplate)
+        .should()
+        .send(eq(topic), eq("SOL_EXPERTS__BH12-P03__temperature"), configCaptor.capture());
+    assertThat(configCaptor.getValue().getUpperBound()).isNull();
+    assertThat(configCaptor.getValue().getLowerBound()).isNull();
   }
 
   @Test

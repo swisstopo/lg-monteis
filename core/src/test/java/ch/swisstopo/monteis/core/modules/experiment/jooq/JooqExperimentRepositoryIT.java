@@ -731,7 +731,8 @@ class JooqExperimentRepositoryIT {
       Experiment experiment =
           new Experiment(
               "Org assign IT",
-              new Period(LocalDate.of(2024, 1, 1), LocalDate.of(2024, 12, 31)),
+              new Period(
+                  LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31)),
               null);
       experiment.setOrganisationIds(List.of(first, second, first));
 
@@ -792,7 +793,10 @@ class JooqExperimentRepositoryIT {
       UUID organisationId = createOrganisationWithDsl("Org list IT");
       UUID experimentId =
           createExperimentWithDsl(
-              "Org list experiment IT", null, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 12, 31));
+              "Org list experiment IT",
+              null,
+              LocalDate.of(2024, Month.JANUARY, 1),
+              LocalDate.of(2024, Month.DECEMBER, 31));
       dsl.insertInto(EXPERIMENT_ORGANISATION)
           .set(EXPERIMENT_ORGANISATION.EXPERIMENT_ID, experimentId)
           .set(EXPERIMENT_ORGANISATION.ORGANISATION_ID, organisationId)
@@ -856,8 +860,13 @@ class JooqExperimentRepositoryIT {
             Unit.METER,
             formula,
             new AlarmLimits(0.0, 100.0),
-            true,
+            new RangeLimits(-1000.0, 1000.0),
+            false,
             null,
+            null,
+            false,
+            null,
+            true,
             null);
 
     Sensor sensor = new Sensor(name, dasKey, Das.SOL_EXPERTS, null, null, coordinates, true, null);

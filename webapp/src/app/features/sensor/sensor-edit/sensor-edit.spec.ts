@@ -6,6 +6,7 @@ import { PermissionsService } from '@core/auth/permissions.service';
 import { SensorResponseDto } from '@core/generated';
 import { ToastService } from '@core/notifications/toast.service';
 import { ExperimentService } from '@features/experiment/services/experiment.service';
+import { hoursToSeconds, secondsToHours } from '@features/sensor/models/sensor.model';
 import { SensorService } from '@features/sensor/services/sensor.service';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Documents } from '@ui/documents/documents';
@@ -120,5 +121,22 @@ describe('SensorEdit', () => {
 
     expect(nameInput()?.disabled).toBe(true);
     expect(documents()?.readOnly()).toBe(false);
+  });
+});
+
+describe('timeout conversion', () => {
+  it.each([
+    [2.5, 9000],
+    [1, 3600],
+    [0.25, 900],
+    [0.0003, 1],
+  ])('stores %s hours as %s seconds', (hours, seconds) => {
+    expect(hoursToSeconds(hours)).toBe(seconds);
+    expect(secondsToHours(seconds)).toBe(hours);
+  });
+
+  it('keeps an empty timeout empty', () => {
+    expect(hoursToSeconds(null)).toBeUndefined();
+    expect(secondsToHours(undefined)).toBeNull();
   });
 });

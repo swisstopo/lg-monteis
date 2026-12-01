@@ -6,7 +6,12 @@ import {
   SensorParameterResponseDto,
   SensorParameterRowResponseDto,
 } from '@core/generated';
-import { getDasMetadata, getUnitMetadata, Unit } from '@features/sensor/models/sensor.model';
+import {
+  getDasMetadata,
+  getUnitMetadata,
+  secondsToHours,
+  Unit,
+} from '@features/sensor/models/sensor.model';
 import { TranslateService } from '@ngx-translate/core';
 import { MultiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
 import { TableColumn } from '@ui/table/table.types';
@@ -170,15 +175,45 @@ export function createColumns(): TableColumn<SensorParameterRowResponseDto>[] {
     },
     {
       field: 'parameter.alarmLimits.lower',
-      headerName: translateService.translate('sensor.alarmLimit.from.label')(),
+      headerName: translateService.translate('sensor.alarmLimit.low.label')(),
       sortable: true,
       filter: 'agNumberColumnFilter',
     },
     {
       field: 'parameter.alarmLimits.upper',
-      headerName: translateService.translate('sensor.alarmLimit.to.label')(),
+      headerName: translateService.translate('sensor.alarmLimit.high.label')(),
       sortable: true,
       filter: 'agNumberColumnFilter',
+    },
+    {
+      field: 'parameter.specialAlarmLimits.lower',
+      headerName: translateService.translate('sensor.specialAlarmLimit.low.label')(),
+      sortable: true,
+      filter: 'agNumberColumnFilter',
+    },
+    {
+      field: 'parameter.specialAlarmLimits.upper',
+      headerName: translateService.translate('sensor.specialAlarmLimit.high.label')(),
+      sortable: true,
+      filter: 'agNumberColumnFilter',
+    },
+    {
+      field: 'parameter.rangeLimits.lower',
+      headerName: translateService.translate('sensor.rangeLimit.low.label')(),
+      sortable: true,
+      filter: 'agNumberColumnFilter',
+    },
+    {
+      field: 'parameter.rangeLimits.upper',
+      headerName: translateService.translate('sensor.rangeLimit.high.label')(),
+      sortable: true,
+      filter: 'agNumberColumnFilter',
+    },
+    {
+      field: 'parameter.timeout',
+      headerName: translateService.translate('sensor.parameter.timeout.label')(),
+      sortable: true,
+      valueFormatter: (params) => (params.value == null ? '' : `${secondsToHours(params.value)} h`),
     },
     {
       field: 'parameter.active',
@@ -191,15 +226,6 @@ export function createColumns(): TableColumn<SensorParameterRowResponseDto>[] {
         params.value
           ? translateService.translate('sensor.active.column.yes')()
           : translateService.translate('sensor.active.column.no')(),
-    },
-    {
-      field: 'parameter.comment',
-      headerName: translateService.translate('sensor.parameter.comment.label')(),
-      sortable: true,
-      filter: 'agTextColumnFilter',
-      tooltip: (params) => params.value,
-      width: 400,
-      suppressAutoSize: true,
     },
   ];
 }

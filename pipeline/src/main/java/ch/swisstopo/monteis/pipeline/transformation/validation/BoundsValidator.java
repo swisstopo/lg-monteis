@@ -22,6 +22,11 @@ public class BoundsValidator {
 
   public MeasurementStatus evaluateBounds(
       String dasKey, Double siValue, SensorParameterConfig config, ProcessingOrigin origin) {
+    // A parameter without alarm limits has nothing to breach.
+    if (config.getUpperBound() == null || config.getLowerBound() == null) {
+      return MeasurementStatus.CORRECT;
+    }
+
     if (siValue > config.getUpperBound()) {
       publishBreach(
           dasKey,

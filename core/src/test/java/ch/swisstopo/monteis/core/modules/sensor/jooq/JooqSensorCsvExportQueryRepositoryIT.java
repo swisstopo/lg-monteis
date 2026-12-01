@@ -37,7 +37,10 @@ class JooqSensorCsvExportQueryRepositoryIT {
           + "coordinates.z;active;comment;parameter.name;parameter.dasParameterAlias;"
           + "parameter.type.name;parameter.unit;parameter.formula.expression;"
           + "parameter.alarmLimits.lower;parameter.alarmLimits.upper;parameter.active;"
-          + "parameter.comment";
+          + "parameter.rangeLimits.lower;parameter.rangeLimits.upper;"
+          + "parameter.specialAlarmLimits.lower;parameter.specialAlarmLimits.upper;"
+          + "parameter.notificationActive;parameter.closelyMonitored;"
+          + "parameter.notificationTriggerCount;parameter.timeout";
 
   @Autowired private JooqSensorRepository sensorRepository;
 
@@ -155,7 +158,14 @@ class JooqSensorCsvExportQueryRepositoryIT {
               "", // parameter.alarmLimits.lower
               "", // parameter.alarmLimits.upper
               "", // parameter.active
-              "" // parameter.comment
+              "", // parameter.rangeLimits.lower
+              "", // parameter.rangeLimits.upper
+              "", // parameter.specialAlarmLimits.lower
+              "", // parameter.specialAlarmLimits.upper
+              "", // parameter.notificationActive
+              "", // parameter.closelyMonitored
+              "", // parameter.notificationTriggerCount
+              "" // parameter.timeout
               ),
           lines.get(1));
     });
@@ -219,6 +229,52 @@ class JooqSensorCsvExportQueryRepositoryIT {
           lines.get(1).startsWith("SORT-CSV-Z;"),
           "ZZZ_CSV_SORT should sort before AAA_CSV_SORT in DESC order");
       assertTrue(lines.get(2).startsWith("SORT-CSV-A;"));
+    });
+  }
+
+  @Test
+  @Transactional
+  void should_stream_the_monitoring_fields_of_a_parameter() {
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      // given
+      Formula formula = new Formula();
+      formula.setExpression("x");
+      Sensor sensor = createDummySensor("CSV-MONITOR-01", "UniqueCsvMonitorName", "x");
+      sensor.setParameters(
+          new ArrayList<>(
+              List.of(
+                  new SensorParameter(
+                      "Monitored Param",
+                      "value",
+                      new SensorType(null, "Other", null),
+                      Unit.METER,
+                      formula,
+                      new AlarmLimits(0.0, 100.0),
+                      new RangeLimits(-1000.0, 1000.0),
+                      true,
+                      9000,
+                      3,
+                      true,
+                      new AlarmLimits(-10.0, 110.0),
+                      true))));
+      sensorRepository.create(sensor);
+
+      PagedRequest request =
+          new PagedRequest(
+              0,
+              10,
+              List.of(),
+              Map.of("name", new TextFilterModel("contains", "uniquecsvmonitor", null)));
+
+      // when
+      String csv = streamToString(request);
+
+      // then
+      List<String> lines = List.of(csv.split("\r\n"));
+      assertEquals(2, lines.size(), "Header plus exactly one row");
+      assertTrue(
+          lines.get(1).endsWith(";true;-1000.0;1000.0;-10.0;110.0;true;true;3;9000"),
+          "Monitoring fields must follow parameter.active: " + lines.get(1));
     });
   }
 
@@ -292,8 +348,13 @@ class JooqSensorCsvExportQueryRepositoryIT {
         Unit.METER,
         formula,
         new AlarmLimits(lower, upper),
-        true,
+        new RangeLimits(-1000.0, 1000.0),
+        false,
         null,
+        null,
+        false,
+        null,
+        true,
         null);
   }
 
