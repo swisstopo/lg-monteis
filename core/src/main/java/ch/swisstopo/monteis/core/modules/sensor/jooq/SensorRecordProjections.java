@@ -5,7 +5,6 @@ import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSORS;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_TYPES;
 
-import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.AlarmLimitsDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.CoordinatesDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.RangeLimitsDto;
@@ -30,8 +29,7 @@ public final class SensorRecordProjections {
         r.get(SENSOR_PARAMETER.DAS_PARAMETER_ALIAS),
         new SensorTypeResponseDto(
             r.get(SENSOR_TYPES.ID), r.get(SENSOR_TYPES.NAME), r.get(SENSOR_TYPES.VERSION)),
-        // jOOQ's generated Unit enum differs from the domain Unit: convert by name.
-        Unit.valueOf(r.get(SENSOR_PARAMETER.UNIT).name()),
+        r.get(SENSOR_PARAMETER.UNIT),
         new FormulaResponseDto(
             r.get(FORMULAS.ID), r.get(FORMULAS.EXPRESSION), r.get(FORMULAS.VERSION)),
         toAlarmLimits(r),
