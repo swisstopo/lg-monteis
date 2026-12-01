@@ -24,7 +24,7 @@ Das logische Herzstück des Systems. Diese Schicht ist dreigeteilt:
 3. Ein **Alerting Service** für die individuelle Alarmierung mittels AWS SNS (Simple Notification Service).
 
 ==== Storage Layer (Datenbanken & Cloud Storage)
-Nutzt den Ansatz der "Polyglot Persistence", um die massiven Datenmengen (Ziel: 200 Mrd. Messungen) performant und kosteneffizient abzulegen. Beinhaltet TimeScaleDB (Zeitreihen), PostgreSQL + PostGIS (Metadaten) sowie AWS S3 (Dateien und Rohdaten) und AWS S3 Glacier (Rohdaten).
+Nutzt den Ansatz der "Polyglot Persistence", um die massiven Datenmengen (Ziel: 200 Mrd. Messungen) performant und kosteneffizient abzulegen. Beinhaltet eine PostgreSQL-Datenbank mit der Erweiterung TimescaleDB, die Zeitreihen (Hypertable) und Metadaten gemeinsam hält, sowie AWS S3 (Dateien und Rohdaten) und AWS S3 Glacier (Rohdaten).
 
 
 === Whitebox Interface Layer (Level 2)
@@ -91,7 +91,7 @@ Um die Core API von ressourcenintensiven Hintergrundaufgaben zu entlasten und Pr
 === Whitebox Storage Layer & Zugriffslogik (Level 2)
 Um Datenintegrität und das Single-Point-of-Truth-Prinzip zu wahren, gelten für den Storage Layer strikte Zugriffsregeln ("Data Governance").
 
-**Architektonische Besonderheit (Single Connection Pool via FDW):** Obwohl Sensordaten (TimeScaleDB) und georeferenzierte Metadaten (PostgreSQL mit PostGIS) physisch in zwei getrennten Datenbanken liegen, nutzt das Spring Boot Backend zur Komplexitätsreduktion nur **einen einzigen Connection Pool**. Der Einstieg erfolgt über die Relationale Datenbank. Die TimeScaleDB wird transparent über einen **Foreign Data Wrapper (postgres_fdw)** für Leseoperationen eingebunden.
+**Architektonische Besonderheit (eine Datenbank für Zeitreihen und Metadaten):** Sensordaten und Metadaten liegen in derselben PostgreSQL-Datenbank `monteis` mit der Erweiterung TimescaleDB, in einem einzigen Schema. Die Messwerte stehen in der Hypertable `sensor_reading`, die Metadaten in gewöhnlichen Tabellen. `sensor_reading.sensor_parameter_id` ist ein Fremdschlüssel auf `sensor_parameter` (`ON DELETE SET NULL`). Backend und Pipeline greifen mit je einem Connection Pool und einer eigenen DB-Rolle auf dieselbe Datenbank zu (siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9).
 
 Die Durchsetzung der Datenintegrität und strikter Zugriffsverbote erfolgt nicht im Applikationscode, sondern "Bulletproof" direkt auf Datenbankebene. Hierfür werden spezifische Datenbank-Rollen (DB-Roles) und restriktive Privilegien (Grants) konfiguriert.
 
@@ -99,15 +99,15 @@ Die Durchsetzung der Datenintegrität und strikter Zugriffsverbote erfolgt nicht
 |===
 | Datenbank / Storage | Schreib-Rechte (Write) | Lese-Rechte (Read)
 
-| **TimeScaleDB** (Zeitreihen)
-| **Pipeline-Worker:** Exklusives Schreibrecht für Sensordaten. +
-**Backend (nur Flyway):** Das Backend darf zur Laufzeit *keine* Daten schreiben. Schreibzugriffe des Backends sind streng limitiert auf DDL-Schema-Migrationen durch Flyway (unter Verwendung eines separaten Deployment-DB-Users).
-| **Spring Boot Backend (via FDW):** Das Backend greift zur Laufzeit nicht direkt auf die TimeScaleDB zu, sondern liest die Zeitreihen ausschliesslich durch den FDW-Tunnel von der PostgreSQL aus.
+| **PostgreSQL `monteis`:** Hypertable `sensor_reading` (Zeitreihen)
+| **Pipeline-Worker (Rolle `pipeline`):** Exklusives Schreibrecht für Sensordaten (`SELECT, INSERT, UPDATE, DELETE` nur auf `sensor_reading`). +
+**Flyway (Rolle `monteis_ts`):** Owner der Datenbank; DDL-Schema-Migrationen über das Migration-Image, ausserhalb der Applikationen.
+| **Spring Boot Backend (Rolle `core`):** Hat kein Recht auf `sensor_reading` und damit auf keinen ihrer Chunks. Liest die Zeitreihen ausschliesslich über den View `sensor_reading_secured`, der nur die Messwerte der für den Aufrufer sichtbaren Sensor-Parameter liefert.
 
-| **PostgreSQL & PostGIS** (Metadaten & Georeferenzierung)
-| **Spring Boot Backend:** Einziger Writer für System- und Sensorkonfigurationen zur Laufzeit. +
-**Backend (nur Flyway):** DDL-Schema-Migrationen erfolgen über Flyway mit einem dedizierten Deployment-DB-User.
-| **Spring Boot Backend (direkt):** Liest Metadaten direkt und nutzt diese Datenbank als Startpunkt des FDW-Tunnels für Zeitreihen-Abfragen.
+| **PostgreSQL `monteis`:** Metadaten-Tabellen und JaVers-Audit (`jv_*`)
+| **Spring Boot Backend (Rolle `core`):** Einziger Writer für System- und Sensorkonfigurationen zur Laufzeit. +
+**Flyway (Rolle `monteis_ts`):** DDL-Schema-Migrationen.
+| **Spring Boot Backend (Rolle `core`):** Liest direkt, gefiltert durch Row-Level Security. Die Pipeline hat keinen Zugriff.
 
 | **AWS S3** (Rohdaten & Uploads)
 | **Pipeline-Worker:** Schreiben temporäre Sensor-Rohdaten im Batch. +
@@ -121,4 +121,4 @@ Die Durchsetzung der Datenintegrität und strikter Zugriffsverbote erfolgt nicht
 | **Administratoren:** Exklusiver Lesezugriff, rein für die Notfall-Wiederherstellung (Disaster Recovery) von Originaldaten.
 |===
 
-Obwohl sämtliche Lesezugriffe des Backends auf PostgreSQL über dieselbe DB-Rolle (`core_app`) laufen, filtert eine zusätzliche Row-Level-Security-Schicht diese Zugriffe transparent pro Aufrufer nach Experiment-Zugehörigkeit — Admins sehen alles, reguläre Nutzer nur ihre eigenen Experimente. Details dazu in Kap. 8 ("Core-API Datenzugriff & Sicherheit") und in der Migration `db/meta/schema/V6__row_level_security.sql`.
+Obwohl sämtliche Lesezugriffe des Backends auf PostgreSQL über dieselbe DB-Rolle (`core`) laufen, filtert eine zusätzliche Row-Level-Security-Schicht diese Zugriffe transparent pro Aufrufer nach Experiment-Zugehörigkeit — Admins sehen alles, reguläre Nutzer nur ihre eigenen Experimente. Für die Messwerte übernimmt der View `sensor_reading_secured` diese Filterung, weil die Hypertable keine RLS trägt. Details dazu in Kap. 8 ("Core-API Datenzugriff & Sicherheit") und in der Migration `db/schema/V1__baseline.sql`.

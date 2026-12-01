@@ -5,9 +5,10 @@
 # which carry HIGH CVEs for code this Job never executes.
 # The non-Postgres CVEs are waived by CVE id in the repo-root `.trivyignore`
 #
-# Seed files (db/*/seed) are intentionally EXCLUDED — this is a prod-safe image.
+# Seed files (db/seed) are intentionally EXCLUDED — this is a prod-safe image: the seed
+# truncates the tables and runs only locally and in Testcontainers.
 # The Job overrides FLYWAY_URL / FLYWAY_USER / FLYWAY_PASSWORD via env; the
-# locations are fixed to the baked paths below.
+# location is fixed to the baked path below.
 #
 # Base image: flyway/flyway 13.13.0-alpine. NOTE ON VERSION: project practice wants
 # the runner version == the flyway-core lg-monteis validated with (Testcontainers +
@@ -27,11 +28,9 @@ USER root
 RUN apk --no-cache -U upgrade
 
 # ── Copy schema-only SQL files ─────────────────────────────────────────────────
-# db/meta/schema  → /flyway/sql/meta  (RDS Meta DB versioned migrations V__*.sql)
-# db/timescale/schema → /flyway/sql/ts (TimescaleDB versioned migrations V__*.sql)
-# db/*/seed is deliberately NOT copied (Q3 decision: one prod-safe image).
-COPY db/meta/schema /flyway/sql/meta
-COPY db/timescale/schema /flyway/sql/ts
+# db/schema → /flyway/sql/schema (versioned migrations V__*.sql of the one database monteis)
+# db/seed is deliberately NOT copied (Q3 decision: one prod-safe image).
+COPY db/schema /flyway/sql/schema
 
 # ── Drop back to a non-root user ────────────────────────────────────────────────
 # apk needed root; nothing at runtime does. Reset to 65532 so the image default
