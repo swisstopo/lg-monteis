@@ -9,7 +9,7 @@ import org.jspecify.annotations.Nullable;
 public record NotifyingParameterResponseDto(
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID sensorParameterId,
     String sensorName,
-    String sensorParameterName,
+    @Nullable String sensorParameterName,
     @Nullable String dasKey,
     String unit,
     @Nullable OffsetDateTime latestReadingTimestamp,
