@@ -25,6 +25,11 @@
         </mat-chip>
       }
     </mat-chip-set>
+    @if (saveError(); as saveError) {
+      <p class="recipients-section_error" data-testid="recipients-save-error">
+        {{ saveError | translate }}
+      </p>
+    }
     @if (selected().length === 0) {
       <p class="recipients-section_empty" data-testid="no-recipients">
         {{ 'notification.recipients.empty' | translate }}

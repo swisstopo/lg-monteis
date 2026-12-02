@@ -38,7 +38,7 @@ public class RecipientController {
               + " candidates. Needs write access: only PIs, global editors and Monteis-Admins see"
               + " the notification page.")
   @ApiResponse(responseCode = "200", description = "Successfully retrieved recipients")
-  @ApiResponse(responseCode = "403", description = "The caller may not write the experiment")
+  @ApiResponse(responseCode = "403", description = "The caller may not read the experiment")
   @ApiResponse(responseCode = "404", description = "The experiment does not exist")
   @ApiResponse(
       responseCode = "502",

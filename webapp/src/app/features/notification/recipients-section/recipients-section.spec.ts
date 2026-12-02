@@ -120,6 +120,29 @@ describe('RecipientsSection', () => {
     expect(await section.chips()).toEqual(['Ben Berger', 'Carl Christen']);
   });
 
+  it('shows why the backend rejected a recipient and keeps the edits for a retry', async () => {
+    recipientApi.replaceRecipientsOf.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: {
+              messageKey: 'notification.recipients.not-eligible',
+              target: 'FIELD',
+              field: 'userIds',
+            },
+          }),
+      ),
+    );
+    const section = await render();
+    await section.addCandidate('Carl Christen');
+
+    await section.save();
+
+    expect(section.saveError()).toBe('notification.recipients.not-eligible');
+    expect(await section.chips()).toEqual(['Anna Arnold', 'Carl Christen']);
+  });
+
   it('says nobody gets the alarms for a saved empty list', async () => {
     recipientApi.findRecipientsOf.mockReturnValue(of(recipients(true)));
 
@@ -232,6 +255,10 @@ class SectionView {
 
   error(): string | undefined {
     return this.element.querySelector('[data-testid="recipients-error"]')?.textContent?.trim();
+  }
+
+  saveError(): string | undefined {
+    return this.element.querySelector('[data-testid="recipients-save-error"]')?.textContent?.trim();
   }
 
   text(): string {

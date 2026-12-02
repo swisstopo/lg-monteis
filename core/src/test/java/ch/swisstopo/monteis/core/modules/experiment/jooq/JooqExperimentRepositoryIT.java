@@ -274,17 +274,15 @@ class JooqExperimentRepositoryIT {
   }
 
   private List<UUID> createZebraAndAlphaAsAdmin() {
-    return SecurityContextTestSupport.callAsAdmin(
-        () ->
-            Stream.of("Zebra Writable", "Alpha Writable")
-                .map(
-                    name ->
-                        createExperimentWithDsl(
-                            name,
-                            null,
-                            LocalDate.of(2024, Month.JANUARY, 1),
-                            LocalDate.of(2024, Month.DECEMBER, 31)))
-                .toList());
+    return SecurityContextTestSupport.callAsAdmin(() ->
+        Stream.of("Zebra Writable", "Alpha Writable")
+            .map(name ->
+                createExperimentWithDsl(
+                    name,
+                    null,
+                    LocalDate.of(2024, Month.JANUARY, 1),
+                    LocalDate.of(2024, Month.DECEMBER, 31)))
+            .toList());
   }
 
   private static List<UUID> idsOf(List<Experiment> experiments) {

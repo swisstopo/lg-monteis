@@ -15,12 +15,15 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { DirectoryUserDto, RecipientControllerService } from '@core/generated';
+import { toErrorDtos } from '@core/http/api-error.model';
 import { skipGlobalErrorToast } from '@core/http/http-context';
 import { ToastService } from '@core/notifications/toast.service';
 import { userDirectoryErrorKey } from '@core/user-directory/user-directory-error';
 import { UserNamePipe, UserOptionPipe } from '@core/user-directory/user-name';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
+
+const USER_IDS_FIELD = 'userIds';
 
 // unknown experiment, Keycloak denied, Keycloak down
 const SECTION_ERROR_STATUSES = [
@@ -89,6 +92,7 @@ export class RecipientsSection {
   });
 
   protected readonly saving = signal(false);
+  protected readonly saveError = signal<string | undefined>(undefined);
 
   protected add(event: MatSelectChange<DirectoryUserDto>): void {
     this.selected.update((selected) => [...selected, event.value]);
@@ -102,6 +106,7 @@ export class RecipientsSection {
 
   protected async save(): Promise<void> {
     this.saving.set(true);
+    this.saveError.set(undefined);
     try {
       const stored = await firstValueFrom(
         this.recipientApi.replaceRecipientsOf(this.experimentId(), {
@@ -112,8 +117,9 @@ export class RecipientsSection {
       this.toastService.success(
         this.translateService.translate('notification.recipients.success')(),
       );
-    } catch {
-      // restErrorInterceptor toasts the failure, edits stay for a retry
+    } catch (error) {
+      // restErrorInterceptor toasts GLOBAL errors only, edits stay for a retry
+      this.saveError.set(toErrorDtos(error).find((e) => e.field === USER_IDS_FIELD)?.messageKey);
     } finally {
       this.saving.set(false);
     }

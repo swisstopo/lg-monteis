@@ -58,11 +58,10 @@ class JooqRecipientRepositoryIT {
   @Test
   void should_find_the_saved_recipients_of_the_experiment_only() {
     // given
-    runAsAdmin(
-        () -> {
-          saveList(ALPHA, ANNA, CARL);
-          saveList(BETA, CARL);
-        });
+    runAsAdmin(() -> {
+      saveList(ALPHA, ANNA, CARL);
+      saveList(BETA, CARL);
+    });
 
     // when
     Optional<Set<UUID>> saved = callAsAdmin(() -> repository.findSavedRecipientIdsOf(ALPHA));

@@ -378,11 +378,10 @@ class ExperimentControllerTest {
   private void givenMappedById() {
     given(ownerService.findOwnersByExperiment(any())).willReturn(Map.of());
     given(mapper.toDtos(any(), any(), any(LocalDate.class)))
-        .willAnswer(
-            invocation ->
-                invocation.<List<Experiment>>getArgument(0).stream()
-                    .map(ExperimentControllerTest::responseDtoOf)
-                    .toList());
+        .willAnswer(invocation ->
+            invocation.<List<Experiment>>getArgument(0).stream()
+                .map(ExperimentControllerTest::responseDtoOf)
+                .toList());
   }
 
   private static ExperimentResponseDto responseDtoOf(Experiment experiment) {
