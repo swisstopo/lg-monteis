@@ -669,7 +669,8 @@
       "remove": "Remove recipient",
       "save": "Save recipients",
       "success": "Recipients saved successfully.",
-      "empty": "No recipients: nobody gets the alarms of this experiment."
+      "empty": "No recipients: nobody gets the alarms of this experiment.",
+      "not-eligible": "At least one selected user may no longer receive the alarms of this experiment. Reload the page and select again."
     }
   }
 }

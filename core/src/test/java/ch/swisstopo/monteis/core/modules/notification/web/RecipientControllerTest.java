@@ -264,7 +264,7 @@ class RecipientControllerTest {
         .perform(replaceRecipientsAsPi(userIdsJson(PI_ANNA.id(), stranger)))
         .andExpect(status().isUnprocessableContent())
         .andExpect(jsonPath("$.field").value("userIds"))
-        .andExpect(jsonPath("$.messageKey").value("experiment.owner.not-eligible"));
+        .andExpect(jsonPath("$.messageKey").value("notification.recipients.not-eligible"));
     then(recipientRepository).shouldHaveNoInteractions();
   }
 

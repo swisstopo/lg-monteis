@@ -19,6 +19,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class RecipientService {
 
+  public static final String RECIPIENT_NOT_ELIGIBLE_KEY = "notification.recipients.not-eligible";
+
   private static final String USER_IDS_FIELD = "userIds";
 
   private final ExperimentRepository experimentRepository;
@@ -48,7 +50,7 @@ public class RecipientService {
     // asked before the write: keycloak down => 503 with nothing stored
     ExperimentMembers members = userDirectory.findMembersOf(experimentId);
     List<DirectoryUser> candidates = Recipients.candidatesOf(members);
-    rejectUsersOutside(userIds, candidates, USER_IDS_FIELD);
+    rejectUsersOutside(userIds, candidates, USER_IDS_FIELD, RECIPIENT_NOT_ELIGIBLE_KEY);
     // lost access => hidden from the list, kept so they count again once access is back
     Set<UUID> hiddenIds =
         recipientRepository
