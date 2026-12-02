@@ -21,13 +21,11 @@ public class NotifyingParameterController {
     this.service = service;
   }
 
-  // TODO MON-235: drop the "Until the flag is readable" sentence from the description
   @Operation(
       summary = "Get the notifying parameters of an experiment",
       description =
           "The sensor parameters of the experiment that are Notification active, with their"
-              + " newest measurement, sorted by sensor name, then parameter name. Not paged."
-              + " Until the flag is readable (MON-235), every sensor parameter of the experiment.")
+              + " newest measurement, sorted by sensor name, then parameter name. Not paged.")
   @ApiResponse(responseCode = "200", description = "Successfully retrieved notifying parameters")
   @ApiResponse(responseCode = "403", description = "The caller may not write the experiment")
   @ApiResponse(responseCode = "404", description = "The experiment does not exist")

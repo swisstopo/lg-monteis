@@ -52,6 +52,7 @@ export async function createSensorWithoutDasKey(
           unit: 'METER',
           type: { name: 'Temperature' },
           alarmLimits: { lower: 0, upper: 1 },
+          notificationActive: true,
           active: true,
         },
       ],
