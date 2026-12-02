@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Measures the read paths of core on sensor_reading_secured (MON-250: T6) as role core with an
-# RLS context: overview, measurement table (page, page sorted by newest measurement, count,
-# trend) and chart (7 days, whole range, das_key). The SQL in read-paths/ is the SQL jOOQ
-# generates, taken from the IT log, with the values replaced by psql variables.
+# RLS context, for the read paths the webapp uses: measurement table (first page, sorted by newest
+# measurement in both directions, filtered on newest measurement with its row count, trend), CSV
+# export, sensor detail and chart (10 days as the webapp proposes, whole range, das_key). The SQL
+# in read-paths/ is the SQL jOOQ generates, taken from the IT log, with the values replaced by
+# psql variables. The unfiltered row count reads no readings and is not measured.
 # LOCAL ONLY. See db/perf/README.md.
 #
 # Usage: measure_read_paths.sh <container> <db> <outdir> [runs]
@@ -10,11 +12,13 @@
 #   COLD=1         restarts the database before the first run of every query (empties
 #                  shared_buffers; the operating system's page cache stays)
 #   TIMEOUT=300s   statement_timeout per query
+#   ONLY=<regex>   measures only the queries whose name (as printed) matches, e.g.
+#                  ONLY='oldest|stale|export|sensor-detail|chart-10d'
 # Prints one line per query and caller: first run, median of the remaining runs, rows.
 # The full EXPLAIN (ANALYZE, BUFFERS) output of every run is written to <outdir>.
 set -euo pipefail
 CONTAINER=$1; DB=$2; OUT=$3; RUNS=${4:-5}
-BARRIER=${BARRIER:-off}; COLD=${COLD:-0}; TIMEOUT=${TIMEOUT:-300s}
+BARRIER=${BARRIER:-off}; COLD=${COLD:-0}; TIMEOUT=${TIMEOUT:-300s}; ONLY=${ONLY:-}
 DIR=$(cd "$(dirname "$0")" && pwd)/read-paths
 mkdir -p "$OUT"
 
@@ -33,6 +37,7 @@ ONE_EXPERIMENT=$(psql_su -c "SELECT id FROM experiments WHERE name = 'bulk-exper
 # A parameter of that experiment: visible with one experiment and with all experiments.
 PARAM_ID=$(psql_su -c "SELECT sp.id FROM sensor_parameter sp JOIN experiment_sensor es ON es.sensor_id = sp.sensor_id
                        WHERE es.experiment_id = '$ONE_EXPERIMENT' ORDER BY sp.id LIMIT 1")
+SENSOR_ID=$(psql_su -c "SELECT sensor_id FROM sensor_parameter WHERE id = '$PARAM_ID'")
 # Parameters of the first page of the measurement table (default sort), per caller.
 ids_all=$(psql_su -c "SELECT string_agg(quote_literal(id), ', ') FROM (SELECT id FROM sensor_parameter
                       WHERE deleted_at IS NULL ORDER BY sensor_id, id LIMIT 100) p")
@@ -40,20 +45,26 @@ ids_one=$(psql_su -c "SELECT string_agg(quote_literal(id), ', ') FROM (SELECT sp
                       JOIN experiment_sensor es ON es.sensor_id = sp.sensor_id
                       WHERE es.experiment_id = '$ONE_EXPERIMENT' AND sp.deleted_at IS NULL
                       ORDER BY sp.sensor_id, sp.id LIMIT 100) p")
-# Fixed points in time, as jOOQ binds them: now, now - 4 days (trend), now - 7 days and the
-# oldest reading (chart ranges).
-NOW=$(psql_su -c "SELECT now()::text")
-NOW_4D=$(psql_su -c "SELECT (now() - interval '4 days')::text")
-NOW_7D=$(psql_su -c "SELECT (now() - interval '7 days')::text")
+# Fixed points in time, as jOOQ binds them. "Now" is the newest reading plus one second, so the
+# generated data looks like live operation however long ago it was generated: now - 4 days
+# (trend), now - 10 days (the chart range the webapp proposes), the oldest reading (longest chart
+# range) and the day of "now" (date filter "newest measurement before today", the parameters that
+# went silent).
+NOW=$(psql_su -c "SELECT (max(\"timestamp\") + interval '1 second')::text FROM sensor_reading")
+NOW_4D=$(psql_su -c "SELECT ('$NOW'::timestamptz - interval '4 days')::text")
+NOW_10D=$(psql_su -c "SELECT ('$NOW'::timestamptz - interval '10 days')::text")
+TODAY=$(psql_su -c "SELECT ('$NOW'::timestamptz)::date::text")
 OLDEST=$(psql_su -c "SELECT (min(\"timestamp\") - interval '1 second')::text FROM sensor_reading")
 
 run() { # name file read_all ids param_ids [chart_from]
-  local name=$1 file=$2 all=$3 ids=$4 param_ids=$5 chart_from=${6:-$NOW_7D} times=() rows
+  local name=$1 file=$2 all=$3 ids=$4 param_ids=$5 chart_from=${6:-$NOW_10D} times=() rows
+  if [ -n "$ONLY" ] && ! [[ $name =~ $ONLY ]]; then return; fi
   local sql; sql=$(grep -v '^--' "$DIR/$file")
   for r in $(seq 1 "$RUNS"); do
     if [ "$COLD" = 1 ] && [ "$r" = 1 ]; then docker restart "$CONTAINER" > /dev/null; wait_ready; fi
     docker exec -i "$CONTAINER" psql -U user -d "$DB" -At \
-      -v limit=100 -v page_size=100 -v param_id="$PARAM_ID" -v "param_ids=$param_ids" \
+      -v page_size=100 -v param_id="$PARAM_ID" -v sensor_id="$SENSOR_ID" -v "param_ids=$param_ids" \
+      -v stale_before="$TODAY" \
       -v trend_from="$NOW_4D" -v chart_from="$chart_from" -v chart_to="$NOW" \
       > "$OUT/$name-$r.txt" 2>&1 <<SQL || true
 BEGIN;
@@ -90,12 +101,15 @@ for ctx in none one all; do
     one)  all=false; ids=$ONE_EXPERIMENT; page_ids=$ids_one ;;
     all)  all=true;  ids='';              page_ids=$ids_all ;;
   esac
-  run "overview-$ctx"                 overview.sql                 "$all" "$ids" "$page_ids"
   run "measurements-page-$ctx"        measurements_page.sql        "$all" "$ids" "$page_ids"
   run "measurements-page-newest-$ctx" measurements_page_newest.sql "$all" "$ids" "$page_ids"
-  run "measurements-count-$ctx"       measurements_count.sql       "$all" "$ids" "$page_ids"
+  run "measurements-page-oldest-$ctx" measurements_page_oldest.sql "$all" "$ids" "$page_ids"
+  run "measurements-page-stale-$ctx"  measurements_page_stale.sql  "$all" "$ids" "$page_ids"
+  run "measurements-count-stale-$ctx" measurements_count_stale.sql "$all" "$ids" "$page_ids"
   run "measurements-trend-$ctx"       measurements_trend.sql       "$all" "$ids" "$page_ids"
-  run "chart-7d-$ctx"                 chart.sql                    "$all" "$ids" "$page_ids" "$NOW_7D"
+  run "measurements-export-$ctx"      measurements_export.sql      "$all" "$ids" "$page_ids"
+  run "sensor-detail-$ctx"            sensor_detail.sql            "$all" "$ids" "$page_ids"
+  run "chart-10d-$ctx"                chart.sql                    "$all" "$ids" "$page_ids" "$NOW_10D"
   run "chart-all-$ctx"                chart.sql                    "$all" "$ids" "$page_ids" "$OLDEST"
   run "chart-das-key-$ctx"            chart_das_key.sql            "$all" "$ids" "$page_ids"
 done

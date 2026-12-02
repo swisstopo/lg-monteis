@@ -468,7 +468,7 @@ Jede Umgebung startet leer mit `db/schema/V1__baseline.sql`, spätere Änderunge
 
 **Rechte können driften:** Die Default Privileges von `monteis_ts` geben `core` CRUD auf jede neue Tabelle und jeden neuen View. Die Baseline entzieht `core` deshalb alle Rechte auf `sensor_reading` und vergibt auf den View nur `SELECT`. Jeder spätere Continuous Aggregate braucht ebenso ein `REVOKE` und einen eigenen gefilterten View, sonst liest `core` ihn ungefiltert. `DatabasePermissionsIT` prüft die Rechte beider Rollen lokal und in CI.
 
-**Leak über Bedingungen des Aufrufers:** Ohne `security_barrier` darf PostgreSQL eine Bedingung des Aufrufers vor dem Filter des Views auswerten. Vergleiche auf Zeit, IDs und `das_key` verraten dabei nichts. Eine Funktion, die Werte nach aussen gibt (zum Beispiel in einer Fehlermeldung), könnte versteckte Messwerte sehen. Die Bedingungen kommen nur aus dem Code von `core`; neue Abfragen auf den View werden mit `EXPLAIN` geprüft. Falls nötig, lässt sich `security_barrier` mit einer neuen Migration (`ALTER VIEW sensor_reading_secured SET (security_barrier = true)`) einschalten, ohne Auswirkung auf Codegen und App, dann müssen aber die Lesepfade mit `ORDER BY ... LIMIT` anders gebaut werden.
+**Leak über Bedingungen des Aufrufers:** Ohne `security_barrier` darf PostgreSQL eine Bedingung des Aufrufers vor dem Filter des Views auswerten. Das Ergebnis bleibt richtig, aber eine Bedingung, die nicht `leakproof` ist, könnte einen versteckten Messwert nach aussen geben. Das Risiko ist klein, der Schutz liegt aber nicht mehr allein in der Datenbank; `SensorReadingSecuredLeakproofIT` sichert die Abfragen von `core` ab. Details unter „Nachteile ohne `security_barrier`" nach dieser Tabelle. Falls nötig, lässt sich `security_barrier` mit einer neuen Migration (`ALTER VIEW sensor_reading_secured SET (security_barrier = true)`) einschalten, ohne Auswirkung auf Codegen und App, dann müssen aber die Lesepfade mit `ORDER BY ... LIMIT` anders gebaut werden.
 
 **JIT-Einstellung in jeder Umgebung:** `jit = off` für `core` steht lokal und in Tests in `docker/dataset-init/init.sql`, in AWS setzt es das Infra-Team.
 
@@ -488,29 +488,46 @@ Jede Umgebung startet leer mit `db/schema/V1__baseline.sql`, spätere Änderunge
 *Sensor-Parameter schon jetzt hart löschen:* ohne Tombstone und Cache-Eviction in der Pipeline würden Batches mit einer gelöschten ID am Fremdschlüssel scheitern (`23503`); kommt mit MON-265.
 |===
 
+.Nachteile ohne `security_barrier` (zur ADR "Eine Datenbank für Metadaten und Zeitreihen")
+****
+Ohne `security_barrier` darf PostgreSQL eine Bedingung des Aufrufers vor dem Filter des Views auswerten, also auch auf Messwerten, die der Filter verbirgt. Das Ergebnis bleibt richtig: der View gibt nie eine versteckte Zeile zurück. Das Risiko ist ein Seitenkanal: eine Bedingung, die nicht `leakproof` ist, kann einen versteckten Wert nach aussen geben, zum Beispiel `cast(das_key as numeric)` mit einer Fehlermeldung, die den Wert enthält, oder eine Funktion mit Nebeneffekt. Vergleiche auf Zeit, UUID und Text (`timestamptz_ge`, `uuid_eq`, `texteq`) sind `leakproof`, `lower()` oder `LIKE` sind es nicht. Konkret bleibt das Risiko klein:
+
+* Benutzer schicken kein SQL; alle Bedingungen kommen aus dem Code von `core`.
+* Die Abfragen von `core` vergleichen im View nur `sensor_parameter_id` und Zeit. Die Filter der Messwerttabelle (auch Text-Filter mit `lower()`) wirken ausserhalb der Unterabfrage mit `LIMIT 1` auf dem neuesten Messwert, also auf bereits gefilterten Zeilen.
+* Fehlermeldungen erreichen den Benutzer nicht: `GlobalErrorControllerAdvice` gibt bei unerwarteten Fehlern nur eine Fehler-ID zurück, der Text der Datenbank steht im Log von `core`.
+* `core` hat kein `CREATE` auf Datenbank und Schema und kann keine eigene Funktion anlegen.
+* Alle anderen Tabellen sind mit RLS geschützt; ihre Policies wertet PostgreSQL immer vor den Bedingungen des Aufrufers aus. Der Seitenkanal betrifft nur `sensor_reading` hinter dem View.
+
+Was bleibt: Der Schutz gegen den Seitenkanal liegt nicht mehr allein in der Datenbank, sondern auch im Code von `core`. Eine künftige Abfrage, die eine nicht-leakproof Funktion auf Spalten des Views anwendet oder den View mit einer anderen Tabelle joint, öffnet ihn. `SensorReadingSecuredLeakproofIT` sichert das ab: Er zeichnet die SQL aller Lesepfade von `core` auf dem View auf (Messwerttabelle mit jeder Spalte als Sortierung und Filter, CSV-Export, Trend, Chart, Sensordetail, Overview), plant jede Abfrage mit eingeschaltetem `security_barrier` in einer Transaktion, die zurückgerollt wird, und schlägt fehl, sobald PostgreSQL eine Bedingung auf Spalten des Views ausserhalb des Views stehen lässt, also eine nicht-leakproof Bedingung oder die Bedingung eines Joins mit dem View. Ein weiterer Test darin schlägt fehl, wenn eine neue Klasse den View liest, deren Abfragen der IT noch nicht abdeckt.
+****
+
 .Messung zur ADR "Eine Datenbank für Metadaten und Zeitreihen": Lesepfade von `core` auf 3 Monaten Daten
 [cols="3,2,1,1", options="header"]
 |===
 | Lesepfad | Benutzer | ohne `security_barrier` | mit `security_barrier`
 
-| Overview | ohne sichtbare Messwerte | 6 ms | 4 ms
-| Overview | ein Experiment | 12 ms | 60 596 ms
-| Overview | alle Experimente | 44 ms | > 300 s
-| Messwerttabelle, erste Seite | ohne sichtbare Messwerte | 6 ms | 4 ms
-| Messwerttabelle, erste Seite | ein Experiment | 8 ms | 60 396 ms
-| Messwerttabelle, erste Seite | alle Experimente | 13 ms | 90 857 ms
-| Messwerttabelle, sortiert nach neuestem Messwert | ein Experiment | 8 ms | 56 745 ms
-| Messwerttabelle, sortiert nach neuestem Messwert | alle Experimente | 13 ms | > 300 s
-| Messwerttabelle, Anzahl Zeilen | ein Experiment | 8 ms | 6 709 ms
-| Messwerttabelle, Anzahl Zeilen | alle Experimente | 13 ms | 135 516 ms
-| Messwerttabelle, Trend 4 Tage | ein Experiment | 999 ms | 964 ms
-| Messwerttabelle, Trend 4 Tage | alle Experimente | 1 126 ms | 1 486 ms
-| Chart, 7 Tage | ein Experiment | 75 ms | 64 ms
-| Chart, 7 Tage | alle Experimente | 75 ms | 82 ms
-| Chart, 3 Monate | ein Experiment | 692 ms | 716 ms
-| Chart, 3 Monate | alle Experimente | 725 ms | 1 427 ms
-| Chart, `das_key` des neuesten Messwerts | ein Experiment | 1 ms | 773 ms
-| Chart, `das_key` des neuesten Messwerts | alle Experimente | 1 ms | 1 461 ms
+| Messwerttabelle, erste Seite | ein Experiment | 10 ms | 60 396 ms
+| Messwerttabelle, erste Seite | alle Experimente | 16 ms | 90 857 ms
+| Messwerttabelle, sortiert nach neuestem Messwert, neueste zuerst | ein Experiment | 11 ms | 56 745 ms
+| Messwerttabelle, sortiert nach neuestem Messwert, neueste zuerst | alle Experimente | 15 ms | > 300 s
+| Messwerttabelle, sortiert nach neuestem Messwert, älteste zuerst | ein Experiment | 10 ms | 73 234 ms
+| Messwerttabelle, sortiert nach neuestem Messwert, älteste zuerst | alle Experimente | 17 ms | > 300 s
+| Messwerttabelle, Filter "neuester Messwert vor heute", Seite | ein Experiment | 10 ms | 59 310 ms
+| Messwerttabelle, Filter "neuester Messwert vor heute", Seite | alle Experimente | 30 ms | > 300 s
+| Messwerttabelle, Filter "neuester Messwert vor heute", Anzahl Zeilen | ein Experiment | 9 ms | 7 197 ms
+| Messwerttabelle, Filter "neuester Messwert vor heute", Anzahl Zeilen | alle Experimente | 36 ms | 122 287 ms
+| Messwerttabelle, Trend 4 Tage | ein Experiment | 1 236 ms | 964 ms
+| Messwerttabelle, Trend 4 Tage | alle Experimente | 1 702 ms | 1 486 ms
+| CSV-Export der Messwerttabelle (alle Zeilen) | ein Experiment | 10 ms | 64 110 ms
+| CSV-Export der Messwerttabelle (alle Zeilen) | alle Experimente | 18 ms | > 300 s
+| Sensordetail (Sensor bearbeiten) | ein Experiment | 2 ms | 1 164 ms
+| Sensordetail (Sensor bearbeiten) | alle Experimente | 2 ms | 977 ms
+| Chart, 10 Tage (Vorgabe der Webapp) | ein Experiment | 152 ms | 129 ms
+| Chart, 10 Tage (Vorgabe der Webapp) | alle Experimente | 150 ms | 117 ms
+| Chart, 3 Monate | ein Experiment | 1 305 ms | 716 ms
+| Chart, 3 Monate | alle Experimente | 1 389 ms | 1 427 ms
+| Chart, `das_key` des neuesten Messwerts | ein Experiment | 2 ms | 773 ms
+| Chart, `das_key` des neuesten Messwerts | alle Experimente | 2 ms | 1 461 ms
 |===
 
-Aufbau: lokal 180,5 Mio. Messwerte (500 Parameter über 90 Tage), erzeugt mit `db/perf/generate_readings.sql`; gemessen mit `db/perf/measure_read_paths.sh` und den SQL-Abfragen, die jOOQ erzeugt, als Rolle `core` mit `jit = off`, Seitengrösse und Limit 100, Median aus 4 Läufen nach einem ersten Lauf direkt nach dem Neustart der Datenbank. Für einen Benutzer ohne sichtbare Messwerte liefern alle Abfragen 0 Zeilen und brauchen unter 10 ms. Trend und Chart über 3 Monate sind wegen der Datenmenge langsam (885 000 bis 1,3 Mio. bzw. 360 000 Rohwerte), nicht wegen des Views: direkt auf `sensor_reading` brauchen sie gleich lang. Sie werden in einem eigenen Ticket verdichtet (Downsampling, siehe Kapitel 6, Szenario 5).
+Aufbau: lokal 180,5 Mio. Messwerte (500 Parameter über 90 Tage), erzeugt mit `db/perf/generate_readings.sql`; gemessen mit `db/perf/measure_read_paths.sh` und den SQL-Abfragen, die jOOQ erzeugt, als Rolle `core` mit `jit = off`, Seitengrösse 100, Median der Läufe 2–5. Gemessen sind die Lesepfade, die die Webapp nutzt; „jetzt" ist der neueste Messwert. Mit `security_barrier` wurde vor dem ersten Lauf jeder Abfrage die Datenbank neu gestartet; „> 300 s" heisst Abbruch durch `statement_timeout`. Für einen Benutzer ohne sichtbare Messwerte liefern Messwerttabelle, Export und Sensordetail 0 Zeilen in höchstens 13 ms; den Chart fragt die App für ihn nicht ab, weil schon die Policy auf `sensor_parameter` den Parameter verbirgt. Mit `security_barrier` braucht jeder Pfad, der den neuesten Messwert je Parameter liest, zwischen 1 s (Sensordetail) und über 300 s. Sortierung nach neuestem Messwert, Filter darauf und Export lesen den neuesten Messwert jedes sichtbaren Parameters; ihre Zeit wächst mit der Anzahl Parameter, nicht mit der Anzahl Messwerte. Trend und Chart über 3 Monate sind wegen der Datenmenge langsam (rund 0,9 bis 1,35 Mio. bzw. 360 000 Rohwerte), nicht wegen des Views: direkt auf `sensor_reading` brauchen sie gleich lang. Die Messung erfasst nur die Arbeit der Datenbank; beim Trend kommen rund 100 MB JSON pro Seite der Messwerttabelle dazu. Trend und Chart über lange Zeiträume werden in einem eigenen Ticket verdichtet (Downsampling, siehe Kapitel 6, Szenario 5).
