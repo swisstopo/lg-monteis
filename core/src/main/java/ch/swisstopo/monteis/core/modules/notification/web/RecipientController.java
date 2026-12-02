@@ -40,6 +40,9 @@ public class RecipientController {
   @ApiResponse(responseCode = "200", description = "Successfully retrieved recipients")
   @ApiResponse(responseCode = "403", description = "The caller may not write the experiment")
   @ApiResponse(responseCode = "404", description = "The experiment does not exist")
+  @ApiResponse(
+      responseCode = "502",
+      description = "Keycloak refused to show users, its permissions for MONTEIS are misconfigured")
   @ApiResponse(responseCode = "503", description = "Keycloak is unavailable")
   @GetMapping(path = ApiPaths.EXPERIMENT_RECIPIENTS, produces = MediaType.APPLICATION_JSON_VALUE)
   public RecipientsResponseDto findRecipientsOf(@PathVariable(ApiPaths.EXPERIMENT_ID) UUID id) {
@@ -51,7 +54,10 @@ public class RecipientController {
       description =
           "Stores the whole list as sent and answers like the GET."
               + " An empty list is valid and means nobody gets the alarms. PIs added to the"
-              + " experiment later are not added to a saved list.")
+              + " experiment later are not added to a saved list. Saved users who lost access to"
+              + " the experiment are hidden: left out of the answer, but kept stored, so they get"
+              + " the alarms again once their access is back. Their ids are no candidates, sending"
+              + " one gives a 422.")
   @ApiResponse(responseCode = "200", description = "Successfully replaced recipients")
   @ApiResponse(responseCode = "400", description = "The body is no JSON object or holds no UUIDs")
   @ApiResponse(responseCode = "403", description = "The caller may not write the experiment")
@@ -59,6 +65,11 @@ public class RecipientController {
   @ApiResponse(
       responseCode = "422",
       description = "The list or one of its ids is missing, or an id is no Recipient candidate")
+  @ApiResponse(
+      responseCode = "502",
+      description =
+          "Keycloak refused to show users, its permissions for MONTEIS are misconfigured, nothing"
+              + " was stored")
   @ApiResponse(responseCode = "503", description = "Keycloak is unavailable, nothing was stored")
   @PutMapping(
       path = ApiPaths.EXPERIMENT_RECIPIENTS,
