@@ -4202,7 +4202,7 @@ components:
 <td class="tableblock halign-left valign-top"><p class="tableblock">Konsequenzen</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Leseregel an zwei Stellen:</strong> Policy <code>sensor_parameter_read</code> und View <code>sensor_reading_secured</code> müssen gleich filtern. Beide nutzen <code>can_access_sensor</code>; <code>DatabasePermissionsIT</code> vergleicht sie und schlägt fehl, wenn sie auseinanderlaufen.</p>
 <p class="tableblock"><strong>Rechte können driften:</strong> Die Default Privileges von <code>monteis_ts</code> geben <code>core</code> CRUD auf jede neue Tabelle und jeden neuen View. Die Baseline entzieht <code>core</code> deshalb alle Rechte auf <code>sensor_reading</code> und vergibt auf den View nur <code>SELECT</code>. Jeder spätere Continuous Aggregate braucht ebenso ein <code>REVOKE</code> und einen eigenen gefilterten View, sonst liest <code>core</code> ihn ungefiltert. <code>DatabasePermissionsIT</code> prüft die Rechte beider Rollen lokal und in CI.</p>
-<p class="tableblock"><strong>Leak über Bedingungen des Aufrufers:</strong> Ohne <code>security_barrier</code> darf PostgreSQL eine Bedingung des Aufrufers vor dem Filter des Views auswerten. Vergleiche auf Zeit, IDs und <code>das_key</code> verraten dabei nichts. Eine Funktion, die Werte nach aussen gibt (zum Beispiel in einer Fehlermeldung), könnte versteckte Messwerte sehen. Die Bedingungen kommen nur aus dem Code von <code>core</code>; neue Abfragen auf den View werden mit <code>EXPLAIN</code> geprüft. Falls nötig, lässt sich <code>security_barrier</code> mit einer neuen Migration (<code>ALTER VIEW sensor_reading_secured SET (security_barrier = true)</code>) einschalten, ohne Auswirkung auf Codegen und App, dann müssen aber die Lesepfade mit <code>ORDER BY &#8230;&#8203; LIMIT</code> anders gebaut werden.</p>
+<p class="tableblock"><strong>Leak über Bedingungen des Aufrufers:</strong> Ohne <code>security_barrier</code> darf PostgreSQL eine Bedingung des Aufrufers vor dem Filter des Views auswerten. Das Ergebnis bleibt richtig, aber eine Bedingung, die nicht <code>leakproof</code> ist, könnte einen versteckten Messwert nach aussen geben. Das Risiko ist klein, der Schutz liegt aber nicht mehr allein in der Datenbank; <code>SensorReadingSecuredLeakproofIT</code> sichert die Abfragen von <code>core</code> ab. Details unter „Nachteile ohne <code>security_barrier`" nach dieser Tabelle. Falls nötig, lässt sich `security_barrier</code> mit einer neuen Migration (<code>ALTER VIEW sensor_reading_secured SET (security_barrier = true)</code>) einschalten, ohne Auswirkung auf Codegen und App, dann müssen aber die Lesepfade mit <code>ORDER BY &#8230;&#8203; LIMIT</code> anders gebaut werden.</p>
 <p class="tableblock"><strong>JIT-Einstellung in jeder Umgebung:</strong> <code>jit = off</code> für <code>core</code> steht lokal und in Tests in <code>docker/dataset-init/init.sql</code>, in AWS setzt es das Infra-Team.</p>
 <p class="tableblock"><strong>Keine Workload-Isolation:</strong> Ingest und Lesen teilen sich die Ressourcen einer Datenbank.</p>
 <p class="tableblock"><strong>Soft-Delete:</strong> Gelöschte Sensor-Parameter und ihre Messwerte bleiben bis MON-265 bestehen. Die Pipeline schreibt bis dahin weiter unter der ID eines gelöschten Parameters; <code>core</code> sieht diese Messwerte nicht. Legt jemand unter demselben DAS-Key einen neuen Parameter an, erhält dieser die Messwerte ab seiner Anlage, die dazwischen geschriebenen werden erst bei der Bereinigung zugeordnet.</p>
@@ -4220,6 +4220,36 @@ components:
 </tr>
 </tbody>
 </table>
+<div class="sidebarblock">
+<div class="content">
+<div class="title">Nachteile ohne <code>security_barrier</code> (zur ADR "Eine Datenbank für Metadaten und Zeitreihen")</div>
+<div class="paragraph">
+<p>Ohne <code>security_barrier</code> darf PostgreSQL eine Bedingung des Aufrufers vor dem Filter des Views auswerten, also auch auf Messwerten, die der Filter verbirgt. Das Ergebnis bleibt richtig: der View gibt nie eine versteckte Zeile zurück. Das Risiko ist ein Seitenkanal: eine Bedingung, die nicht <code>leakproof</code> ist, kann einen versteckten Wert nach aussen geben, zum Beispiel <code>cast(das_key as numeric)</code> mit einer Fehlermeldung, die den Wert enthält, oder eine Funktion mit Nebeneffekt. Vergleiche auf Zeit, UUID und Text (<code>timestamptz_ge</code>, <code>uuid_eq</code>, <code>texteq</code>) sind <code>leakproof</code>, <code>lower()</code> oder <code>LIKE</code> sind es nicht. Konkret bleibt das Risiko klein:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Benutzer schicken kein SQL; alle Bedingungen kommen aus dem Code von <code>core</code>.</p>
+</li>
+<li>
+<p>Die Abfragen von <code>core</code> vergleichen im View nur <code>sensor_parameter_id</code> und Zeit. Die Filter der Messwerttabelle (auch Text-Filter mit <code>lower()</code>) wirken ausserhalb der Unterabfrage mit <code>LIMIT 1</code> auf dem neuesten Messwert, also auf bereits gefilterten Zeilen.</p>
+</li>
+<li>
+<p>Fehlermeldungen erreichen den Benutzer nicht: <code>GlobalErrorControllerAdvice</code> gibt bei unerwarteten Fehlern nur eine Fehler-ID zurück, der Text der Datenbank steht im Log von <code>core</code>.</p>
+</li>
+<li>
+<p><code>core</code> hat kein <code>CREATE</code> auf Datenbank und Schema und kann keine eigene Funktion anlegen.</p>
+</li>
+<li>
+<p>Alle anderen Tabellen sind mit RLS geschützt; ihre Policies wertet PostgreSQL immer vor den Bedingungen des Aufrufers aus. Der Seitenkanal betrifft nur <code>sensor_reading</code> hinter dem View.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Was bleibt: Der Schutz gegen den Seitenkanal liegt nicht mehr allein in der Datenbank, sondern auch im Code von <code>core</code>. Eine künftige Abfrage, die eine nicht-leakproof Funktion auf Spalten des Views anwendet oder den View mit einer anderen Tabelle joint, öffnet ihn. <code>SensorReadingSecuredLeakproofIT</code> sichert das ab: Er zeichnet die SQL aller Lesepfade von <code>core</code> auf dem View auf (Messwerttabelle mit jeder Spalte als Sortierung und Filter, CSV-Export, Trend, Chart, Sensordetail, Overview), plant jede Abfrage mit eingeschaltetem <code>security_barrier</code> in einer Transaktion, die zurückgerollt wird, und schlägt fehl, sobald PostgreSQL eine Bedingung auf Spalten des Views ausserhalb des Views stehen lässt, also eine nicht-leakproof Bedingung oder die Bedingung eines Joins mit dem View. Ein weiterer Test darin schlägt fehl, wenn eine neue Klasse den View liest, deren Abfragen der IT noch nicht abdeckt.</p>
+</div>
+</div>
+</div>
 <table class="tableblock frame-all grid-all stretch">
 <caption class="title">Tabelle 1. Messung zur ADR "Eine Datenbank für Metadaten und Zeitreihen": Lesepfade von <code>core</code> auf 3 Monaten Daten</caption>
 <colgroup>
@@ -4238,117 +4268,141 @@ components:
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Overview</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">ohne sichtbare Messwerte</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">6 ms</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4 ms</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Overview</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">ein Experiment</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">12 ms</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">60 596 ms</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Overview</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">alle Experimente</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">44 ms</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">&gt; 300 s</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, erste Seite</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">ohne sichtbare Messwerte</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">6 ms</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4 ms</p></td>
-</tr>
-<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, erste Seite</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ein Experiment</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">8 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10 ms</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">60 396 ms</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, erste Seite</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">alle Experimente</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">13 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16 ms</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">90 857 ms</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, sortiert nach neuestem Messwert</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, sortiert nach neuestem Messwert, neueste zuerst</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ein Experiment</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">8 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">11 ms</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">56 745 ms</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, sortiert nach neuestem Messwert</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, sortiert nach neuestem Messwert, neueste zuerst</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">alle Experimente</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">13 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">15 ms</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&gt; 300 s</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, Anzahl Zeilen</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, sortiert nach neuestem Messwert, älteste zuerst</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ein Experiment</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">8 ms</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">6 709 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">73 234 ms</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, Anzahl Zeilen</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, sortiert nach neuestem Messwert, älteste zuerst</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">alle Experimente</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">13 ms</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">135 516 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">17 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">&gt; 300 s</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, Filter "neuester Messwert vor heute", Seite</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ein Experiment</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">59 310 ms</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, Filter "neuester Messwert vor heute", Seite</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">alle Experimente</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">30 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">&gt; 300 s</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, Filter "neuester Messwert vor heute", Anzahl Zeilen</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ein Experiment</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7 197 ms</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, Filter "neuester Messwert vor heute", Anzahl Zeilen</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">alle Experimente</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">36 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">122 287 ms</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, Trend 4 Tage</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ein Experiment</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">999 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1 236 ms</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">964 ms</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Messwerttabelle, Trend 4 Tage</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">alle Experimente</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1 126 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1 702 ms</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1 486 ms</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Chart, 7 Tage</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CSV-Export der Messwerttabelle (alle Zeilen)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ein Experiment</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">75 ms</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">64 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">64 110 ms</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Chart, 7 Tage</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CSV-Export der Messwerttabelle (alle Zeilen)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">alle Experimente</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">75 ms</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">82 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">18 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">&gt; 300 s</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sensordetail (Sensor bearbeiten)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ein Experiment</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1 164 ms</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sensordetail (Sensor bearbeiten)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">alle Experimente</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">977 ms</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Chart, 10 Tage (Vorgabe der Webapp)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ein Experiment</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">152 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">129 ms</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Chart, 10 Tage (Vorgabe der Webapp)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">alle Experimente</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">150 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">117 ms</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Chart, 3 Monate</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ein Experiment</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">692 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1 305 ms</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">716 ms</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Chart, 3 Monate</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">alle Experimente</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">725 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1 389 ms</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1 427 ms</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Chart, <code>das_key</code> des neuesten Messwerts</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ein Experiment</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2 ms</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">773 ms</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Chart, <code>das_key</code> des neuesten Messwerts</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">alle Experimente</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">1 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2 ms</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1 461 ms</p></td>
 </tr>
 </tbody>
 </table>
 <div class="paragraph">
-<p>Aufbau: lokal 180,5 Mio. Messwerte (500 Parameter über 90 Tage), erzeugt mit <code>db/perf/generate_readings.sql</code>; gemessen mit <code>db/perf/measure_read_paths.sh</code> und den SQL-Abfragen, die jOOQ erzeugt, als Rolle <code>core</code> mit <code>jit = off</code>, Seitengrösse und Limit 100, Median aus 4 Läufen nach einem ersten Lauf direkt nach dem Neustart der Datenbank. Für einen Benutzer ohne sichtbare Messwerte liefern alle Abfragen 0 Zeilen und brauchen unter 10 ms. Trend und Chart über 3 Monate sind wegen der Datenmenge langsam (885 000 bis 1,3 Mio. bzw. 360 000 Rohwerte), nicht wegen des Views: direkt auf <code>sensor_reading</code> brauchen sie gleich lang. Sie werden in einem eigenen Ticket verdichtet (Downsampling, siehe Kapitel 6, Szenario 5).</p>
+<p>Aufbau: lokal 180,5 Mio. Messwerte (500 Parameter über 90 Tage), erzeugt mit <code>db/perf/generate_readings.sql</code>; gemessen mit <code>db/perf/measure_read_paths.sh</code> und den SQL-Abfragen, die jOOQ erzeugt, als Rolle <code>core</code> mit <code>jit = off</code>, Seitengrösse 100, Median der Läufe 2–5. Gemessen sind die Lesepfade, die die Webapp nutzt; „jetzt" ist der neueste Messwert. Mit <code>security_barrier</code> wurde vor dem ersten Lauf jeder Abfrage die Datenbank neu gestartet; „&gt; 300 s" heisst Abbruch durch <code>statement_timeout</code>. Für einen Benutzer ohne sichtbare Messwerte liefern Messwerttabelle, Export und Sensordetail 0 Zeilen in höchstens 13 ms; den Chart fragt die App für ihn nicht ab, weil schon die Policy auf <code>sensor_parameter</code> den Parameter verbirgt. Mit <code>security_barrier</code> braucht jeder Pfad, der den neuesten Messwert je Parameter liest, zwischen 1 s (Sensordetail) und über 300 s. Sortierung nach neuestem Messwert, Filter darauf und Export lesen den neuesten Messwert jedes sichtbaren Parameters; ihre Zeit wächst mit der Anzahl Parameter, nicht mit der Anzahl Messwerte. Trend und Chart über 3 Monate sind wegen der Datenmenge langsam (rund 0,9 bis 1,35 Mio. bzw. 360 000 Rohwerte), nicht wegen des Views: direkt auf <code>sensor_reading</code> brauchen sie gleich lang. Die Messung erfasst nur die Arbeit der Datenbank; beim Trend kommen rund 100 MB JSON pro Seite der Messwerttabelle dazu. Trend und Chart über lange Zeiträume werden in einem eigenen Ticket verdichtet (Downsampling, siehe Kapitel 6, Szenario 5).</p>
 </div>
 <div style="page-break-after: always;"></div>
 </div>
