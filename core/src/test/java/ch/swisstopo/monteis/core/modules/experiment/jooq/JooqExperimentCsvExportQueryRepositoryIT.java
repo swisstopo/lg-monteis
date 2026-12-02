@@ -112,13 +112,12 @@ class JooqExperimentCsvExportQueryRepositoryIT {
           Map.of(
               VisibleOwners.KEYCLOAK_UNAVAILABLE, ";0;(unavailable);",
               VisibleOwners.ACCESS_DENIED, ";0;(access denied);");
-          cells.forEach(
-              (missing, cell) -> {
-                owners = Map.of(experimentId, missing);
-                String csv = streamToString(nameFilter("OfflineCsvExportExperiment"));
-                assertTrue(List.of(csv.split("\r\n")).get(1).contains(cell), csv);
-              });
-        });
+      cells.forEach((missing, cell) -> {
+        owners = Map.of(experimentId, missing);
+        String csv = streamToString(nameFilter("OfflineCsvExportExperiment"));
+        assertTrue(List.of(csv.split("\r\n")).get(1).contains(cell), csv);
+      });
+    });
   }
 
   @Test

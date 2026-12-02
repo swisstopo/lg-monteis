@@ -28,7 +28,6 @@ import ch.swisstopo.monteis.core.infrastructure.query.PagedRequestParser;
 import ch.swisstopo.monteis.core.infrastructure.query.PagedResult;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUser;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUserDto;
-import ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers;
 import ch.swisstopo.monteis.core.itconfig.ControllerTest;
 import ch.swisstopo.monteis.core.itconfig.PrivilegeLevel;
 import ch.swisstopo.monteis.core.modules.experiment.domain.Experiment;
@@ -691,7 +690,7 @@ class ExperimentControllerTest {
             new FieldBusinessValidationException(
                 ExperimentOwnerService.OWNER_IDS_FIELD,
                 Set.of(ownerId),
-                DirectoryUsers.NOT_ELIGIBLE_KEY,
+                ExperimentOwnerService.OWNER_NOT_ELIGIBLE_KEY,
                 Map.of()));
 
     // when / then

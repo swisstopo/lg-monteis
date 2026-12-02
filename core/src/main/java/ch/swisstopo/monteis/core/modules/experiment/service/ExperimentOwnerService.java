@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 public class ExperimentOwnerService {
 
   public static final String OWNER_IDS_FIELD = "ownerIds";
+  public static final String OWNER_NOT_ELIGIBLE_KEY = "experiment.owner.not-eligible";
 
   private static final Logger log = LoggerFactory.getLogger(ExperimentOwnerService.class);
 
@@ -136,7 +137,7 @@ public class ExperimentOwnerService {
 
   private Experiment replaceOwnersAmong(
       UUID experimentId, Set<UUID> ownerIds, List<DirectoryUser> pis) {
-    rejectUsersOutside(ownerIds, pis, OWNER_IDS_FIELD);
+    rejectUsersOutside(ownerIds, pis, OWNER_IDS_FIELD, OWNER_NOT_ELIGIBLE_KEY);
     return repository.replaceOwners(experimentId, ownerIds);
   }
 

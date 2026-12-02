@@ -10,14 +10,13 @@ import java.util.stream.Collectors;
 
 public final class DirectoryUsers {
 
-  public static final String NOT_ELIGIBLE_KEY = "experiment.owner.not-eligible";
-
   private DirectoryUsers() {}
 
-  public static void rejectUsersOutside(Set<UUID> ids, List<DirectoryUser> allowed, String field) {
+  public static void rejectUsersOutside(
+      Set<UUID> ids, List<DirectoryUser> allowed, String field, String messageKey) {
     Set<UUID> outside = idsOutside(ids, allowed);
     if (!outside.isEmpty()) {
-      throw new FieldBusinessValidationException(field, outside, NOT_ELIGIBLE_KEY, Map.of());
+      throw new FieldBusinessValidationException(field, outside, messageKey, Map.of());
     }
   }
 
