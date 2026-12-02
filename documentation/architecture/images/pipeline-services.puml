@@ -36,7 +36,7 @@ package "Spring Boot Applications" {
 
 }
 
-database "TimeScaleDB" as TSDB
+database "PostgreSQL mit TimescaleDB\n(Hypertable sensor_reading)" as TSDB
 
 ' --- DECREASED DISTANCE AT THE TOP ---
 ' Changed from ---down---> to -down->

@@ -24,7 +24,7 @@ Das logische Herzstück des Systems. Diese Schicht ist dreigeteilt:
 3. Ein **Alerting Service** für die individuelle Alarmierung mittels AWS SNS (Simple Notification Service).
 
 ==== Storage Layer (Datenbanken & Cloud Storage)
-Nutzt den Ansatz der "Polyglot Persistence", um die massiven Datenmengen (Ziel: 200 Mrd. Messungen) performant und kosteneffizient abzulegen. Beinhaltet eine PostgreSQL-Datenbank mit der Erweiterung TimescaleDB, die Zeitreihen (Hypertable) und Metadaten gemeinsam hält, sowie AWS S3 (Dateien und Rohdaten) und AWS S3 Glacier (Rohdaten).
+Legt die Daten je nach Zugriffsmuster in der passenden Speicherform ab (Hypertable, relationale Tabellen, Objektspeicher), um die massiven Datenmengen (Ziel: 200 Mrd. Messungen) performant und kosteneffizient abzulegen. Beinhaltet eine PostgreSQL-Datenbank mit der Erweiterung TimescaleDB, die Zeitreihen (Hypertable) und Metadaten gemeinsam hält, sowie AWS S3 (Dateien und Rohdaten) und AWS S3 Glacier (Rohdaten).
 
 
 === Whitebox Interface Layer (Level 2)
@@ -93,7 +93,7 @@ Um Datenintegrität und das Single-Point-of-Truth-Prinzip zu wahren, gelten für
 
 **Architektonische Besonderheit (eine Datenbank für Zeitreihen und Metadaten):** Sensordaten und Metadaten liegen in derselben PostgreSQL-Datenbank `monteis` mit der Erweiterung TimescaleDB, in einem einzigen Schema. Die Messwerte stehen in der Hypertable `sensor_reading`, die Metadaten in gewöhnlichen Tabellen. `sensor_reading.sensor_parameter_id` ist ein Fremdschlüssel auf `sensor_parameter` (`ON DELETE SET NULL`). Backend und Pipeline greifen mit je einem Connection Pool und einer eigenen DB-Rolle auf dieselbe Datenbank zu (siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9).
 
-Die Durchsetzung der Datenintegrität und strikter Zugriffsverbote erfolgt nicht im Applikationscode, sondern "Bulletproof" direkt auf Datenbankebene. Hierfür werden spezifische Datenbank-Rollen (DB-Roles) und restriktive Privilegien (Grants) konfiguriert.
+Die Durchsetzung der Datenintegrität und strikter Zugriffsverbote erfolgt nicht im Applikationscode, sondern direkt auf Datenbankebene. Hierfür werden spezifische Datenbank-Rollen (DB-Roles) und restriktive Privilegien (Grants) konfiguriert. Eine Ausnahme ist dokumentiert: Der View `sensor_reading_secured` läuft ohne `security_barrier`; gegen den damit möglichen Seitenkanal schützt zusätzlich der Code von `core`, abgesichert durch `SensorReadingSecuredLeakproofIT` (siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9).
 
 [cols="1,2,2" options="header"]
 |===

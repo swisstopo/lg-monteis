@@ -20,7 +20,7 @@ queue "Kafka Topic\n(Raw Sensor Data)" as KafkaRaw
 
 package "Transformed Data Path" {
     rectangle "Pipeline Pod\n(SI-Calc, Limits, Alerts)" as Worker
-    database "TimeScaleDB" as TSDB
+    database "PostgreSQL mit TimescaleDB\n(Hypertable sensor_reading)" as TSDB
 }
 
 package "Raw Data Archive (Storage Tiering)" {
