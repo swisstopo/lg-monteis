@@ -59,7 +59,7 @@ export function createColumns(datePipe: DatePipe): TableColumn<NotifyingParamete
     {
       ...rowActionsColumn<NotifyingParameterResponseDto>([
         {
-          labelKey: 'notification.parameters.openDetails',
+          labelKey: 'notification.parameters.showMeasurements',
           icon: 'open_in_new',
           disabled: (parameter) => !parameter.dasKey,
           // blank, not auto: auto would re-filter every open measurement table tab

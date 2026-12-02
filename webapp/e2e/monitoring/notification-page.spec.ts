@@ -21,7 +21,7 @@ import { findExperimentIdByName } from '../support/monteis-api';
 const TEMPERATURE = 'monteis-001 – Temperature Param';
 const TEMPERATURE_DAS_KEY = 'SOL_EXPERTS__TEMP-1__temperature';
 
-test('"Open details" opens a measurement table tab filtered to the sensor parameter', async ({
+test('"Show measurements" opens a measurement table tab filtered to the sensor parameter', async ({
   page,
   adminApi,
 }) => {
@@ -36,13 +36,13 @@ test('"Open details" opens a measurement table tab filtered to the sensor parame
     .locator('.ag-row', { hasText: TEMPERATURE })
     .getByRole('button', { name: 'Row actions' })
     .click();
-  await page.getByRole('menuitem', { name: 'Open details' }).click();
+  await page.getByRole('menuitem', { name: 'Show measurements' }).click();
 
   await expectMeasurementTableFilteredTo(page, firstPage, TEMPERATURE_DAS_KEY);
   await expect(viewTab(page, `Notifications ${SEEDED_EXPERIMENTS.alpha}`)).toBeVisible();
 });
 
-test('"Open details" is disabled for a sensor parameter without DAS key', async ({
+test('"Show measurements" is disabled for a sensor parameter without DAS key', async ({
   page,
   adminApi,
 }) => {
@@ -57,7 +57,7 @@ test('"Open details" is disabled for a sensor parameter without DAS key', async 
     .getByRole('button', { name: 'Row actions' })
     .click();
 
-  await expect(page.getByRole('menuitem', { name: 'Open details' })).toBeDisabled();
+  await expect(page.getByRole('menuitem', { name: 'Show measurements' })).toBeDisabled();
 });
 
 test('a PI replaces the default recipients and the saved list survives a reload', async ({

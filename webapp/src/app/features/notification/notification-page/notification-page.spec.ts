@@ -282,7 +282,7 @@ describe('NotificationPage', () => {
     );
     await page.rowsShown(2);
 
-    await page.openDetails(1);
+    await page.showMeasurements(1);
 
     expect(workbenchRouter.navigate).toHaveBeenCalledWith(
       [
@@ -297,13 +297,13 @@ describe('NotificationPage', () => {
     );
   });
 
-  it('disables open details for a sensor parameter without a DAS key', async () => {
+  it('disables show measurements for a sensor parameter without a DAS key', async () => {
     const page = await render(
       parameter({ sensorParameterId: 'p1', sensorParameterName: 'Pressure', dasKey: undefined }),
     );
     await page.rowsShown(1);
 
-    expect(await page.openDetailsDisabled(0)).toBe(true);
+    expect(await page.showMeasurementsDisabled(0)).toBe(true);
   });
 
   it('shows the empty state instead of the table without notifying parameters', async () => {
@@ -386,23 +386,23 @@ class PageView {
     );
   }
 
-  async openDetails(rowIndex: number): Promise<void> {
-    (await this.openDetailsItem(rowIndex)).click();
+  async showMeasurements(rowIndex: number): Promise<void> {
+    (await this.showMeasurementsItem(rowIndex)).click();
   }
 
-  async openDetailsDisabled(rowIndex: number): Promise<boolean> {
-    return (await this.openDetailsItem(rowIndex)).disabled;
+  async showMeasurementsDisabled(rowIndex: number): Promise<boolean> {
+    return (await this.showMeasurementsItem(rowIndex)).disabled;
   }
 
-  private async openDetailsItem(rowIndex: number): Promise<HTMLButtonElement> {
+  private async showMeasurementsItem(rowIndex: number): Promise<HTMLButtonElement> {
     this.cell(this.rows()[rowIndex], 'actions')
       .querySelector<HTMLElement>('button[aria-label="Row actions"]')!
       .click();
     return vi.waitFor(() => {
       const item = [...document.querySelectorAll<HTMLButtonElement>('[mat-menu-item]')].find(
-        (button) => button.textContent?.includes('Open details'),
+        (button) => button.textContent?.includes('Show measurements'),
       );
-      if (!item) throw new Error('open details menu item not shown');
+      if (!item) throw new Error('show measurements menu item not shown');
       return item;
     });
   }
