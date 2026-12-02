@@ -48,7 +48,7 @@ Configuration as Code: Richtlinien sind versioniert und auditierbar direkt im Re
 | 17.07.2026
 
 | Status
-| entschieden
+| entschieden; für die Messwerte teilweise abgelöst durch "ADR: Eine Datenbank für Metadaten und Zeitreihen, gefilterter View statt RLS auf der Hypertable" (MON-250): keine FDW-Tabelle mehr, der View `sensor_reading_secured` liegt auf der lokalen Hypertable und hat kein `security_barrier`, die Rolle heisst `core` statt `core_app`. RLS auf den Metadaten-Tabellen und `RlsConnectionProvider` gelten unverändert.
 
 | Kontext & Problem
 | Ein früheres Konzept sah einen jOOQ-seitigen `VisitListener`/`RecordListener` vor, der Queries abfängt und Berechtigungen im Code prüft. Nachteile: jeder neue Query-Pfad müsste ihn korrekt durchlaufen, die per Foreign Data Wrapper eingebundene TimescaleDB-Tabelle unterstützt ohnehin keine native RLS, und Berechtigungslogik im Code ist schwerer zu auditieren als deklarative DB-Policies.
@@ -157,7 +157,7 @@ Ausnahme Fulcrum refresh (MON-173): `POST /api/sensors/fulcrum-refresh` ist ein 
 **Stabile, kollisionsfreie Cross-System-Referenz:** `sensor_parameter.id` muss ohne Rückfrage bei der Metadaten-DB eindeutig erzeugt und über Kafka an die Pipeline sowie fachlich in die TimeScaleDB weitergereicht werden können — eine Eigenschaft, die eine global (nicht nur pro Tabelle) eindeutige ID voraussetzt.
 
 | Konsequenzen
-| Storage-Overhead von 16 statt 8 Bytes pro ID; bei den erwarteten Tabellengrössen der Metadaten-DB (keine Zeitreihen) vernachlässigbar. Da die Generierung datenbankseitig erfolgt, ist keine zusätzliche Java-Bibliothek nötig. Die bestehenden `BIGSERIAL`-basierten Tabellen (aus V1–V7) wurden per Migration `V8__migrate_primary_keys_to_uuidv7.sql` auf `UUID` umgestellt, ohne bestehende Zeilen zu löschen oder zu verändern (produktionssicher: Spalten werden ergänzt, befüllt und erst danach umbenannt/ersetzt statt die Tabellen neu aufzubauen). Der zugehörige RLS-Layer (`current_experiment_ids()`, `can_access_experiment()`, `can_access_sensor()`) sowie die JWT-`experiment_ids`-Claim-Kette wurden im selben Zug auf UUID umgestellt. Fremdschlüssel-Spalten und ihre Indizes wachsen von 8 auf 16 Bytes, ohne relevante Performance-Auswirkung beim gegebenen Datenvolumen.
+| Storage-Overhead von 16 statt 8 Bytes pro ID; bei den erwarteten Tabellengrössen der Metadaten-DB (keine Zeitreihen) vernachlässigbar. Da die Generierung datenbankseitig erfolgt, ist keine zusätzliche Java-Bibliothek nötig. Die bestehenden `BIGSERIAL`-basierten Tabellen (aus V1–V7) wurden per Migration `V8__migrate_primary_keys_to_uuidv7.sql` (heute die Baseline `db/schema/V1__baseline.sql` legt die Tabellen direkt mit UUID an) auf `UUID` umgestellt, ohne bestehende Zeilen zu löschen oder zu verändern (produktionssicher: Spalten werden ergänzt, befüllt und erst danach umbenannt/ersetzt statt die Tabellen neu aufzubauen). Der zugehörige RLS-Layer (`current_experiment_ids()`, `can_access_experiment()`, `can_access_sensor()`) sowie die JWT-`experiment_ids`-Claim-Kette wurden im selben Zug auf UUID umgestellt. Fremdschlüssel-Spalten und ihre Indizes wachsen von 8 auf 16 Bytes, ohne relevante Performance-Auswirkung beim gegebenen Datenvolumen.
 |===
 
 [cols="2,5", options="header"]
@@ -444,7 +444,7 @@ Mit einer Datenbank stellt sich die Frage neu, wie die Messwerte geschützt werd
 
 `sensor_reading` ist eine lokale Hypertable ohne RLS, mit Fremdschlüssel `sensor_parameter_id -> sensor_parameter(id) ON DELETE SET NULL`. `core` hat auf die Hypertable (und damit auf ihre Chunks) kein Recht und liest sie nur über den View `sensor_reading_secured`. Der View läuft mit den Rechten seines Owners `monteis_ts` und filtert selbst: er liefert nur Messwerte, deren Sensor-Parameter nicht gelöscht ist und für den `can_access_sensor` den Zugriff erlaubt, dieselbe Funktion, die auch die Policy `sensor_parameter_read` nutzt. Die Funktion liest den transaktionslokalen Berechtigungskontext des Aufrufers (`RlsConnectionProvider`). Der View hat kein `security_barrier`. Abfragen von `core` auf den View vergleichen deshalb nur Zeit, IDs und `das_key`. Für die Rolle `core` ist JIT ausgeschaltet (`ALTER ROLE core SET jit = off`).
 
-Sensor-Parameter werden nur noch soft gelöscht (`deleted_at`, partieller Unique-Index auf `(sensor_id, das_parameter_alias)`), ihre Messwerte bleiben erhalten und sind unsichtbar. Das harte Löschen samt Bereinigung folgt mit MON-265.
+Sensor-Parameter werden nur noch soft gelöscht (`deleted_at`, partieller Unique-Index auf `(sensor_id, das_parameter_alias)`), ihre Messwerte bleiben erhalten und sind unsichtbar, solange kein neuer Parameter denselben DAS-Key übernimmt (siehe Konsequenzen, „Soft-Delete"). Das harte Löschen samt Bereinigung folgt mit MON-265.
 
 Jede Umgebung startet leer mit `db/schema/V1__baseline.sql`, spätere Änderungen folgen als `V2__...`. Aus den alten Datenbanken wird nichts übernommen. Die Seed-Daten `db/seed` laufen nur lokal und in Testcontainers, das Migration-Image enthält sie nicht. Die alten Migrationen liegen in `db/archive`, ausserhalb jeder Flyway-Location.
 
@@ -463,7 +463,7 @@ Jede Umgebung startet leer mit `db/schema/V1__baseline.sql`, spätere Änderunge
 
 **Einfacherer Betrieb:** eine Datenbank, ein Flyway-Lauf, ein Testcontainer, keine FDW-Rollen und kein User Mapping.
 
-| Konsequenzen
+| Konsequenzen: Rechte und Betrieb
 | **Leseregel an zwei Stellen:** Policy `sensor_parameter_read` und View `sensor_reading_secured` müssen gleich filtern. Beide nutzen `can_access_sensor`; `DatabasePermissionsIT` vergleicht sie und schlägt fehl, wenn sie auseinanderlaufen.
 
 **Rechte können driften:** Die Default Privileges von `monteis_ts` geben `core` CRUD auf jede neue Tabelle und jeden neuen View. Die Baseline entzieht `core` deshalb alle Rechte auf `sensor_reading` und vergibt auf den View nur `SELECT`. Jeder spätere Continuous Aggregate braucht ebenso ein `REVOKE` und einen eigenen gefilterten View, sonst liest `core` ihn ungefiltert. `DatabasePermissionsIT` prüft die Rechte beider Rollen lokal und in CI.
@@ -474,7 +474,10 @@ Jede Umgebung startet leer mit `db/schema/V1__baseline.sql`, spätere Änderunge
 
 **Keine Workload-Isolation:** Ingest und Lesen teilen sich die Ressourcen einer Datenbank.
 
-**Soft-Delete:** Gelöschte Sensor-Parameter und ihre Messwerte bleiben bis MON-265 bestehen. Die Pipeline schreibt bis dahin weiter unter der ID eines gelöschten Parameters; `core` sieht diese Messwerte nicht. Legt jemand unter demselben DAS-Key einen neuen Parameter an, erhält dieser die Messwerte ab seiner Anlage, die dazwischen geschriebenen werden erst bei der Bereinigung zugeordnet.
+| Konsequenzen: Soft-Delete, Pipeline und Umstellung
+| **Soft-Delete:** Gelöschte Sensor-Parameter und ihre Messwerte bleiben bis MON-265 bestehen. Die Pipeline schreibt bis dahin weiter unter der ID eines gelöschten Parameters; `core` sieht diese Messwerte nicht. Der DAS-Key identifiziert eine Messreihe, nicht die Parameter-ID: Legt jemand unter demselben DAS-Key einen neuen Parameter an (gleicher Alias am selben Sensor), übernimmt dieser die gesamte Historie des DAS-Keys. Das Reprocessing der Pipeline behandelt jeden Messwert des DAS-Keys mit einer anderen oder keiner Parameter-ID als veraltet, berechnet ihn mit der Formel des neuen Parameters neu und setzt dessen ID; die Messwerte des gelöschten Parameters, auch die nach dem Soft-Delete geschriebenen, werden damit unter dem neuen Parameter wieder sichtbar. Das war schon vor MON-250 so und ist gewollt; `SensorReprocessingOrchestratorIT` hält es fest. Unsichtbar bleiben die Messwerte eines gelöschten Parameters also nur, solange sein DAS-Key nicht wiederverwendet wird.
+
+**Config erst nach dem Commit:** Weil die Pipeline die Parameter-ID als Fremdschlüssel schreibt, darf sie keine ID erfahren, die in der Datenbank (noch) nicht existiert. `SensorConfigPublisher` baut die Config deshalb innerhalb der Transaktion, sendet sie aber erst nach dem Commit auf `internal-sensor-config`; bei einem Rollback wird nichts gesendet. Schlägt das Senden nach dem Commit fehl, ist der Parameter gespeichert, aber der Pipeline nicht bekannt. Der Fehler geht nicht an den Aufrufer (gespeichert ist gespeichert, und die Configs der übrigen Parameter werden trotzdem gesendet), sondern wird als Fehler geloggt und im Zähler `core.sensor.config.publish.failures` gezählt; `POST /api/sensors/republish-config` holt die Config nach. Ein Outbox-Muster, das diese Lücke ganz schliesst, ist nicht umgesetzt.
 
 **Umstellung:** Jede Umgebung startet leer. Bei der Umstellung wird `internal-sensor-config` neu angelegt und die Pipeline-Offsets auf `internal-normalized` auf `latest` gesetzt. Der Migrations-Job läuft einmal gegen `monteis` mit der Location `/flyway/sql/schema`. In AWS löst die PostgreSQL-Instanz mit TimescaleDB das bisherige AWS RDS for PostgreSQL vollständig ab; auch die Datenbank von Keycloak zieht dorthin.
 

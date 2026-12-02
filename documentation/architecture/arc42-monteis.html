@@ -1023,7 +1023,7 @@ welches die Bedürfnisse der Forscher im Bereich der Geologie im Felslabor Mont 
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Performanz &amp; Skalierbarkeit</strong></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Ein Wissenschaftler möchte eine 10-jährige Zeitreihe eines Drucksensors visualisieren. Das System darf nicht einfrieren und muss bei 30 gleichzeitigen Nutzern performant bleiben.</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Polyglot Persistence &amp; Downsampling:</strong> Hochfrequente Messwerte (Zielvolumen: 200 Mrd. Messungen) landen in einer TimescaleDB-Hypertable, Metadaten in gewöhnlichen Tabellen derselben PostgreSQL-Datenbank. Für lange Zeitreihen wird systemseitig ein Downsampling angewendet, um die Payload für das Frontend zu reduzieren.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Zweckgerechte Speicherung &amp; Downsampling:</strong> Hochfrequente Messwerte (Zielvolumen: 200 Mrd. Messungen) landen in einer TimescaleDB-Hypertable, Metadaten in gewöhnlichen Tabellen derselben PostgreSQL-Datenbank. Für lange Zeitreihen wird systemseitig ein Downsampling angewendet, um die Payload für das Frontend zu reduzieren.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8594; Kap. 5.4 &amp; 6.8</p></td>
 </tr>
 <tr>
@@ -1208,7 +1208,7 @@ Es wird prozessual (z. B. durch Lizenz-Scanning in der CI/CD-Pipeline) sicherges
 <div class="sect3">
 <h4 id="_storage_layer_datenbanken_cloud_storage">5.1.3. Storage Layer (Datenbanken &amp; Cloud Storage)</h4>
 <div class="paragraph">
-<p>Nutzt den Ansatz der "Polyglot Persistence", um die massiven Datenmengen (Ziel: 200 Mrd. Messungen) performant und kosteneffizient abzulegen. Beinhaltet eine PostgreSQL-Datenbank mit der Erweiterung TimescaleDB, die Zeitreihen (Hypertable) und Metadaten gemeinsam hält, sowie AWS S3 (Dateien und Rohdaten) und AWS S3 Glacier (Rohdaten).</p>
+<p>Legt die Daten je nach Zugriffsmuster in der passenden Speicherform ab (Hypertable, relationale Tabellen, Objektspeicher), um die massiven Datenmengen (Ziel: 200 Mrd. Messungen) performant und kosteneffizient abzulegen. Beinhaltet eine PostgreSQL-Datenbank mit der Erweiterung TimescaleDB, die Zeitreihen (Hypertable) und Metadaten gemeinsam hält, sowie AWS S3 (Dateien und Rohdaten) und AWS S3 Glacier (Rohdaten).</p>
 </div>
 </div>
 </div>
@@ -1307,7 +1307,7 @@ Es wird prozessual (z. B. durch Lizenz-Scanning in der CI/CD-Pipeline) sicherges
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="./images/pipeline-overview.svg" alt="pipeline overview" width="1010" height="1603">
+<img src="./images/pipeline-overview.svg" alt="pipeline overview" width="1010" height="1619">
 </div>
 </div>
 </div>
@@ -1356,7 +1356,7 @@ Es wird prozessual (z. B. durch Lizenz-Scanning in der CI/CD-Pipeline) sicherges
 <p><strong>Architektonische Besonderheit (eine Datenbank für Zeitreihen und Metadaten):</strong> Sensordaten und Metadaten liegen in derselben PostgreSQL-Datenbank <code>monteis</code> mit der Erweiterung TimescaleDB, in einem einzigen Schema. Die Messwerte stehen in der Hypertable <code>sensor_reading</code>, die Metadaten in gewöhnlichen Tabellen. <code>sensor_reading.sensor_parameter_id</code> ist ein Fremdschlüssel auf <code>sensor_parameter</code> (<code>ON DELETE SET NULL</code>). Backend und Pipeline greifen mit je einem Connection Pool und einer eigenen DB-Rolle auf dieselbe Datenbank zu (siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9).</p>
 </div>
 <div class="paragraph">
-<p>Die Durchsetzung der Datenintegrität und strikter Zugriffsverbote erfolgt nicht im Applikationscode, sondern "Bulletproof" direkt auf Datenbankebene. Hierfür werden spezifische Datenbank-Rollen (DB-Roles) und restriktive Privilegien (Grants) konfiguriert.</p>
+<p>Die Durchsetzung der Datenintegrität und strikter Zugriffsverbote erfolgt nicht im Applikationscode, sondern direkt auf Datenbankebene. Hierfür werden spezifische Datenbank-Rollen (DB-Roles) und restriktive Privilegien (Grants) konfiguriert. Eine Ausnahme ist dokumentiert: Der View <code>sensor_reading_secured</code> läuft ohne <code>security_barrier</code>; gegen den damit möglichen Seitenkanal schützt zusätzlich der Code von <code>core</code>, abgesichert durch <code>SensorReadingSecuredLeakproofIT</code> (siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9).</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -1444,7 +1444,7 @@ Es wird prozessual (z. B. durch Lizenz-Scanning in der CI/CD-Pipeline) sicherges
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="./images/seq-ingestion-alert.svg" alt="seq ingestion alert" width="1067" height="762">
+<img src="./images/seq-ingestion-alert.svg" alt="seq ingestion alert" width="1178" height="795">
 </div>
 </div>
 </div>
@@ -1773,7 +1773,7 @@ Mittels <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle
 <h4 id="_architektur_übersicht">6.9.3. Architektur-Übersicht</h4>
 <div class="imageblock">
 <div class="content">
-<img src="./images/data_consistency.svg" alt="data consistency" width="1511" height="494">
+<img src="./images/data_consistency.svg" alt="data consistency" width="1622" height="494">
 </div>
 </div>
 </div>
@@ -2111,10 +2111,10 @@ Ref: <a href="https://pcg.io/insights/vpc-endpoints-explanation-and-cost-compari
 <div class="ulist">
 <ul>
 <li>
-<p><strong>Lesen</strong> filtert die Datenbank: <code>RlsConnectionProvider</code> fragt bei jeder Connection-Beschaffung <code>Capabilities.of(&#8230;&#8203;)</code> und schreibt das Ergebnis transaktionslokal (<code>set_config(&#8230;&#8203;, true)</code>) als vier Einstellungen auf die Verbindung: <code>app.read_all_experiments</code> (<code>true</code>: alle Experimente lesen; <code>api:admin</code>, <code>api:experiment:write-all</code> und der Systemkontext), <code>app.write_all_experiments</code> (<code>true</code>: alle Experimente bearbeiten; <code>api:admin</code> und <code>api:experiment:write-all</code>, <strong>nicht</strong> der Systemkontext), <code>app.read_experiment_ids</code> (lesbare Experimente) und <code>app.write_experiment_ids</code> (bearbeitbare Experimente, immer eine Teilmenge der lesbaren). Ist ein Flag gesetzt, bleibt die zugehörige Liste leer. Die SQL-Funktionen (Migration V17) lesen nur diese vier Einstellungen. Lesen und Schreiben bleiben getrennte Flags, obwohl jede Rolle beide gemeinsam erhält: Hintergrundjobs laufen ohne Filterchain, für sie ist RLS die einzige Schreibsperre. Fehlt eine Einstellung oder ist sie leer, gibt es keinen Zugriff (<strong>fail closed</strong>). Native RLS-Policies auf <code>sensors</code>/<code>experiments</code> sowie der View <code>sensor_reading_secured</code> für die Hypertable <code>sensor_reading</code> filtern Zeilen serverseitig — der jOOQ-Code selbst enthält keine Berechtigungslogik. Weil der Kontext transaktionslokal ist, muss jede RLS-relevante Repository-Methode innerhalb einer Spring-Transaktion laufen (<code>@Transactional(readOnly = true)</code>).</p>
+<p><strong>Lesen</strong> filtert die Datenbank: <code>RlsConnectionProvider</code> fragt bei jeder Connection-Beschaffung <code>Capabilities.of(&#8230;&#8203;)</code> und schreibt das Ergebnis transaktionslokal (<code>set_config(&#8230;&#8203;, true)</code>) als vier Einstellungen auf die Verbindung: <code>app.read_all_experiments</code> (<code>true</code>: alle Experimente lesen; <code>api:admin</code>, <code>api:experiment:write-all</code> und der Systemkontext), <code>app.write_all_experiments</code> (<code>true</code>: alle Experimente bearbeiten; <code>api:admin</code> und <code>api:experiment:write-all</code>, <strong>nicht</strong> der Systemkontext), <code>app.read_experiment_ids</code> (lesbare Experimente) und <code>app.write_experiment_ids</code> (bearbeitbare Experimente, immer eine Teilmenge der lesbaren). Ist ein Flag gesetzt, bleibt die zugehörige Liste leer. Die SQL-Funktionen (<code>db/schema/V1__baseline.sql</code>) lesen nur diese vier Einstellungen. Lesen und Schreiben bleiben getrennte Flags, obwohl jede Rolle beide gemeinsam erhält: Hintergrundjobs laufen ohne Filterchain, für sie ist RLS die einzige Schreibsperre. Fehlt eine Einstellung oder ist sie leer, gibt es keinen Zugriff (<strong>fail closed</strong>). Native RLS-Policies auf <code>sensors</code>/<code>experiments</code> sowie der View <code>sensor_reading_secured</code> für die Hypertable <code>sensor_reading</code> filtern Zeilen serverseitig — der jOOQ-Code selbst enthält keine Berechtigungslogik. Weil der Kontext transaktionslokal ist, muss jede RLS-relevante Repository-Methode innerhalb einer Spring-Transaktion laufen (<code>@Transactional(readOnly = true)</code>).</p>
 </li>
 <li>
-<p><strong>Schreiben</strong> prüft zuerst die Filterchain (<code>SecurityConfig</code>), dann für Experiment-Updates zusätzlich die RLS-Policy <code>experiments_update &#8230;&#8203; WITH CHECK</code>. Die Regeln der Filterchain gelten in dieser Reihenfolge, die erste passende gewinnt: öffentlich sind <code>/actuator/<strong></code>, <code>/swagger-ui/</strong></code> und <code>/v3/api-docs/<strong></code>; <code>PUT /api/experiments/{id}</code> erfordert <code>canWriteExperiment(id)</code> (Adapter <code>ExperimentWriteAuthorizationManager</code>); <code>POST /api/experiments</code> erfordert <code>canCreateExperiment</code>; <code>POST /api/experiments/{id}/documents</code> und <code>DELETE /api/experiments/{id}/documents/{documentId}</code> erfordern ebenfalls <code>canWriteExperiment(id)</code>; <code>POST /api/sensors/{id}/documents</code> und <code>DELETE /api/sensors/{id}/documents/{documentId}</code> erfordern <code>canWriteExperiments</code> (Schreibrecht auf irgendein Experiment), welcher Sensor erlaubt ist, entscheiden die Insert- und Delete-Policy von <code>sensor_documents</code> mit der SQL-Funktion <code>can_write_an_experiment_of_sensor</code> (Migration V22: alle Experimente bearbeiten oder eines der Experimente des Sensors bearbeiten); <code>POST /api/sensors/fulcrum-refresh</code> erfordert ebenfalls nur <code>canWriteExperiments</code> und steht vor der Admin-only-Regel für Sensoren, welche Sensoren aktualisiert werden, begrenzt nur RLS beim Lesen (Ausnahme in der ADR "Hybride Durchsetzung" in Kap. 9, die Werte kommen nur aus Fulcrum); <code>GET /api/sensors/</strong></code> erfordert nur Authentifizierung (RLS filtert die Sensoren nach Experiment), jede andere Methode auf <code>/api/sensors/**</code> erfordert <code>canManageSensors</code>; jeder übrige <code>POST</code>/<code>PUT</code>/<code>PATCH</code>/<code>DELETE</code> erfordert <code>isAdmin</code>; alles andere erfordert nur Authentifizierung. Ein Test (<code>EndpointCoverageTest</code>) prüft, dass jedes Controller-Mapping einer dieser Regeln explizit zugeordnet ist.</p>
+<p><strong>Schreiben</strong> prüft zuerst die Filterchain (<code>SecurityConfig</code>), dann für Experiment-Updates zusätzlich die RLS-Policy <code>experiments_update &#8230;&#8203; WITH CHECK</code>. Die Regeln der Filterchain gelten in dieser Reihenfolge, die erste passende gewinnt: öffentlich sind <code>/actuator/<strong></code>, <code>/swagger-ui/</strong></code> und <code>/v3/api-docs/<strong></code>; <code>PUT /api/experiments/{id}</code> erfordert <code>canWriteExperiment(id)</code> (Adapter <code>ExperimentWriteAuthorizationManager</code>); <code>POST /api/experiments</code> erfordert <code>canCreateExperiment</code>; <code>POST /api/experiments/{id}/documents</code> und <code>DELETE /api/experiments/{id}/documents/{documentId}</code> erfordern ebenfalls <code>canWriteExperiment(id)</code>; <code>POST /api/sensors/{id}/documents</code> und <code>DELETE /api/sensors/{id}/documents/{documentId}</code> erfordern <code>canWriteExperiments</code> (Schreibrecht auf irgendein Experiment), welcher Sensor erlaubt ist, entscheiden die Insert- und Delete-Policy von <code>sensor_documents</code> mit der SQL-Funktion <code>can_write_an_experiment_of_sensor</code> (<code>db/schema/V1__baseline.sql</code>: alle Experimente bearbeiten oder eines der Experimente des Sensors bearbeiten); <code>POST /api/sensors/fulcrum-refresh</code> erfordert ebenfalls nur <code>canWriteExperiments</code> und steht vor der Admin-only-Regel für Sensoren, welche Sensoren aktualisiert werden, begrenzt nur RLS beim Lesen (Ausnahme in der ADR "Hybride Durchsetzung" in Kap. 9, die Werte kommen nur aus Fulcrum); <code>GET /api/sensors/</strong></code> erfordert nur Authentifizierung (RLS filtert die Sensoren nach Experiment), jede andere Methode auf <code>/api/sensors/**</code> erfordert <code>canManageSensors</code>; jeder übrige <code>POST</code>/<code>PUT</code>/<code>PATCH</code>/<code>DELETE</code> erfordert <code>isAdmin</code>; alles andere erfordert nur Authentifizierung. Ein Test (<code>EndpointCoverageTest</code>) prüft, dass jedes Controller-Mapping einer dieser Regeln explizit zugeordnet ist.</p>
 </li>
 </ul>
 </div>
@@ -2131,7 +2131,7 @@ Ref: <a href="https://pcg.io/insights/vpc-endpoints-explanation-and-cost-compari
 <div class="sect2">
 <h3 id="_experiment_owner_und_benutzerdaten_aus_keycloak_mon_177">8.3. Experiment-Owner und Benutzerdaten aus Keycloak (MON-177)</h3>
 <div class="paragraph">
-<p>In der DB steht pro Owner nur die Keycloak-User-ID (<code>experiment_owner(experiment_id, user_id)</code>, Migration V19). Name und E-Mail holt <code>core</code> bei jeder Anzeige aus Keycloak, so landen keine Personendaten in unserer DB und es gibt nichts, das veralten kann.</p>
+<p>In der DB steht pro Owner nur die Keycloak-User-ID (<code>experiment_owner(experiment_id, user_id)</code>, <code>db/schema/V1__baseline.sql</code>). Name und E-Mail holt <code>core</code> bei jeder Anzeige aus Keycloak, so landen keine Personendaten in unserer DB und es gibt nichts, das veralten kann.</p>
 </div>
 <div class="ulist">
 <ul>
@@ -2562,7 +2562,7 @@ Im Angular Public Folder werden die Übersetzungsfiles platziert. Sie enthalten 
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="./images/pipeline-services.svg" alt="pipeline services" width="1980" height="1164">
+<img src="./images/pipeline-services.svg" alt="pipeline services" width="1980" height="1180">
 </div>
 </div>
 </div>
@@ -3010,7 +3010,7 @@ public class RawSolExpertsSensorDataListener {
 <div class="sect2">
 <h3 id="_datenbankschemata">8.10. Datenbankschemata</h3>
 <div class="paragraph">
-<p>Im Folgenden ist das aktuelle logische und physische Datenbankschema dokumentiert. Wie in Kapitel 5 beschrieben, verwenden wir als primären Einstiegspunkt eine PostgreSQL-Datenbank mit der PostGIS-Erweiterung für die Verwaltung der Metadaten und Geoinformationen.</p>
+<p>Im Folgenden ist das aktuelle logische und physische Datenbankschema dokumentiert. Wie in Kapitel 5 beschrieben, liegen Metadaten und Zeitreihen in einer PostgreSQL-Datenbank mit der Erweiterung TimescaleDB; massgebend ist <code>db/schema/V1__baseline.sql</code>. Die Koordinaten der Sensoren stehen als <code>x</code>/<code>y</code>/<code>z</code> (<code>DOUBLE PRECISION</code>, LV95) in <code>sensors</code>; PostGIS ist in der Baseline nicht installiert.</p>
 </div>
 <div class="sect3">
 <h4 id="_sensor_vs_sensor_parameter">8.10.1. Sensor vs. Sensor_Parameter</h4>
@@ -3108,7 +3108,7 @@ Rohmessungen können eintreffen, bevor die Pipeline die zugehörige <code>sensor
 <i class="fa icon-note" title="Hinweis"></i>
 </td>
 <td class="content">
-Die Hypertable trägt keine Row-Level Security, weil TimescaleDB Kompression und Continuous Aggregates auf einer Hypertable mit RLS ablehnt. <code>core</code> hat kein Recht auf <code>sensor_reading</code> und liest die Messwerte nur über den gefilterten View <code>sensor_reading_secured</code>. Jeder Continuous Aggregate erhält über die Default Privileges von <code>monteis_ts</code> automatisch Rechte für <code>core</code>. Er braucht deshalb ein <code>REVOKE ALL &#8230;&#8203; FROM core</code> und einen eigenen gefilterten View, sonst liest <code>core</code> ihn ungefiltert. Die Continuous Aggregates unten sind ein Konzept und noch nicht Teil von <code>db/schema/V1__baseline.sql</code>.
+Die Hypertable trägt keine Row-Level Security, weil TimescaleDB Kompression und Continuous Aggregates auf einer Hypertable mit RLS ablehnt. <code>core</code> hat kein Recht auf <code>sensor_reading</code> und liest die Messwerte nur über den gefilterten View <code>sensor_reading_secured</code>. Jeder Continuous Aggregate erhält über die Default Privileges von <code>monteis_ts</code> automatisch Rechte für <code>core</code>. Er braucht deshalb ein <code>REVOKE ALL &#8230;&#8203; FROM core</code> und einen eigenen gefilterten View, sonst liest <code>core</code> ihn ungefiltert. Kompression, Continuous Aggregates, Retention- und Refresh-Policies unten sind ein Konzept und noch nicht Teil von <code>db/schema/V1__baseline.sql</code>.
 </td>
 </tr>
 </table>
@@ -3119,42 +3119,70 @@ Die Hypertable trägt keine Row-Level Security, weil TimescaleDB Kompression und
 -- Bleibt speichereffizient (4 Bytes) und hochgradig komprimierbar
 CREATE TYPE range_category AS ENUM ('too_low', 'correct', 'too_high');
 
--- 2. Base Table erstellen (Raw Data)
--- sensor_id ist der zusammengesetzte DAS-Key (&lt;DAS&gt;__&lt;das_sensor_alias&gt;__&lt;das_parameter_alias&gt;),
--- immer deterministisch aus der Rohnachricht ableitbar - bleibt deshalb der Primaerschluessel.
+-- 2. Base Table erstellen (Raw Data), wie in db/schema/V1__baseline.sql
+-- das_key ist der zusammengesetzte DAS-Key (&lt;DAS&gt;__&lt;das_sensor_alias&gt;__&lt;das_parameter_alias&gt;),
+-- immer deterministisch aus der Rohnachricht ableitbar - bleibt deshalb Teil des Primaerschluessels.
 -- sensor_parameter_id referenziert sensor_parameter.id (FK mit
 -- ON DELETE SET NULL), via Kafka Config-Objekt mitgeteilt. Sie ist NULL, bis die Pipeline die
 -- Config fuer diesen DAS-Key kennt, und wird retroaktiv vom Reprocessing-Flow nachgetragen -
 -- kann daher nicht Teil des Primaerschluessels sein.
 CREATE TABLE sensor_reading (
-    timestamp           TIMESTAMPTZ NOT NULL,
-    sensor_id            TEXT NOT NULL,
-    sensor_parameter_id UUID REFERENCES sensor_parameter (id) ON DELETE SET NULL,
+    "timestamp"         TIMESTAMPTZ      NOT NULL,
+    das_key             VARCHAR(500)     NOT NULL,
     raw_value           DOUBLE PRECISION NOT NULL,
     norm_value          DOUBLE PRECISION,
-    version             SMALLINT DEFAULT 1,
+    version             SMALLINT                  DEFAULT 0,
     status              range_category,
+    sensor_parameter_id UUID,
 
     -- Composite Primary Key: Erzwingt Eindeutigkeit pro DAS-Key &amp; Zeitstempel
-    PRIMARY KEY (timestamp, sensor_id)
+    CONSTRAINT sensor_reading_pkey PRIMARY KEY ("timestamp", das_key),
+    CONSTRAINT sensor_reading_sensor_parameter_fk
+        FOREIGN KEY (sensor_parameter_id) REFERENCES sensor_parameter (id)
+            ON DELETE SET NULL
 );
 
--- Serves the reprocessing backlog matched by sensor_parameter_id with a plain index scan that
--- satisfies ORDER BY timestamp DESC for free (see &lt;&lt;Historische Daten-Reprozessierung (Reprocess-Flow)&gt;&gt;).
--- A plain (sensor_id, timestamp DESC) index (analogous, for the DAS-key-matched backlog) already
--- serves per-sensor range scans via the primary key above.
+-- Bedient jeden Range-Scan pro DAS-Key (WHERE das_key = ? AND timestamp BETWEEN ? AND ?
+-- ORDER BY timestamp) ohne Sortierung. Kein zusaetzlicher Index nur auf (das_key).
+CREATE INDEX sensor_reading_das_key_time_idx
+    ON sensor_reading (das_key, "timestamp" DESC);
+
+-- Bedient die Lesepfade ueber sensor_parameter_id und den Reprocessing-Backlog
+-- (siehe &lt;&lt;Historische Daten-Reprozessierung (Reprocess-Flow)&gt;&gt;) sowie die Suche des
+-- Fremdschluessels bei ON DELETE SET NULL.
 CREATE INDEX sensor_reading_sensor_parameter_time_idx
-    ON sensor_reading (sensor_parameter_id, timestamp DESC);
+    ON sensor_reading (sensor_parameter_id, "timestamp" DESC);
 
 -- 3. In eine Hypertable konvertieren (Partitionierung nach 'timestamp')
-SELECT create_hypertable('sensor_reading', 'timestamp');
+-- Ohne Default-Index auf (timestamp DESC): der Primaerschluessel beginnt bereits mit timestamp.
+SELECT create_hypertable('sensor_reading', 'timestamp', create_default_indexes =&gt; FALSE);
 
--- 4. Native Kompression für Originaldaten aktivieren (nach 120 Tagen)
--- compress_segmentby bleibt auf sensor_id (immer gesetzt), nicht sensor_parameter_id (nullable) -
+-- 4. Lesezugriff fuer core: gefilterter View statt RLS auf der Hypertable
+CREATE VIEW sensor_reading_secured AS
+SELECT r."timestamp", r.das_key, r.raw_value, r.norm_value, r.version, r.status,
+       r.sensor_parameter_id
+FROM sensor_reading r
+WHERE r.sensor_parameter_id IN (SELECT sp.id
+                                FROM sensor_parameter sp
+                                WHERE sp.deleted_at IS NULL
+                                  AND can_access_sensor(sp.sensor_id));
+
+REVOKE ALL ON sensor_reading FROM core;
+REVOKE ALL ON sensor_reading_secured FROM core;
+GRANT SELECT ON sensor_reading_secured TO core;
+GRANT SELECT, INSERT, UPDATE, DELETE ON sensor_reading TO pipeline;
+
+
+-- ==========================================
+-- AB HIER KONZEPT (noch nicht in db/schema/V1__baseline.sql)
+-- ==========================================
+
+-- 5. Native Kompression für Originaldaten aktivieren (nach 120 Tagen)
+-- compress_segmentby bleibt auf das_key (immer gesetzt), nicht sensor_parameter_id (nullable) -
 -- TimescaleDB erfordert eine NOT NULL-taugliche Segmentierungsspalte.
 ALTER TABLE sensor_reading SET (
     timescaledb.compress,
-    timescaledb.compress_segmentby = 'sensor_id'
+    timescaledb.compress_segmentby = 'das_key'
 );
 SELECT add_compression_policy('sensor_reading', INTERVAL '120 days');
 
@@ -3167,39 +3195,39 @@ SELECT add_compression_policy('sensor_reading', INTERVAL '120 days');
 CREATE MATERIALIZED VIEW sensor_reading_1m
 WITH (timescaledb.continuous) AS
 SELECT time_bucket('1 minute', timestamp) AS bucket,
-       sensor_id,
+       das_key,
        AVG(norm_value) AS avg_value,
        MAX(norm_value) AS max_value,
        MIN(norm_value) AS min_value
 FROM sensor_reading
-GROUP BY bucket, sensor_id;
+GROUP BY bucket, das_key;
 
 -- Bucket 2: 15-Minuten-Aggregation
 CREATE MATERIALIZED VIEW sensor_reading_15m
 WITH (timescaledb.continuous) AS
 SELECT time_bucket('15 minutes', timestamp) AS bucket,
-       sensor_id,
+       das_key,
        AVG(norm_value) AS avg_value
 FROM sensor_reading
-GROUP BY bucket, sensor_id;
+GROUP BY bucket, das_key;
 
 -- Bucket 3: 1-Stunden-Aggregation
 CREATE MATERIALIZED VIEW sensor_reading_1h
 WITH (timescaledb.continuous) AS
 SELECT time_bucket('1 hour', timestamp) AS bucket,
-       sensor_id,
+       das_key,
        AVG(norm_value) AS avg_value
 FROM sensor_reading
-GROUP BY bucket, sensor_id;
+GROUP BY bucket, das_key;
 
 -- Bucket 4: 1-Tages-Aggregation (Langzeitarchiv)
 CREATE MATERIALIZED VIEW sensor_reading_1d
 WITH (timescaledb.continuous) AS
 SELECT time_bucket('1 day', timestamp) AS bucket,
-       sensor_id,
+       das_key,
        AVG(norm_value) AS avg_value
 FROM sensor_reading
-GROUP BY bucket, sensor_id;
+GROUP BY bucket, das_key;
 
 
 -- ==========================================
@@ -3644,7 +3672,7 @@ components:
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Status</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">entschieden</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">entschieden; für die Messwerte teilweise abgelöst durch "ADR: Eine Datenbank für Metadaten und Zeitreihen, gefilterter View statt RLS auf der Hypertable" (MON-250): keine FDW-Tabelle mehr, der View <code>sensor_reading_secured</code> liegt auf der lokalen Hypertable und hat kein <code>security_barrier</code>, die Rolle heisst <code>core</code> statt <code>core_app</code>. RLS auf den Metadaten-Tabellen und <code>RlsConnectionProvider</code> gelten unverändert.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Kontext &amp; Problem</p></td>
@@ -3732,7 +3760,7 @@ components:
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Kontext &amp; Problem</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Die abgelöste ADR ordnet das Lesen der RLS und das Schreiben dem RBAC in der Filterchain zu. Seit der Migration V16 werden Experiment-Updates aber sowohl in der Filterchain als auch per RLS <code>WITH CHECK</code> geprüft, die ADR beschreibt den Code also nicht mehr. Zudem wurden dieselben Regeln an mehreren Stellen berechnet (<code>AuthorityChecks</code>, <code>ExperimentWriteAuthorizationManager</code>, <code>RlsConnectionProvider</code>, <code>CurrentUserController</code>), und diese Abweichungen führten zu inkonsistenten Rechten. Das Rollenkonzept aus MON-196 (fünf Rollen, globaler Editor, Sensorkatalog nur für Admins) verlangt, dass jede Berechtigungsstufe an allen Durchsetzungspunkten exakt dieselben Rechte erhält, und fordert Defence in Depth.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Die abgelöste ADR ordnet das Lesen der RLS und das Schreiben dem RBAC in der Filterchain zu. Seit der Migration V16 (heute <code>db/archive/meta</code>, übernommen in <code>db/schema/V1__baseline.sql</code>) werden Experiment-Updates aber sowohl in der Filterchain als auch per RLS <code>WITH CHECK</code> geprüft, die ADR beschreibt den Code also nicht mehr. Zudem wurden dieselben Regeln an mehreren Stellen berechnet (<code>AuthorityChecks</code>, <code>ExperimentWriteAuthorizationManager</code>, <code>RlsConnectionProvider</code>, <code>CurrentUserController</code>), und diese Abweichungen führten zu inkonsistenten Rechten. Das Rollenkonzept aus MON-196 (fünf Rollen, globaler Editor, Sensorkatalog nur für Admins) verlangt, dass jede Berechtigungsstufe an allen Durchsetzungspunkten exakt dieselben Rechte erhält, und fordert Defence in Depth.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Entscheidung</p></td>
@@ -3749,7 +3777,7 @@ components:
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Konsequenzen</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Positiv: eine Stelle für Regeln und Tests; neue Regeln (z. B. Dokumentzugriff) haben einen klaren Platz; ein Test stellt sicher, dass jedes Endpunkt-Mapping einer Regel zugeordnet ist. Negativ: die Experiment-Bearbeitungsregel ist an zwei Stellen ausgedrückt (<code>Capabilities</code> und die SQL-Funktionen) und muss übereinstimmen; das sichern Integrationstests unter der Rolle <code>core_app</code>. Die Datenbank behält getrennte Flags für Lesen und Schreiben aller Experimente (<code>app.read_all_experiments</code>, <code>app.write_all_experiments</code>, Migration V17); <code>RlsConnectionProvider</code> setzt beide direkt aus <code>Capabilities</code>. Für Benutzerrollen sind sie immer gleich, der Systemkontext (Hintergrundjobs) liest aber alles und darf nichts schreiben. Er läuft ohne Filterchain, deshalb ist RLS für ihn die einzige Schreibsperre.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Positiv: eine Stelle für Regeln und Tests; neue Regeln (z. B. Dokumentzugriff) haben einen klaren Platz; ein Test stellt sicher, dass jedes Endpunkt-Mapping einer Regel zugeordnet ist. Negativ: die Experiment-Bearbeitungsregel ist an zwei Stellen ausgedrückt (<code>Capabilities</code> und die SQL-Funktionen) und muss übereinstimmen; das sichern Integrationstests unter der Rolle <code>core_app</code>. Die Datenbank behält getrennte Flags für Lesen und Schreiben aller Experimente (<code>app.read_all_experiments</code>, <code>app.write_all_experiments</code>, Migration V17, heute in <code>db/schema/V1__baseline.sql</code>); <code>RlsConnectionProvider</code> setzt beide direkt aus <code>Capabilities</code>. Für Benutzerrollen sind sie immer gleich, der Systemkontext (Hintergrundjobs) liest aber alles und darf nichts schreiben. Er läuft ohne Filterchain, deshalb ist RLS für ihn die einzige Schreibsperre.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Verworfene Alternativen</p></td>
@@ -3801,7 +3829,7 @@ components:
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Konsequenzen</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Storage-Overhead von 16 statt 8 Bytes pro ID; bei den erwarteten Tabellengrössen der Metadaten-DB (keine Zeitreihen) vernachlässigbar. Da die Generierung datenbankseitig erfolgt, ist keine zusätzliche Java-Bibliothek nötig. Die bestehenden <code>BIGSERIAL</code>-basierten Tabellen (aus V1–V7) wurden per Migration <code>V8__migrate_primary_keys_to_uuidv7.sql</code> auf <code>UUID</code> umgestellt, ohne bestehende Zeilen zu löschen oder zu verändern (produktionssicher: Spalten werden ergänzt, befüllt und erst danach umbenannt/ersetzt statt die Tabellen neu aufzubauen). Der zugehörige RLS-Layer (<code>current_experiment_ids()</code>, <code>can_access_experiment()</code>, <code>can_access_sensor()</code>) sowie die JWT-<code>experiment_ids</code>-Claim-Kette wurden im selben Zug auf UUID umgestellt. Fremdschlüssel-Spalten und ihre Indizes wachsen von 8 auf 16 Bytes, ohne relevante Performance-Auswirkung beim gegebenen Datenvolumen.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Storage-Overhead von 16 statt 8 Bytes pro ID; bei den erwarteten Tabellengrössen der Metadaten-DB (keine Zeitreihen) vernachlässigbar. Da die Generierung datenbankseitig erfolgt, ist keine zusätzliche Java-Bibliothek nötig. Die bestehenden <code>BIGSERIAL</code>-basierten Tabellen (aus V1–V7) wurden per Migration <code>V8<em>migrate_primary_keys_to_uuidv7.sql</code> (heute <code>db/archive/meta</code>; die Baseline <code>db/schema/V1</em>baseline.sql</code> legt die Tabellen direkt mit UUID an) auf <code>UUID</code> umgestellt, ohne bestehende Zeilen zu löschen oder zu verändern (produktionssicher: Spalten werden ergänzt, befüllt und erst danach umbenannt/ersetzt statt die Tabellen neu aufzubauen). Der zugehörige RLS-Layer (<code>current_experiment_ids()</code>, <code>can_access_experiment()</code>, <code>can_access_sensor()</code>) sowie die JWT-<code>experiment_ids</code>-Claim-Kette wurden im selben Zug auf UUID umgestellt. Fremdschlüssel-Spalten und ihre Indizes wachsen von 8 auf 16 Bytes, ohne relevante Performance-Auswirkung beim gegebenen Datenvolumen.</p></td>
 </tr>
 </tbody>
 </table>
@@ -4185,7 +4213,7 @@ components:
 <td class="tableblock halign-left valign-top"><p class="tableblock">Entscheidung</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Metadaten und Messwerte liegen in einer PostgreSQL-18-Datenbank <code>monteis</code> mit TimescaleDB und einem einzigen Schema <code>public</code>. Es gibt drei Rollen: <code>monteis_ts</code> ist Owner und führt Flyway aus, <code>core</code> hat CRUD auf die Metadaten- und <code>jv_*</code>-Tabellen (gefiltert durch RLS wie bisher), <code>pipeline</code> hat CRUD nur auf <code>sensor_reading</code>. Keine Rolle ist Mitglied von <code>pg_read_all_data</code> oder <code>pg_write_all_data</code>.</p>
 <p class="tableblock"><code>sensor_reading</code> ist eine lokale Hypertable ohne RLS, mit Fremdschlüssel <code>sensor_parameter_id &#8594; sensor_parameter(id) ON DELETE SET NULL</code>. <code>core</code> hat auf die Hypertable (und damit auf ihre Chunks) kein Recht und liest sie nur über den View <code>sensor_reading_secured</code>. Der View läuft mit den Rechten seines Owners <code>monteis_ts</code> und filtert selbst: er liefert nur Messwerte, deren Sensor-Parameter nicht gelöscht ist und für den <code>can_access_sensor</code> den Zugriff erlaubt, dieselbe Funktion, die auch die Policy <code>sensor_parameter_read</code> nutzt. Die Funktion liest den transaktionslokalen Berechtigungskontext des Aufrufers (<code>RlsConnectionProvider</code>). Der View hat kein <code>security_barrier</code>. Abfragen von <code>core</code> auf den View vergleichen deshalb nur Zeit, IDs und <code>das_key</code>. Für die Rolle <code>core</code> ist JIT ausgeschaltet (<code>ALTER ROLE core SET jit = off</code>).</p>
-<p class="tableblock">Sensor-Parameter werden nur noch soft gelöscht (<code>deleted_at</code>, partieller Unique-Index auf <code>(sensor_id, das_parameter_alias)</code>), ihre Messwerte bleiben erhalten und sind unsichtbar. Das harte Löschen samt Bereinigung folgt mit MON-265.</p>
+<p class="tableblock">Sensor-Parameter werden nur noch soft gelöscht (<code>deleted_at</code>, partieller Unique-Index auf <code>(sensor_id, das_parameter_alias)</code>), ihre Messwerte bleiben erhalten und sind unsichtbar, solange kein neuer Parameter denselben DAS-Key übernimmt (siehe Konsequenzen, „Soft-Delete"). Das harte Löschen samt Bereinigung folgt mit MON-265.</p>
 <p class="tableblock">Jede Umgebung startet leer mit <code>db/schema/V1<em>baseline.sql</code>, spätere Änderungen folgen als <code>V2</em>&#8230;&#8203;</code>. Aus den alten Datenbanken wird nichts übernommen. Die Seed-Daten <code>db/seed</code> laufen nur lokal und in Testcontainers, das Migration-Image enthält sie nicht. Die alten Migrationen liegen in <code>db/archive</code>, ausserhalb jeder Flyway-Location.</p></td>
 </tr>
 <tr>
@@ -4199,13 +4227,17 @@ components:
 <p class="tableblock"><strong>Einfacherer Betrieb:</strong> eine Datenbank, ein Flyway-Lauf, ein Testcontainer, keine FDW-Rollen und kein User Mapping.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Konsequenzen</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Konsequenzen: Rechte und Betrieb</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Leseregel an zwei Stellen:</strong> Policy <code>sensor_parameter_read</code> und View <code>sensor_reading_secured</code> müssen gleich filtern. Beide nutzen <code>can_access_sensor</code>; <code>DatabasePermissionsIT</code> vergleicht sie und schlägt fehl, wenn sie auseinanderlaufen.</p>
 <p class="tableblock"><strong>Rechte können driften:</strong> Die Default Privileges von <code>monteis_ts</code> geben <code>core</code> CRUD auf jede neue Tabelle und jeden neuen View. Die Baseline entzieht <code>core</code> deshalb alle Rechte auf <code>sensor_reading</code> und vergibt auf den View nur <code>SELECT</code>. Jeder spätere Continuous Aggregate braucht ebenso ein <code>REVOKE</code> und einen eigenen gefilterten View, sonst liest <code>core</code> ihn ungefiltert. <code>DatabasePermissionsIT</code> prüft die Rechte beider Rollen lokal und in CI.</p>
 <p class="tableblock"><strong>Leak über Bedingungen des Aufrufers:</strong> Ohne <code>security_barrier</code> darf PostgreSQL eine Bedingung des Aufrufers vor dem Filter des Views auswerten. Das Ergebnis bleibt richtig, aber eine Bedingung, die nicht <code>leakproof</code> ist, könnte einen versteckten Messwert nach aussen geben. Das Risiko ist klein, der Schutz liegt aber nicht mehr allein in der Datenbank; <code>SensorReadingSecuredLeakproofIT</code> sichert die Abfragen von <code>core</code> ab. Details unter „Nachteile ohne <code>security_barrier`" nach dieser Tabelle. Falls nötig, lässt sich `security_barrier</code> mit einer neuen Migration (<code>ALTER VIEW sensor_reading_secured SET (security_barrier = true)</code>) einschalten, ohne Auswirkung auf Codegen und App, dann müssen aber die Lesepfade mit <code>ORDER BY &#8230;&#8203; LIMIT</code> anders gebaut werden.</p>
 <p class="tableblock"><strong>JIT-Einstellung in jeder Umgebung:</strong> <code>jit = off</code> für <code>core</code> steht lokal und in Tests in <code>docker/dataset-init/init.sql</code>, in AWS setzt es das Infra-Team.</p>
-<p class="tableblock"><strong>Keine Workload-Isolation:</strong> Ingest und Lesen teilen sich die Ressourcen einer Datenbank.</p>
-<p class="tableblock"><strong>Soft-Delete:</strong> Gelöschte Sensor-Parameter und ihre Messwerte bleiben bis MON-265 bestehen. Die Pipeline schreibt bis dahin weiter unter der ID eines gelöschten Parameters; <code>core</code> sieht diese Messwerte nicht. Legt jemand unter demselben DAS-Key einen neuen Parameter an, erhält dieser die Messwerte ab seiner Anlage, die dazwischen geschriebenen werden erst bei der Bereinigung zugeordnet.</p>
+<p class="tableblock"><strong>Keine Workload-Isolation:</strong> Ingest und Lesen teilen sich die Ressourcen einer Datenbank.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Konsequenzen: Soft-Delete, Pipeline und Umstellung</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Soft-Delete:</strong> Gelöschte Sensor-Parameter und ihre Messwerte bleiben bis MON-265 bestehen. Die Pipeline schreibt bis dahin weiter unter der ID eines gelöschten Parameters; <code>core</code> sieht diese Messwerte nicht. Der DAS-Key identifiziert eine Messreihe, nicht die Parameter-ID: Legt jemand unter demselben DAS-Key einen neuen Parameter an (gleicher Alias am selben Sensor), übernimmt dieser die gesamte Historie des DAS-Keys. Das Reprocessing der Pipeline behandelt jeden Messwert des DAS-Keys mit einer anderen oder keiner Parameter-ID als veraltet, berechnet ihn mit der Formel des neuen Parameters neu und setzt dessen ID; die Messwerte des gelöschten Parameters, auch die nach dem Soft-Delete geschriebenen, werden damit unter dem neuen Parameter wieder sichtbar. Das war schon vor MON-250 so und ist gewollt; <code>SensorReprocessingOrchestratorIT</code> hält es fest. Unsichtbar bleiben die Messwerte eines gelöschten Parameters also nur, solange sein DAS-Key nicht wiederverwendet wird.</p>
+<p class="tableblock"><strong>Config erst nach dem Commit:</strong> Weil die Pipeline die Parameter-ID als Fremdschlüssel schreibt, darf sie keine ID erfahren, die in der Datenbank (noch) nicht existiert. <code>SensorConfigPublisher</code> baut die Config deshalb innerhalb der Transaktion, sendet sie aber erst nach dem Commit auf <code>internal-sensor-config</code>; bei einem Rollback wird nichts gesendet. Schlägt das Senden nach dem Commit fehl, ist der Parameter gespeichert, aber der Pipeline nicht bekannt. Der Fehler geht nicht an den Aufrufer (gespeichert ist gespeichert, und die Configs der übrigen Parameter werden trotzdem gesendet), sondern wird als Fehler geloggt und im Zähler <code>core.sensor.config.publish.failures</code> gezählt; <code>POST /api/sensors/republish-config</code> holt die Config nach. Ein Outbox-Muster, das diese Lücke ganz schliesst, ist nicht umgesetzt.</p>
 <p class="tableblock"><strong>Umstellung:</strong> Jede Umgebung startet leer. Bei der Umstellung wird <code>internal-sensor-config</code> neu angelegt und die Pipeline-Offsets auf <code>internal-normalized</code> auf <code>latest</code> gesetzt. Der Migrations-Job läuft einmal gegen <code>monteis</code> mit der Location <code>/flyway/sql/schema</code>. In AWS löst die PostgreSQL-Instanz mit TimescaleDB das bisherige AWS RDS for PostgreSQL vollständig ab; auch die Datenbank von Keycloak zieht dorthin.</p></td>
 </tr>
 <tr>

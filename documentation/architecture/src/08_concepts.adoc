@@ -80,7 +80,7 @@ Die Authorities benennen, was der Aufrufer darf und wie weit, nicht die Rolle; R
 - **Frontend-seitige Sichtbarkeit (rein kosmetisch):** Der Endpunkt `GET /api/me` (`CurrentUserController`) projiziert die Berechtigungen des Aufrufers als `CurrentUserDto` (`canWriteAllExperiments` = `experiment:write:all`, `writeExperimentIds` — leer bei `canWriteAllExperiments`). Das Angular-Frontend blendet darüber z. B. "Experiment erstellen/bearbeiten"-Buttons und das Sensor-Menü aus. Das ist ausschliesslich UX-Komfort — die eigentliche Durchsetzung bleibt vollständig serverseitig (siehe oben); ein Bypass dieser UI-Ausblendung führt zu keinem unautorisierten Zugriff.
 
 === Experiment-Owner und Benutzerdaten aus Keycloak (MON-177)
-In der DB steht pro Owner nur die Keycloak-User-ID (`experiment_owner(experiment_id, user_id)`, Migration V19). Name und E-Mail holt `core` bei jeder Anzeige aus Keycloak, so landen keine Personendaten in unserer DB und es gibt nichts, das veralten kann.
+In der DB steht pro Owner nur die Keycloak-User-ID (`experiment_owner(experiment_id, user_id)`). Name und E-Mail holt `core` bei jeder Anzeige aus Keycloak, so landen keine Personendaten in unserer DB und es gibt nichts, das veralten kann.
 
 * *Aufbau:* `KeycloakClient` (`infrastructure/keycloak`) kennt nur Keycloaks Admin REST API: Gruppen über ein Attribut finden, alle Mitglieder einer Gruppe lesen (in einer Anfrage mit `max=-1`, ohne Angabe liefert Keycloak nur 100), 403 als `KeycloakAccessDeniedException`, alles andere als `KeycloakUnavailableException`. `KeycloakUserDirectory` (`infrastructure/userdirectory`) kennt die MONTEIS-Regel, wer PI ist, und den Cache. `ExperimentOwnerService` entscheidet, welche Owner ein Aufrufer sieht (auch für den CSV-Export), wer Owner sein kann und wer es ist.
 * *Zugriff auf Keycloak:* `core` fragt die Admin API mit dem Token des Aufrufers (`KeycloakConfig` gibt das JWT der laufenden Anfrage über `CurrentUserProvider` weiter), es gibt keinen Service Account. Was der Aufrufer sehen darf, entscheidet Keycloak über Fine Grained Admin Permissions (v2) im Realm: Experiment-Benutzer dürfen alle Gruppen und deren Mitglieder sehen und haben `query-users`/`query-groups` über `/Experiments`, Admins haben `view-users`, `query-users` und `query-groups` über `/Monteis Admin`.
@@ -546,7 +546,7 @@ Die Implementierung eines dedizierten Java-basierten Normalisierungsservices ble
 
 === Datenbankschemata
 
-Im Folgenden ist das aktuelle logische und physische Datenbankschema dokumentiert. Wie in Kapitel 5 beschrieben, verwenden wir als primären Einstiegspunkt eine PostgreSQL-Datenbank mit der PostGIS-Erweiterung für die Verwaltung der Metadaten und Geoinformationen.
+Im Folgenden ist das aktuelle logische und physische Datenbankschema dokumentiert. Wie in Kapitel 5 beschrieben, liegen Metadaten und Zeitreihen in einer PostgreSQL-Datenbank mit der Erweiterung TimescaleDB; massgebend ist `db/schema/V1__baseline.sql`. Die Koordinaten der Sensoren stehen als `x`/`y`/`z` (`DOUBLE PRECISION`, LV95) in `sensors`; PostGIS ist in der Baseline nicht installiert.
 
 ==== Sensor vs. Sensor_Parameter
 
@@ -594,7 +594,7 @@ Diese Entkopplung von Inbound-Key (volatil, DAS-spezifisch) und Persistenz-Refer
 
 Das Schema der TimeScaleDB für die hochfrequenten Zeitreihendaten umfasst neben der Hypertable auch die Continuous Aggregates (Downsampling-Buckets) und die Retention-Policies für das Daten-Lebenszyklus-Management.
 
-NOTE: Die Hypertable trägt keine Row-Level Security, weil TimescaleDB Kompression und Continuous Aggregates auf einer Hypertable mit RLS ablehnt. `core` hat kein Recht auf `sensor_reading` und liest die Messwerte nur über den gefilterten View `sensor_reading_secured`. Jeder Continuous Aggregate erhält über die Default Privileges von `monteis_ts` automatisch Rechte für `core`. Er braucht deshalb ein `REVOKE ALL ... FROM core` und einen eigenen gefilterten View, sonst liest `core` ihn ungefiltert. Die Continuous Aggregates unten sind ein Konzept und noch nicht Teil von `db/schema/V1__baseline.sql`.
+NOTE: Die Hypertable trägt keine Row-Level Security, weil TimescaleDB Kompression und Continuous Aggregates auf einer Hypertable mit RLS ablehnt. `core` hat kein Recht auf `sensor_reading` und liest die Messwerte nur über den gefilterten View `sensor_reading_secured`. Jeder Continuous Aggregate erhält über die Default Privileges von `monteis_ts` automatisch Rechte für `core`. Er braucht deshalb ein `REVOKE ALL ... FROM core` und einen eigenen gefilterten View, sonst liest `core` ihn ungefiltert. Kompression, Continuous Aggregates, Retention- und Refresh-Policies unten sind ein Konzept und noch nicht Teil von `db/schema/V1__baseline.sql`.
 
 [source,sql]
 ----
@@ -602,42 +602,70 @@ NOTE: Die Hypertable trägt keine Row-Level Security, weil TimescaleDB Kompressi
 -- Bleibt speichereffizient (4 Bytes) und hochgradig komprimierbar
 CREATE TYPE range_category AS ENUM ('too_low', 'correct', 'too_high');
 
--- 2. Base Table erstellen (Raw Data)
--- sensor_id ist der zusammengesetzte DAS-Key (<DAS>__<das_sensor_alias>__<das_parameter_alias>),
--- immer deterministisch aus der Rohnachricht ableitbar - bleibt deshalb der Primaerschluessel.
+-- 2. Base Table erstellen (Raw Data), wie in db/schema/V1__baseline.sql
+-- das_key ist der zusammengesetzte DAS-Key (<DAS>__<das_sensor_alias>__<das_parameter_alias>),
+-- immer deterministisch aus der Rohnachricht ableitbar - bleibt deshalb Teil des Primaerschluessels.
 -- sensor_parameter_id referenziert sensor_parameter.id (FK mit
 -- ON DELETE SET NULL), via Kafka Config-Objekt mitgeteilt. Sie ist NULL, bis die Pipeline die
 -- Config fuer diesen DAS-Key kennt, und wird retroaktiv vom Reprocessing-Flow nachgetragen -
 -- kann daher nicht Teil des Primaerschluessels sein.
 CREATE TABLE sensor_reading (
-    timestamp           TIMESTAMPTZ NOT NULL,
-    sensor_id            TEXT NOT NULL,
-    sensor_parameter_id UUID REFERENCES sensor_parameter (id) ON DELETE SET NULL,
+    "timestamp"         TIMESTAMPTZ      NOT NULL,
+    das_key             VARCHAR(500)     NOT NULL,
     raw_value           DOUBLE PRECISION NOT NULL,
     norm_value          DOUBLE PRECISION,
-    version             SMALLINT DEFAULT 1,
+    version             SMALLINT DEFAULT 0,
     status              range_category,
+    sensor_parameter_id UUID,
 
     -- Composite Primary Key: Erzwingt Eindeutigkeit pro DAS-Key & Zeitstempel
-    PRIMARY KEY (timestamp, sensor_id)
+    CONSTRAINT sensor_reading_pkey PRIMARY KEY ("timestamp", das_key),
+    CONSTRAINT sensor_reading_sensor_parameter_fk
+        FOREIGN KEY (sensor_parameter_id) REFERENCES sensor_parameter (id)
+            ON DELETE SET NULL
 );
 
--- Serves the reprocessing backlog matched by sensor_parameter_id with a plain index scan that
--- satisfies ORDER BY timestamp DESC for free (see <<Historische Daten-Reprozessierung (Reprocess-Flow)>>).
--- A plain (sensor_id, timestamp DESC) index (analogous, for the DAS-key-matched backlog) already
--- serves per-sensor range scans via the primary key above.
+-- Bedient jeden Range-Scan pro DAS-Key (WHERE das_key = ? AND timestamp BETWEEN ? AND ?
+-- ORDER BY timestamp) ohne Sortierung. Kein zusaetzlicher Index nur auf (das_key).
+CREATE INDEX sensor_reading_das_key_time_idx
+    ON sensor_reading (das_key, "timestamp" DESC);
+
+-- Bedient die Lesepfade ueber sensor_parameter_id und den Reprocessing-Backlog
+-- (siehe <<Historische Daten-Reprozessierung (Reprocess-Flow)>>) sowie die Suche des
+-- Fremdschluessels bei ON DELETE SET NULL.
 CREATE INDEX sensor_reading_sensor_parameter_time_idx
-    ON sensor_reading (sensor_parameter_id, timestamp DESC);
+    ON sensor_reading (sensor_parameter_id, "timestamp" DESC);
 
 -- 3. In eine Hypertable konvertieren (Partitionierung nach 'timestamp')
-SELECT create_hypertable('sensor_reading', 'timestamp');
+-- Ohne Default-Index auf (timestamp DESC): der Primaerschluessel beginnt bereits mit timestamp.
+SELECT create_hypertable('sensor_reading', 'timestamp', create_default_indexes => FALSE);
 
--- 4. Native Kompression für Originaldaten aktivieren (nach 120 Tagen)
--- compress_segmentby bleibt auf sensor_id (immer gesetzt), nicht sensor_parameter_id (nullable) -
+-- 4. Lesezugriff fuer core: gefilterter View statt RLS auf der Hypertable
+CREATE VIEW sensor_reading_secured AS
+SELECT r."timestamp", r.das_key, r.raw_value, r.norm_value, r.version, r.status,
+       r.sensor_parameter_id
+FROM sensor_reading r
+WHERE r.sensor_parameter_id IN (SELECT sp.id
+                                FROM sensor_parameter sp
+                                WHERE sp.deleted_at IS NULL
+                                  AND can_access_sensor(sp.sensor_id));
+
+REVOKE ALL ON sensor_reading FROM core;
+REVOKE ALL ON sensor_reading_secured FROM core;
+GRANT SELECT ON sensor_reading_secured TO core;
+GRANT SELECT, INSERT, UPDATE, DELETE ON sensor_reading TO pipeline;
+
+
+-- ==========================================
+-- AB HIER KONZEPT (noch nicht in db/schema/V1__baseline.sql)
+-- ==========================================
+
+-- 5. Native Kompression für Originaldaten aktivieren (nach 120 Tagen)
+-- compress_segmentby bleibt auf das_key (immer gesetzt), nicht sensor_parameter_id (nullable) -
 -- TimescaleDB erfordert eine NOT NULL-taugliche Segmentierungsspalte.
 ALTER TABLE sensor_reading SET (
     timescaledb.compress,
-    timescaledb.compress_segmentby = 'sensor_id'
+    timescaledb.compress_segmentby = 'das_key'
 );
 SELECT add_compression_policy('sensor_reading', INTERVAL '120 days');
 
@@ -650,39 +678,39 @@ SELECT add_compression_policy('sensor_reading', INTERVAL '120 days');
 CREATE MATERIALIZED VIEW sensor_reading_1m
 WITH (timescaledb.continuous) AS
 SELECT time_bucket('1 minute', timestamp) AS bucket,
-       sensor_id,
+       das_key,
        AVG(norm_value) AS avg_value,
        MAX(norm_value) AS max_value,
        MIN(norm_value) AS min_value
 FROM sensor_reading
-GROUP BY bucket, sensor_id;
+GROUP BY bucket, das_key;
 
 -- Bucket 2: 15-Minuten-Aggregation
 CREATE MATERIALIZED VIEW sensor_reading_15m
 WITH (timescaledb.continuous) AS
 SELECT time_bucket('15 minutes', timestamp) AS bucket,
-       sensor_id,
+       das_key,
        AVG(norm_value) AS avg_value
 FROM sensor_reading
-GROUP BY bucket, sensor_id;
+GROUP BY bucket, das_key;
 
 -- Bucket 3: 1-Stunden-Aggregation
 CREATE MATERIALIZED VIEW sensor_reading_1h
 WITH (timescaledb.continuous) AS
 SELECT time_bucket('1 hour', timestamp) AS bucket,
-       sensor_id,
+       das_key,
        AVG(norm_value) AS avg_value
 FROM sensor_reading
-GROUP BY bucket, sensor_id;
+GROUP BY bucket, das_key;
 
 -- Bucket 4: 1-Tages-Aggregation (Langzeitarchiv)
 CREATE MATERIALIZED VIEW sensor_reading_1d
 WITH (timescaledb.continuous) AS
 SELECT time_bucket('1 day', timestamp) AS bucket,
-       sensor_id,
+       das_key,
        AVG(norm_value) AS avg_value
 FROM sensor_reading
-GROUP BY bucket, sensor_id;
+GROUP BY bucket, das_key;
 
 
 -- ==========================================

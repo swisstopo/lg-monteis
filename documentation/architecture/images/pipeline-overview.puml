@@ -52,7 +52,7 @@ package "B. Processing Pipeline" {
 ' Sinks / Alerting
 ' ==========================================
 queue "Kafka Broker\n[Alerts Topic]" as KafkaAlert
-database "TimeScaleDB" as TSDB
+database "PostgreSQL mit TimescaleDB\n(Hypertable sensor_reading)" as TSDB
 storage "AWS S3 Bucket\n[Raw Archive]" as S3Raw
 
 ' ==========================================
