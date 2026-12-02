@@ -34,7 +34,7 @@ test('"Open details" opens a measurement table tab filtered to the sensor parame
   await openAppAs(page, SEED_USERS.alice);
   await openNotificationPage(page, alphaId);
   await expect(viewTab(page, `Notifications ${SEEDED_EXPERIMENTS.alpha}`)).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'Latest reading' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Last measurement' })).toBeVisible();
 
   const firstPage = page.waitForRequest(isMeasurementsPage);
   await page
@@ -88,7 +88,7 @@ test('a PI replaces the default recipients and the saved list survives a reload'
   // never saved => the PIs
   await expect(recipientChips(page)).toHaveText([/Alice Example/]);
 
-  await recipientsSection(page).getByRole('combobox', { name: 'Add recipient' }).click();
+  await recipientsSection(page).getByRole('combobox', { name: 'Recipient' }).click();
   await page.getByRole('option', { name: 'Bob Example (bob@example.test)' }).click();
   await recipientChips(page)
     .filter({ hasText: 'Alice Example' })

@@ -651,10 +651,11 @@
   },
   "notification": {
     "parameters": {
-      "title": "Notifying parameters",
+      "title": "Sensors under observation",
       "column": {
         "sensorParameter": "Sensor parameter",
-        "latestReading": "Latest reading"
+        "latestReading": "Last measurement",
+        "details": "Details"
       },
       "inactive": "inactive",
       "openDetails": "Open details",
@@ -663,7 +664,8 @@
     },
     "recipients": {
       "title": "Recipients",
-      "add": "Add recipient",
+      "label": "Recipient",
+      "placeholder": "Select recipient",
       "remove": "Remove recipient",
       "save": "Save recipients",
       "success": "Recipients saved successfully.",

@@ -56,19 +56,23 @@ export function createColumns(datePipe: DatePipe): TableColumn<NotifyingParamete
       floatingFilter: false,
       flex: 2,
     },
-    rowActionsColumn<NotifyingParameterResponseDto>([
-      {
-        labelKey: 'notification.parameters.openDetails',
-        icon: 'open_in_new',
-        disabled: (parameter) => !parameter.dasKey,
-        // blank, not auto: auto would re-filter every open measurement table tab
-        run: ({ dasKey }) => {
-          if (!dasKey) return;
-          void workbenchRouter.navigate(measurementsTableLink(dasKeyFilterModel(dasKey)), {
-            target: 'blank',
-          });
+    {
+      ...rowActionsColumn<NotifyingParameterResponseDto>([
+        {
+          labelKey: 'notification.parameters.openDetails',
+          icon: 'open_in_new',
+          disabled: (parameter) => !parameter.dasKey,
+          // blank, not auto: auto would re-filter every open measurement table tab
+          run: ({ dasKey }) => {
+            if (!dasKey) return;
+            void workbenchRouter.navigate(measurementsTableLink(dasKeyFilterModel(dasKey)), {
+              target: 'blank',
+            });
+          },
         },
-      },
-    ]),
+      ]),
+      headerName: translateService.translate('notification.parameters.column.details')(),
+      width: 96,
+    },
   ];
 }

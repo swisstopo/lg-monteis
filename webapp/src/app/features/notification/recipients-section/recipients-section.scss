@@ -1,11 +1,31 @@
+@use '@angular/material' as mat;
+
 :host {
   display: block;
-  margin-top: 2rem;
 }
 
 .recipients-section_add {
   display: block;
-  max-width: 24rem;
+}
+
+.recipients-section_chips {
+  @include mat.chips-overrides(
+    (
+      container-shape-radius: 0,
+      outline-width: 0,
+      elevated-container-color: var(--mat-sys-primary-container),
+      label-text-color: var(--mat-sys-on-primary-container),
+      with-trailing-icon-trailing-icon-color: var(--mat-sys-on-primary-container),
+    )
+  );
+
+  ::ng-deep .mdc-evolution-chip-set__chips {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.recipients-section_save {
   margin-top: 1rem;
 }
 
