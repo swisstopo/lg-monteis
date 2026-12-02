@@ -34,9 +34,11 @@ class KeycloakUserDirectory implements UserDirectory {
 
   private record CacheKey(UUID requestingUserId, UUID experimentId) {}
 
+  private record GroupsKey(CacheKey experiment, String attributeName) {}
+
   private final KeycloakClient keycloak;
   private final CurrentUserProvider currentUser;
-  private final Cache<CacheKey, ExperimentMembers> cache;
+  private final Cache<GroupsKey, List<DirectoryUser>> cache;
 
   KeycloakUserDirectory(
       KeycloakClient keycloak,
@@ -86,10 +88,10 @@ class KeycloakUserDirectory implements UserDirectory {
     Map<UUID, Pis> pisByExperiment = new LinkedHashMap<>();
     KeycloakUnavailable outage = null;
     for (CacheKey key : keys) {
-      ExperimentMembers cached = cache.getIfPresent(key);
+      List<DirectoryUser> cached = cache.getIfPresent(new GroupsKey(key, WRITE_EXPERIMENT_IDS));
       Pis pis;
       if (cached != null) {
-        pis = pisOf(cached);
+        pis = new Known(cached);
       } else {
         pis = outage != null ? outage : fetchPis(key);
       }
@@ -103,9 +105,10 @@ class KeycloakUserDirectory implements UserDirectory {
 
   private Pis fetchPis(CacheKey key) {
     try {
-      ExperimentMembers members = fetchMembersFromKeycloak(key.experimentId());
-      cache.put(key, members);
-      return pisOf(members);
+      List<DirectoryUser> pis =
+          enabledMembersOf(findGroupsWith(WRITE_EXPERIMENT_IDS, key.experimentId()));
+      cache.put(new GroupsKey(key, WRITE_EXPERIMENT_IDS), pis);
+      return new Known(pis);
     } catch (UserDirectoryDeniedException e) {
       return new AccessDenied(e.getMessage());
     } catch (UserDirectoryUnavailableException e) {
@@ -114,24 +117,21 @@ class KeycloakUserDirectory implements UserDirectory {
     }
   }
 
-  private static Pis pisOf(ExperimentMembers members) {
-    return new Known(members.pis());
-  }
-
   @Override
   public ExperimentMembers findMembersOf(UUID experimentId) {
     CacheKey key =
         keyForRequestingUser(experimentId)
             .orElseThrow(() -> new UserDirectoryUnavailableException(NO_REQUESTING_USER));
-    // loader throws on failure => caffeine caches answers only
-    return cache.get(key, k -> fetchMembersFromKeycloak(k.experimentId()));
+    List<DirectoryUser> pis = findMembersOfGroupsWith(WRITE_EXPERIMENT_IDS, key);
+    List<DirectoryUser> readers = findMembersOfGroupsWith(READ_EXPERIMENT_IDS, key);
+    return new ExperimentMembers(pis, usersOutside(readers, pis));
   }
 
-  private ExperimentMembers fetchMembersFromKeycloak(UUID experimentId) {
-    List<DirectoryUser> pis = enabledMembersOf(findGroupsWith(WRITE_EXPERIMENT_IDS, experimentId));
-    List<DirectoryUser> readers =
-        enabledMembersOf(findGroupsWith(READ_EXPERIMENT_IDS, experimentId));
-    return new ExperimentMembers(pis, usersOutside(readers, pis));
+  private List<DirectoryUser> findMembersOfGroupsWith(String attributeName, CacheKey key) {
+    // loader throws on failure => caffeine caches answers only
+    return cache.get(
+        new GroupsKey(key, attributeName),
+        k -> enabledMembersOf(findGroupsWith(attributeName, key.experimentId())));
   }
 
   private static List<DirectoryUser> usersOutside(

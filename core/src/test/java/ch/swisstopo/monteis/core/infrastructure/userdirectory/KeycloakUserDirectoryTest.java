@@ -120,6 +120,28 @@ class KeycloakUserDirectoryTest {
   }
 
   @Test
+  void should_find_the_pis_without_asking_for_the_read_groups() {
+    givenWriteGroupWith(ALICE);
+
+    pisForReading(EXPERIMENT_ID);
+    directory.pisForWriting(EXPERIMENT_ID);
+
+    then(keycloak).should(never()).findGroupsByAttribute(READ_IDS, EXPERIMENT);
+  }
+
+  @Test
+  void should_reuse_the_cached_pis_for_the_members() {
+    givenWriteGroupWith(ALICE);
+    givenReadGroupWith(CARL);
+
+    pisForReading(EXPERIMENT_ID);
+    directory.findMembersOf(EXPERIMENT_ID);
+
+    then(keycloak).should(times(1)).groupMembers("rw");
+    then(keycloak).should(times(1)).groupMembers("r");
+  }
+
+  @Test
   void should_not_ask_keycloak_again_in_the_same_call_once_it_is_unavailable() {
     UUID otherExperiment = UUID.randomUUID();
     given(keycloak.findGroupsByAttribute(WRITE_IDS, EXPERIMENT))
