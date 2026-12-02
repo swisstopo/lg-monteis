@@ -2,7 +2,6 @@ package ch.swisstopo.monteis.core.modules.notification.jooq;
 
 import static ch.swisstopo.monteis.core.itconfig.SecurityContextTestSupport.callAsAdmin;
 import static ch.swisstopo.monteis.core.itconfig.SecurityContextTestSupport.runAsAdmin;
-import static ch.swisstopo.monteis.core.itconfig.SecurityContextTestSupport.runAsGlobalEditor;
 import static ch.swisstopo.monteis.core.itconfig.SecurityContextTestSupport.runAsUser;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.EXPERIMENT_RECIPIENT;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.EXPERIMENT_RECIPIENT_LIST;
@@ -123,10 +122,10 @@ class JooqRecipientRepositoryIT {
   }
 
   @Test
-  void should_let_a_pi_and_a_global_editor_save_the_list() {
+  void should_let_a_pi_and_an_admin_save_the_list() {
     // when
     runAsUser(List.of(ALPHA), List.of(ALPHA), () -> saveList(ALPHA, ANNA));
-    runAsGlobalEditor(() -> saveList(BETA, CARL));
+    runAsAdmin(() -> saveList(BETA, CARL));
 
     // then
     assertThat(callAsAdmin(() -> repository.findSavedRecipientIdsOf(ALPHA))).contains(Set.of(ANNA));

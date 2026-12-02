@@ -33,7 +33,7 @@ The optional link from a Sensor to its record in Fulcrum; only a Sensor with a F
 _Avoid_: Fulcrum record id, external id
 
 **Fulcrum refresh**:
-Taking the current coordinates from Fulcrum over into the selected Sensors, or every visible Sensor when none is selected, on request; PIs, global editors and admins may refresh every Sensor they can see.
+Taking the current coordinates from Fulcrum over into the selected Sensors, or every visible Sensor when none is selected, on request; PIs and admins may refresh every Sensor they can see.
 _Avoid_: Sync, import, Aktualisieren (alone)
 
 **Last Fulcrum refresh**:
@@ -67,13 +67,13 @@ A user with access to an Experiment who gets the alarms of its Notification acti
 _Avoid_: Empfänger, subscriber
 
 **Recipient candidate**:
-A user who can be picked as a Recipient of an Experiment: an enabled member of its read or read + write group. Access through a role alone (Monteis-Admin, global editor) doesn't make someone a candidate.
+A user who can be picked as a Recipient of an Experiment: an enabled member of its read or read + write group. Access through a role alone (Monteis-Admin) doesn't make someone a candidate.
 _Avoid_: member (alone), Empfänger-Kandidat
 
 ## Documents from Fulcrum
 
 **Fulcrum Document**:
-A document from the Mont Terri literature that is maintained in Fulcrum and marked for MONTEIS, made up of its metadata (number, title, authors, year, category, keywords) and exactly one file; it only exists in MONTEIS once that file was copied, and it belongs to no Experiment.
+A document from the Mont Terri literature that is maintained in Fulcrum and marked for MONTEIS, made up of its metadata (number, title, authors, year, category, keywords) and exactly one file; it only exists in MONTEIS once that file was copied, and it belongs to no Experiment; every signed-in user can see it.
 _Avoid_: Fulcrum entry, literature reference, citation, Experiment document, Document (alone)
 
 **Attachment**:
@@ -82,12 +82,16 @@ _Avoid_: Fulcrum file
 
 ## People and access
 
+**Experiment user**:
+A user with read access to a specific Experiment, who sees it, its Sensors and their documents; every PI of an Experiment is also its Experiment user.
+_Avoid_: Experiment reader, viewer, Experiment-Benutzer
+
 **PI**:
-A user with write access to a specific Experiment.
-_Avoid_: Principal investigator (spelled out), editor, Experiment-Admin
+A user with write access to a specific Experiment, who may change its Master data and its documents but not its Sensors.
+_Avoid_: Principal investigator (spelled out), editor, Experiment-Admin, Experiment Admin
 
 **Monteis-Admin**:
-A user who may see and change every Experiment and Sensor in MONTEIS, including their documents.
+A user who may see and change every Experiment and Sensor in MONTEIS, including their documents, and the only one who may create Experiments and change Sensors.
 _Avoid_: Admin (alone), superuser
 
 **Experiment Owner**:
