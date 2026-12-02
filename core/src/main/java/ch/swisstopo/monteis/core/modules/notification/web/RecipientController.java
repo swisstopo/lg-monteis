@@ -35,7 +35,8 @@ public class RecipientController {
               + " it gets the alarms. The PIs are selected until the list is saved for the first"
               + " time, the saved list after that. Saved users who lost access to the experiment"
               + " are no candidates and left out. Monteis-Admins and global editors are no"
-              + " candidates.")
+              + " candidates. Needs write access: only PIs, global editors and Monteis-Admins see"
+              + " the notification page.")
   @ApiResponse(responseCode = "200", description = "Successfully retrieved recipients")
   @ApiResponse(responseCode = "403", description = "The caller may not write the experiment")
   @ApiResponse(responseCode = "404", description = "The experiment does not exist")

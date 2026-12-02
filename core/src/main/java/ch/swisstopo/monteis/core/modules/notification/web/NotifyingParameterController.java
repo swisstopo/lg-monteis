@@ -25,7 +25,9 @@ public class NotifyingParameterController {
       summary = "Get the notifying parameters of an experiment",
       description =
           "The sensor parameters of the experiment that are Notification active, with their"
-              + " newest measurement, sorted by sensor name, then parameter name. Not paged.")
+              + " newest measurement, sorted by sensor name, then parameter name. Not paged. Needs"
+              + " write access: only PIs, global editors and Monteis-Admins see the notification"
+              + " page.")
   @ApiResponse(responseCode = "200", description = "Successfully retrieved notifying parameters")
   @ApiResponse(responseCode = "403", description = "The caller may not write the experiment")
   @ApiResponse(responseCode = "404", description = "The experiment does not exist")
