@@ -1,0 +1,52 @@
+<section data-testid="recipients">
+  @if (recipients.hasValue()) {
+    <mat-form-field class="recipients-section_add" appearance="outline" floatLabel="always">
+      <mat-label>{{ 'notification.recipients.label' | translate }}</mat-label>
+      <mat-select
+        [placeholder]="'notification.recipients.placeholder' | translate"
+        [disabled]="offered().length === 0"
+        (selectionChange)="add($event)"
+      >
+        @for (candidate of offered(); track candidate.id) {
+          <mat-option [value]="candidate">{{ candidate | userOption }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-chip-set
+      class="recipients-section_chips"
+      [attr.aria-label]="'notification.recipients.title' | translate"
+    >
+      @for (recipient of selected(); track recipient.id) {
+        <mat-chip (removed)="remove(recipient)">
+          {{ recipient | userName }}
+          <button matChipRemove [attr.aria-label]="'notification.recipients.remove' | translate">
+            <mat-icon>close</mat-icon>
+          </button>
+        </mat-chip>
+      }
+    </mat-chip-set>
+    @if (saveError(); as saveError) {
+      <p class="recipients-section_error" data-testid="recipients-save-error">
+        {{ saveError | translate }}
+      </p>
+    }
+    @if (selected().length === 0) {
+      <p class="recipients-section_empty" data-testid="no-recipients">
+        {{ 'notification.recipients.empty' | translate }}
+      </p>
+    }
+    <button
+      class="recipients-section_save"
+      mat-flat-button
+      type="button"
+      [disabled]="saving()"
+      (click)="save()"
+    >
+      {{ 'notification.recipients.save' | translate }}
+    </button>
+  } @else if (errorKey(); as errorKey) {
+    <p class="recipients-section_error" data-testid="recipients-error">
+      {{ errorKey | translate }}
+    </p>
+  }
+</section>

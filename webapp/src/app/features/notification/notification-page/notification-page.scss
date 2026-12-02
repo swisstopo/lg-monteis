@@ -1,0 +1,23 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  column-gap: 2rem;
+  padding: 2rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.notification-page_title {
+  flex-basis: 100%;
+}
+
+.notification-page_parameters {
+  flex: 1 1 30rem;
+  min-width: 0;
+}
+
+.notification-page_recipients {
+  flex: 0 0 20rem;
+}

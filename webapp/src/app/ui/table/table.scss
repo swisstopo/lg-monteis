@@ -5,6 +5,8 @@
   --ag-font: var(--mat-sys-body-medium-font);
   --ag-row-height: 48px;
   --ag-header-height: 48px;
+  // ag-grid reserves 150px body in autoHeight for its overlay => empty space under few rows
+  --ag-auto-height-min-body-height: var(--ag-row-height);
 
   --ag-background-color: var(--mat-sys-surface);
   --ag-foreground-color: var(--mat-sys-on-surface);
