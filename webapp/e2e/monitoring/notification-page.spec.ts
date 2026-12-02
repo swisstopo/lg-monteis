@@ -1,4 +1,3 @@
-import { Request } from '@playwright/test';
 import {
   createExperiment,
   randomSuffix,
@@ -6,9 +5,9 @@ import {
   uniqueExperimentName,
 } from '../support/experiments';
 import { expect, test } from '../support/fixtures';
-import { gridCell } from '../support/grid';
 import { addUserToGroup, createExperimentAccessGroups } from '../support/keycloak';
 import { openAppAs, SEED_USERS } from '../support/login';
+import { expectMeasurementTableFilteredTo, firstMeasurementsPage } from '../support/measurements';
 import {
   createSensorWithoutDasKey,
   openNotificationPage,
@@ -22,10 +21,6 @@ import { findExperimentIdByName } from '../support/monteis-api';
 const TEMPERATURE = 'monteis-001 – Temperature Param';
 const TEMPERATURE_DAS_KEY = 'SOL_EXPERTS__TEMP-1__temperature';
 
-function isMeasurementsPage(request: Request): boolean {
-  return new URL(request.url()).pathname === '/api/measurements';
-}
-
 test('"Open details" opens a measurement table tab filtered to the sensor parameter', async ({
   page,
   adminApi,
@@ -36,20 +31,14 @@ test('"Open details" opens a measurement table tab filtered to the sensor parame
   await expect(viewTab(page, `Notifications ${SEEDED_EXPERIMENTS.alpha}`)).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Last measurement' })).toBeVisible();
 
-  const firstPage = page.waitForRequest(isMeasurementsPage);
+  const firstPage = firstMeasurementsPage(page);
   await page
     .locator('.ag-row', { hasText: TEMPERATURE })
     .getByRole('button', { name: 'Row actions' })
     .click();
   await page.getByRole('menuitem', { name: 'Open details' }).click();
 
-  // the unfiltered table must never flash up
-  const filterModel = new URL((await firstPage).url()).searchParams.get('filterModel') ?? '';
-  expect(filterModel).toContain(TEMPERATURE_DAS_KEY);
-  await expect(page.getByRole('textbox', { name: 'DAS Key Filter Input' })).toHaveValue(
-    TEMPERATURE_DAS_KEY,
-  );
-  await expect(gridCell(page, TEMPERATURE_DAS_KEY)).toBeVisible();
+  await expectMeasurementTableFilteredTo(page, firstPage, TEMPERATURE_DAS_KEY);
   await expect(viewTab(page, `Notifications ${SEEDED_EXPERIMENTS.alpha}`)).toBeVisible();
 });
 
