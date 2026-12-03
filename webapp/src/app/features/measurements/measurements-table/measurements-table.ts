@@ -27,6 +27,7 @@ import {
 import { APP_ISO_TIMESTAMP_FORMAT } from '@core/date/date.provider';
 import { MeasurementResponseDto } from '@core/generated';
 import { FormErrorService } from '@core/utils/form-error.service';
+import { measurementRowClass } from '@features/measurements/models/measurement-state';
 import { MeasurementsService } from '@features/measurements/services/measurements.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkbenchView } from '@scion/workbench';
@@ -36,7 +37,7 @@ import { createCsvDownload } from '@ui/table/csv-download';
 import { createPagedDatasource } from '@ui/table/paged-datasource.factory';
 import Table from '@ui/table/table';
 import { UrlFilter } from '@ui/table/url-filter';
-import { GridApi } from 'ag-grid-community';
+import { GridApi, GridOptions } from 'ag-grid-community';
 import { subDays } from 'date-fns';
 import { createColumns } from './columns';
 
@@ -145,6 +146,12 @@ export default class MeasurementsTable {
   });
 
   protected wrappedCols = createColumns(this.datePipe);
+
+  protected readonly gridOptions: GridOptions<MeasurementResponseDto> = {
+    domLayout: 'normal',
+    autoSizeStrategy: { type: 'fitCellContents' },
+    getRowClass: (params) => measurementRowClass(params.data),
+  };
 
   private readonly plottedIds = signal<string[]>([]);
 
