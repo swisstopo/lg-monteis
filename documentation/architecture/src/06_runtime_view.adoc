@@ -12,7 +12,7 @@ Dieses Szenario beschreibt den Kernprozess der Datenerfassung: Ein Messwert trif
 1. Die Pipeline empfängt den Messwert und parst ihn in ein Standardformat.
 2. Der Worker ruft die Metadaten (inkl. Umrechnungsformeln und Limits) für diesen Sensor aus dem Backend/Cache ab.
 3. Der Messwert wird in die SI-Einheit umgerechnet.
-4. Der Validator stellt eine Grenzwertverletzung fest. Der Wert wird dennoch in die TimeScaleDB geschrieben, erhält aber ein entsprechendes Flag (`too_high`, `too_low`, `ok`), um im Frontend farblich markiert werden zu können.
+4. Der Validator stellt eine Grenzwertverletzung fest. Der Wert wird dennoch in die TimeScaleDB geschrieben, erhält aber ein entsprechendes Flag (`TOO_HIGH`, `TOO_LOW`, `CORRECT`), um im Frontend farblich markiert werden zu können.
 5. Die Pipeline emittiert einen Event (z. B. via Log-Metriken), der von Prometheus/Grafana erfasst wird.
 6. Grafana triggert via Webhook den Alerting Service, welcher die Templates und Abonnenten via Backend lädt und den Alarm via AWS SNS versendet.
 

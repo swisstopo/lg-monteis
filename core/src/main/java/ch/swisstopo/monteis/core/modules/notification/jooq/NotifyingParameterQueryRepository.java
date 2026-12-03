@@ -9,7 +9,6 @@ import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingPr
 import static org.jooq.Records.mapping;
 import static org.jooq.impl.DSL.trueCondition;
 
-import ch.swisstopo.monteis.core.modules.measurement.jooq.MeasurementStatusMapping;
 import ch.swisstopo.monteis.core.modules.notification.query.NotifyingParameterQuery;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.NotifyingParameterResponseDto;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
@@ -42,9 +41,7 @@ public class NotifyingParameterQueryRepository implements NotifyingParameterQuer
             LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE),
             SENSORS.ACTIVE,
             SENSOR_PARAMETER.ACTIVE,
-            LATEST_READINGS
-                .field(SENSOR_READING_SECURED.STATUS)
-                .convertFrom(MeasurementStatusMapping::toMeasurementStatus))
+            LATEST_READINGS.field(SENSOR_READING_SECURED.STATUS))
         .from(SENSOR_PARAMETER)
         .join(SENSORS)
         .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))

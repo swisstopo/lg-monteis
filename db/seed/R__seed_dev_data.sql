@@ -283,9 +283,9 @@ SELECT
     data.norm_value,
     0,
     CASE
-        WHEN data.norm_value < 20 THEN 'too_low'::range_category
-        WHEN data.norm_value > 78 THEN 'too_high'::range_category
-        ELSE 'correct'::range_category
+        WHEN data.norm_value < 20 THEN 'TOO_LOW'::measurement_status
+        WHEN data.norm_value > 78 THEN 'TOO_HIGH'::measurement_status
+        ELSE 'CORRECT'::measurement_status
         END
 FROM (
          SELECT

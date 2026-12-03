@@ -12,12 +12,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 
 import ch.swisstopo.monteis.contracts.Das;
+import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.contracts.SensorParameterConfig;
 import ch.swisstopo.monteis.pipeline.config.AlertingConfig;
 import ch.swisstopo.monteis.pipeline.egress.AlertPublisher;
 import ch.swisstopo.monteis.pipeline.internal.event.SensorBoundBreachedEvent;
 import ch.swisstopo.monteis.pipeline.internal.model.NormalizedSensorData;
-import ch.swisstopo.monteis.pipeline.jooq.generated.enums.RangeCategory;
 import ch.swisstopo.monteis.pipeline.jooq.generated.tables.records.SensorReadingRecord;
 import ch.swisstopo.monteis.pipeline.persistence.SensorReadingRepository;
 import ch.swisstopo.monteis.pipeline.transformation.processing.SensorDataBatchProcessor;
@@ -163,7 +163,7 @@ class BoundBreachAlertingFailureTest {
         .singleElement()
         .satisfies(reading -> {
           assertThat(reading.getRawValue()).isEqualTo(3059.774);
-          assertThat(reading.getStatus()).isEqualTo(RangeCategory.too_high);
+          assertThat(reading.getStatus()).isEqualTo(MeasurementStatus.TOO_HIGH);
         });
     then(ack).should().acknowledge();
   }

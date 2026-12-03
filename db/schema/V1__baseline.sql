@@ -26,7 +26,7 @@
 CREATE TYPE unit AS ENUM ('SECONDS', 'METER', 'KILOGRAM', 'AMPERE', 'KELVIN', 'MOLE', 'CANDELA');
 
 -- Range status of a reading. An enum stays small (4 bytes) and compresses well.
-CREATE TYPE range_category AS ENUM ('too_low', 'correct', 'too_high');
+CREATE TYPE measurement_status AS ENUM ('TOO_LOW', 'CORRECT', 'TOO_HIGH');
 
 
 -- -----------------------------------------------------------------------------
@@ -491,7 +491,7 @@ CREATE TABLE sensor_reading
     raw_value           DOUBLE PRECISION NOT NULL,
     norm_value          DOUBLE PRECISION,
     version             SMALLINT                  DEFAULT 0,
-    status              range_category,
+    status              measurement_status,
     sensor_parameter_id UUID,
     CONSTRAINT sensor_reading_pkey PRIMARY KEY ("timestamp", das_key),
     CONSTRAINT sensor_reading_sensor_parameter_fk

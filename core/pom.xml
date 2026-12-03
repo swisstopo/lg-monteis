@@ -308,6 +308,13 @@
                       <enumConverter>true</enumConverter>
                       <includeExpression>(?i:sensor_parameter\.unit)</includeExpression>
                     </forcedType>
+                    <forcedType>
+                      <!-- measurement_status uses the constant names of the contract's enum, so jOOQ maps it
+                           by name and the code only ever sees MeasurementStatus. -->
+                      <userType>ch.swisstopo.monteis.contracts.MeasurementStatus</userType>
+                      <enumConverter>true</enumConverter>
+                      <includeTypes>(?i:(public\.)?measurement_status)</includeTypes>
+                    </forcedType>
                   </forcedTypes>
                 </database>
                 <target>

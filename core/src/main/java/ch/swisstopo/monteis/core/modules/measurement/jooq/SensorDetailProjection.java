@@ -73,8 +73,7 @@ final class SensorDetailProjection {
     return new SensorParameterReadingResponseDto(
         r.get(latest.field(SENSOR_READING_SECURED.NORM_VALUE)),
         r.get(latest.field(SENSOR_READING_SECURED.RAW_VALUE)),
-        MeasurementStatusMapping.toMeasurementStatus(
-            r.get(latest.field(SENSOR_READING_SECURED.STATUS))),
+        r.get(latest.field(SENSOR_READING_SECURED.STATUS)),
         timestamp);
   }
 }

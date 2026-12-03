@@ -7,10 +7,10 @@ import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingPr
 import static org.jooq.Records.mapping;
 import static org.jooq.impl.DSL.*;
 
+import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.core.infrastructure.jooq.PagedRequestJooqTranslator;
 import ch.swisstopo.monteis.core.infrastructure.query.PagedRequest;
 import ch.swisstopo.monteis.core.infrastructure.query.PagedResult;
-import ch.swisstopo.monteis.core.jooq.generated.enums.RangeCategory;
 import ch.swisstopo.monteis.core.modules.experiment.jooq.ExperimentRecordProjections;
 import ch.swisstopo.monteis.core.modules.measurement.query.MeasurementQuery;
 import ch.swisstopo.monteis.core.modules.measurement.web.dto.nested.ChartPointDto;
@@ -230,7 +230,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                     row.active(),
                     row.comment(),
                     trendByParamId.getOrDefault(row.sensorParameterId(), List.of()),
-                    MeasurementStatusMapping.toMeasurementStatus(row.measurementStatus())))
+                    row.measurementStatus()))
             .toList();
 
     boolean needsReadings =
@@ -288,7 +288,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       String sensorParameterName,
       OffsetDateTime newestMeasurement,
       Double measureValue,
-      RangeCategory measurementStatus,
+      MeasurementStatus measurementStatus,
       Unit unit,
       String sensorType,
       Double x,
