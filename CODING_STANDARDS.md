@@ -18,4 +18,4 @@ Every API error is an `ErrorDto` carrying a `messageKey`. No second error format
 
 ## Authorization
 
-The Spring filter chain checks authorities only. Which rows a user may see or change is decided by the database's row-level security policies (Flyway migrations under `db/meta/schema`), not by per-entry checks in Java.
+The Spring filter chain checks authorities only. Which rows a user may see or change is decided by the database's row-level security policies (Flyway migrations under `db/schema`), not by per-entry checks in Java.
