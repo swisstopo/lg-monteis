@@ -288,9 +288,9 @@ SELECT
     data.norm_value,
     0,
     CASE
-        WHEN data.norm_value < data.lower_alarm_limit THEN 'too_low'::range_category
-        WHEN data.norm_value > data.upper_alarm_limit THEN 'too_high'::range_category
-        ELSE 'correct'::range_category
+        WHEN data.norm_value < data.lower_alarm_limit THEN 'TOO_LOW'::measurement_status
+        WHEN data.norm_value > data.upper_alarm_limit THEN 'TOO_HIGH'::measurement_status
+        ELSE 'CORRECT'::measurement_status
         END
 FROM (
          SELECT

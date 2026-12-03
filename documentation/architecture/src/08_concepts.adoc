@@ -601,7 +601,7 @@ NOTE: Die Hypertable trägt keine Row-Level Security, weil TimescaleDB Kompressi
 ----
 -- 1. Enum für Range-Status
 -- Bleibt speichereffizient (4 Bytes) und hochgradig komprimierbar
-CREATE TYPE range_category AS ENUM ('too_low', 'correct', 'too_high');
+CREATE TYPE measurement_status AS ENUM ('TOO_LOW', 'CORRECT', 'TOO_HIGH');
 
 -- 2. Base Table erstellen (Raw Data), wie in db/schema/V1__baseline.sql
 -- das_key ist der zusammengesetzte DAS-Key (<DAS>__<das_sensor_alias>__<das_parameter_alias>),
@@ -615,8 +615,8 @@ CREATE TABLE sensor_reading (
     das_key             VARCHAR(500)     NOT NULL,
     raw_value           DOUBLE PRECISION NOT NULL,
     norm_value          DOUBLE PRECISION,
-    version             SMALLINT DEFAULT 0,
-    status              range_category,
+    version             SMALLINT                  DEFAULT 0,
+    status              measurement_status,
     sensor_parameter_id UUID,
 
     -- Composite Primary Key: Erzwingt Eindeutigkeit pro DAS-Key & Zeitstempel

@@ -10,7 +10,6 @@ import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingPr
 import static org.jooq.impl.DSL.row;
 import static org.jooq.impl.DSL.trueCondition;
 
-import ch.swisstopo.monteis.core.modules.measurement.jooq.MeasurementStatusMapping;
 import ch.swisstopo.monteis.core.modules.notification.query.ParameterAlarmRowQuery;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto.ParameterAlarmRowLatestReadingDto;
@@ -50,9 +49,7 @@ public class ParameterAlarmRowQueryRepository implements ParameterAlarmRowQuery 
               row(
                       LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP),
                       LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE),
-                      LATEST_READINGS
-                          .field(SENSOR_READING_SECURED.STATUS)
-                          .convertFrom(MeasurementStatusMapping::toMeasurementStatus))
+                      LATEST_READINGS.field(SENSOR_READING_SECURED.STATUS))
                   // left join => all null row, mapped to no reading instead of an empty one
                   .mapping((timestamp, value, status) ->
                       timestamp == null

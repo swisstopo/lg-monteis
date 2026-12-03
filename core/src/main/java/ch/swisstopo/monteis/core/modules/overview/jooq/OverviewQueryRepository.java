@@ -6,7 +6,7 @@ import static org.jooq.Records.mapping;
 import static org.jooq.impl.DSL.lateral;
 import static org.jooq.impl.DSL.select;
 
-import ch.swisstopo.monteis.core.jooq.generated.enums.RangeCategory;
+import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.core.modules.overview.query.QueryInterface;
 import ch.swisstopo.monteis.core.modules.overview.web.dto.ReadSimpleMetricDto;
 import java.time.OffsetDateTime;
@@ -53,7 +53,7 @@ public class OverviewQueryRepository implements QueryInterface {
                     .limit(limit))
             .as("recent_readings");
     Field<OffsetDateTime> timestamp = recent.field(SENSOR_READING_SECURED.TIMESTAMP);
-    Field<RangeCategory> status = recent.field(SENSOR_READING_SECURED.STATUS);
+    Field<MeasurementStatus> status = recent.field(SENSOR_READING_SECURED.STATUS);
 
     return dsl.select(
             timestamp,
@@ -69,14 +69,8 @@ public class OverviewQueryRepository implements QueryInterface {
         .orderBy(timestamp.desc())
         .limit(limit)
         .fetch(
-            mapping((ts, dasKey, rawValue, normValue, version, rangeCategory, parameterId) ->
+            mapping((ts, dasKey, rawValue, normValue, version, measurementStatus, parameterId) ->
                 new ReadSimpleMetricDto(
-                    ts,
-                    dasKey,
-                    rawValue,
-                    normValue,
-                    version,
-                    rangeCategory == null ? null : rangeCategory.getLiteral(),
-                    parameterId)));
+                    ts, dasKey, rawValue, normValue, version, measurementStatus, parameterId)));
   }
 }

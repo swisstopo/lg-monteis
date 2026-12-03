@@ -33,7 +33,7 @@ Die Meta-DB und die TimescaleDB werden zu **einer** Datenbank mit **einem** Sche
 ### Erstellung `db/schema/V1__baseline.sql`
 
 - Meta-Teil aus einem Schema-only-Export eines frischen Setups auf dem letzten Stand von `db/meta/schema` und `db/timescale/schema` zum Zeitpunkt der Umsetzung. Entfernt werden: Extension `postgres_fdw`, Server `timescale_server`, User Mapping, Foreign Table `raw_sensor_reading`, der alte View `sensor_reading_secured` (er wird im Zeitreihen-Teil neu angelegt), Owner-Angaben und alle Grants an alte Rollen.
-- Erhalten bleiben: RLS-Funktionen (`can_access_experiment`, `can_access_sensor`, `can_write_experiment`, `can_write_an_experiment_of_sensor`), alle Policies, die JaVers-Tabellen und -Sequenzen aus Meta V4, das Enum `unit` (`range_category` gab es in der Meta-DB nie, die Foreign Table führte `status` als `TEXT`; es entsteht im Zeitreihen-Teil unten), alle Indizes und die weiterhin gültigen Kommentare (Index-Begründungen aus TS V1/V3, RLS-Begründungen aus Meta V6/V10).
+- Erhalten bleiben: RLS-Funktionen (`can_access_experiment`, `can_access_sensor`, `can_write_experiment`, `can_write_an_experiment_of_sensor`), alle Policies, die JaVers-Tabellen und -Sequenzen aus Meta V4, das Enum `unit` (`measurement_status` gab es in der Meta-DB nie, die Foreign Table führte `status` als `TEXT`; es entsteht im Zeitreihen-Teil unten), alle Indizes und die weiterhin gültigen Kommentare (Index-Begründungen aus TS V1/V3, RLS-Begründungen aus Meta V6/V10).
 - Geändert gegenüber dem Export (Soft-Delete, A5): `sensor_parameter` bekommt `deleted_at TIMESTAMPTZ` (nullable). Der Unique-Constraint `(sensor_id, das_parameter_alias)` aus Meta V9 wird durch einen partiellen Unique-Index ersetzt, damit ein Parameter mit demselben Alias neu angelegt werden kann, solange der gelöschte noch existiert. Die Policy `sensor_parameter_read` bleibt unverändert (Begründung unter „Hinweise zu A5"):
 
 ```sql
@@ -48,7 +48,7 @@ CREATE UNIQUE INDEX sensor_parameter_sensor_alias_active_key
 
 ```sql
 -- 1. Enum + Tabelle (Spiegel von TS V1..V4, ergänzt um FK auf sensor_parameter)
-CREATE TYPE range_category AS ENUM ('too_low', 'correct', 'too_high');
+CREATE TYPE measurement_status AS ENUM ('TOO_LOW', 'CORRECT', 'TOO_HIGH');
 
 CREATE TABLE sensor_reading (
     "timestamp"          TIMESTAMPTZ NOT NULL,
@@ -56,7 +56,7 @@ CREATE TABLE sensor_reading (
     raw_value            DOUBLE PRECISION NOT NULL,
     norm_value           DOUBLE PRECISION,
     version              SMALLINT DEFAULT 0,
-    status               range_category,
+    status               measurement_status,
     sensor_parameter_id  UUID,
     PRIMARY KEY ("timestamp", das_key),
     CONSTRAINT sensor_reading_sensor_parameter_fk
@@ -145,7 +145,7 @@ Pfade relativ zu `lg-monteis/`; `core/.../` steht für `core/src/main/java/ch/sw
 ### A4 — jOOQ-Codegen und Lesepfade
 
 - [x] **A4.1** `core/pom.xml` — ein TimescaleDB-Container mit `docker/dataset-init/init.sql` statt zwei Containern auf `Network.SHARED`; eine Flyway-Execution auf `db/schema` (Execution `flyway-migrate-timescale` und Placeholder `fdw_read_user` entfallen); `forcedType` von `sensors.unit` auf `sensor_parameter.unit` korrigieren; `<inputSchema>public</inputSchema>`, damit der Codegen gegen die TimescaleDB nicht auch deren interne Schemas (`_timescaledb_catalog`, `_timescaledb_internal` …) generiert; dazu ein `<excludeSql>`, das alle Funktionen einer Extension ausschliesst, weil TimescaleDB seine API-Funktionen (`show_chunks`, `time_bucket` …) in `public` anlegt. *Fertig:* Codegen erzeugt `SensorReadingSecured` (View), `SensorReading` und `RangeCategory`, aber nicht `RawSensorReading` und keine Klassen ausserhalb von `public`; `SENSOR_READING_SECURED.STATUS` hat den Typ `RangeCategory`, `SENSOR_PARAMETER.UNIT` den Typ `Unit`.
-- [x] **A4.2** `pipeline/pom.xml` — Testcontainer mit dem neuen Init, Flyway auf `db/schema` ohne Placeholder, `<includes>sensor_reading|range_category</includes>` im jOOQ-Codegen. *Fertig:* die Pipeline generiert nur diese beiden Objekte.
+- [x] **A4.2** `pipeline/pom.xml` — Testcontainer mit dem neuen Init, Flyway auf `db/schema` ohne Placeholder, `<includes>sensor_reading|measurement_status</includes>` im jOOQ-Codegen. *Fertig:* die Pipeline generiert nur diese beiden Objekte.
 - [x] **A4.3** `core/.../modules/measurement/jooq/MeasurementQueryRepository.java` — liest weiter `SENSOR_READING_SECURED` (jetzt lokal); `DSL.inline(...)` für `from`/`to`/IDs durch Bind-Werte ersetzen; `status` als `RangeCategory` statt `String` lesen; die FDW-Kommentare (Trend, IN-Liste, Inline) an das lokale Lesen anpassen; die beiden Kommentare, die auf alte Migrationen zeigen, verweisen auf `V1__baseline.sql`: der Kommentar zum `das_key` des letzten Messwerts über `LATEST_READINGS` („see db/meta/schema/V14"; nach MON-245 in `LatestReadingProjections`, siehe A4.8) und der Kommentar zur Verknüpfung über `sensor_parameter_id` in `findChartData` („see db/meta/schema/V13"); dort entfällt auch der Hinweis „INLINE from and to in order to bypass string conversion via fdw". *Fertig:* kein `DSL.inline` mehr für Pushdown, kein Bezug auf `db/meta/` oder FDW in der Datei.
 - [x] **A4.4** `core/.../modules/measurement/jooq/SensorDetailProjection.java` — `status` als Enum. *Fertig:* kein `String.class` mehr für `status`.
 - [x] **A4.5** `core/.../modules/overview/jooq/OverviewQueryRepository.java` — liest weiter `SENSOR_READING_SECURED`; `status` als Enum (Filter auf den Join mit `SENSOR_PARAMETER` siehe A5.2, Umbau der Abfrage siehe A4.9). *Fertig:* kein `String` mehr für `status`.

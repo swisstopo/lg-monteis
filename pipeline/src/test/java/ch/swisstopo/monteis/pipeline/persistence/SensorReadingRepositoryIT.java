@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.pipeline.ITConfiguration.IT;
 import ch.swisstopo.monteis.pipeline.ITConfiguration.SensorParameterFixture;
 import ch.swisstopo.monteis.pipeline.jooq.generated.Tables;
-import ch.swisstopo.monteis.pipeline.jooq.generated.enums.RangeCategory;
 import ch.swisstopo.monteis.pipeline.jooq.generated.tables.records.SensorReadingRecord;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
@@ -41,7 +41,7 @@ class SensorReadingRepositoryIT {
 
     var first =
         new SensorReadingRecord(
-            ts, "sensor-001", 10.0, 9.0, (short) 1, RangeCategory.correct, sensorParameterId);
+            ts, "sensor-001", 10.0, 9.0, (short) 1, MeasurementStatus.CORRECT, sensorParameterId);
 
     // when
     repo.upsertBatch(List.of(first));
@@ -59,7 +59,7 @@ class SensorReadingRepositoryIT {
     // given
     var updated =
         new SensorReadingRecord(
-            ts, "sensor-001", 99.0, 88.0, (short) 2, RangeCategory.too_high, sensorParameterId);
+            ts, "sensor-001", 99.0, 88.0, (short) 2, MeasurementStatus.TOO_HIGH, sensorParameterId);
 
     // when
     repo.upsertBatch(List.of(updated));
@@ -74,7 +74,7 @@ class SensorReadingRepositoryIT {
     assertThat(after).isNotNull();
     assertThat(after.getRawValue()).isEqualTo(99.0);
     assertThat(after.getVersion()).isEqualTo((short) 2);
-    assertThat(after.getStatus()).isEqualTo(RangeCategory.too_high);
+    assertThat(after.getStatus()).isEqualTo(MeasurementStatus.TOO_HIGH);
   }
 
   @Test
@@ -83,7 +83,7 @@ class SensorReadingRepositoryIT {
     var ts = OffsetDateTime.parse("2026-06-24T10:00:00Z");
     var first =
         new SensorReadingRecord(
-            ts, "sensor-unknown", 10.0, 9.0, (short) 0, RangeCategory.correct, null);
+            ts, "sensor-unknown", 10.0, 9.0, (short) 0, MeasurementStatus.CORRECT, null);
 
     // when
     repo.upsertBatch(List.of(first));
@@ -109,7 +109,7 @@ class SensorReadingRepositoryIT {
                 10.0,
                 9.0,
                 (short) 1,
-                RangeCategory.correct,
+                MeasurementStatus.CORRECT,
                 null),
             new SensorReadingRecord(
                 OffsetDateTime.parse("2026-06-24T10:05:00Z"),
@@ -117,7 +117,7 @@ class SensorReadingRepositoryIT {
                 11.0,
                 10.0,
                 (short) 1,
-                RangeCategory.correct,
+                MeasurementStatus.CORRECT,
                 null));
 
     // when
@@ -156,7 +156,7 @@ class SensorReadingRepositoryIT {
         .set(Tables.SENSOR_READING.TIMESTAMP, timestamp)
         .set(Tables.SENSOR_READING.RAW_VALUE, 1.0)
         .set(Tables.SENSOR_READING.NORM_VALUE, 1.0)
-        .set(Tables.SENSOR_READING.STATUS, RangeCategory.correct)
+        .set(Tables.SENSOR_READING.STATUS, MeasurementStatus.CORRECT)
         .execute();
   }
 
@@ -328,7 +328,7 @@ class SensorReadingRepositoryIT {
         .set(Tables.SENSOR_READING.VERSION, (short) 1)
         .set(Tables.SENSOR_READING.RAW_VALUE, 1.0)
         .set(Tables.SENSOR_READING.NORM_VALUE, 1.0)
-        .set(Tables.SENSOR_READING.STATUS, RangeCategory.correct)
+        .set(Tables.SENSOR_READING.STATUS, MeasurementStatus.CORRECT)
         .execute();
 
     var updated =
@@ -371,7 +371,7 @@ class SensorReadingRepositoryIT {
         .set(Tables.SENSOR_READING.VERSION, (short) 1)
         .set(Tables.SENSOR_READING.RAW_VALUE, -999.0)
         .set(Tables.SENSOR_READING.NORM_VALUE, 5.0)
-        .set(Tables.SENSOR_READING.STATUS, RangeCategory.correct)
+        .set(Tables.SENSOR_READING.STATUS, MeasurementStatus.CORRECT)
         .execute();
     ctx.insertInto(Tables.SENSOR_READING)
         .set(Tables.SENSOR_READING.DAS_KEY, "sensor-bulk-002")
@@ -379,7 +379,7 @@ class SensorReadingRepositoryIT {
         .set(Tables.SENSOR_READING.VERSION, (short) 1)
         .set(Tables.SENSOR_READING.RAW_VALUE, 10.0)
         .set(Tables.SENSOR_READING.NORM_VALUE, 20.0)
-        .set(Tables.SENSOR_READING.STATUS, RangeCategory.correct)
+        .set(Tables.SENSOR_READING.STATUS, MeasurementStatus.CORRECT)
         .execute();
 
     var poisonPill =
@@ -397,11 +397,11 @@ class SensorReadingRepositoryIT {
 
     poisonPill.setVersion((short) 3);
     poisonPill.setNormValue(null);
-    poisonPill.setStatus(RangeCategory.too_low);
+    poisonPill.setStatus(MeasurementStatus.TOO_LOW);
 
     healthy.setNormValue(21.0);
     healthy.setVersion((short) 3);
-    healthy.setStatus(RangeCategory.too_high);
+    healthy.setStatus(MeasurementStatus.TOO_HIGH);
 
     // when
     repo.bulkUpdate(List.of(poisonPill, healthy));
@@ -421,13 +421,13 @@ class SensorReadingRepositoryIT {
     assertThat(afterPoison).isNotNull();
     assertThat(afterPoison.getNormValue()).isNull();
     assertThat(afterPoison.getVersion()).isEqualTo((short) 3);
-    assertThat(afterPoison.getStatus()).isEqualTo(RangeCategory.too_low);
+    assertThat(afterPoison.getStatus()).isEqualTo(MeasurementStatus.TOO_LOW);
     assertThat(afterPoison.getRawValue()).isEqualTo(-999.0);
 
     assertThat(afterHealthy).isNotNull();
     assertThat(afterHealthy.getNormValue()).isEqualTo(21.0);
     assertThat(afterHealthy.getVersion()).isEqualTo((short) 3);
-    assertThat(afterHealthy.getStatus()).isEqualTo(RangeCategory.too_high);
+    assertThat(afterHealthy.getStatus()).isEqualTo(MeasurementStatus.TOO_HIGH);
   }
 
   @Test

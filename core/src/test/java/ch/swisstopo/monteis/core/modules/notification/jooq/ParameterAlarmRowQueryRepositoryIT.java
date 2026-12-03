@@ -10,7 +10,6 @@ import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecur
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.core.itconfig.IT;
 import ch.swisstopo.monteis.core.itconfig.PrivilegeLevel;
 import ch.swisstopo.monteis.core.itconfig.SeedData;
@@ -150,8 +149,7 @@ class ParameterAlarmRowQueryRepositoryIT {
     assertThat(temperature.parameter().unit()).isEqualTo(Unit.KELVIN);
     assertThat(temperature.latestReading().timestamp()).isEqualTo(newest.value1());
     assertThat(temperature.latestReading().value()).isEqualTo(newest.value2());
-    assertThat(temperature.latestReading().status())
-        .isEqualTo(MeasurementStatus.fromDbValue(newest.value3().getLiteral()));
+    assertThat(temperature.latestReading().status()).isEqualTo(newest.value3());
   }
 
   @Test
