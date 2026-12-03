@@ -5,7 +5,6 @@ import {
   MeasurementResponseDto,
   SensorParameterResponseDto,
 } from '@core/generated';
-import { measurementStateClass } from '@features/measurements/models/measurement-state';
 import { getUnitMetadata, Unit } from '@features/sensor/models/sensor.model';
 import { TranslateService } from '@ngx-translate/core';
 import { MultiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
@@ -76,10 +75,10 @@ export function createColumns(datePipe: DatePipe): TableColumn<MeasurementRespon
     {
       field: 'measureValue',
       headerName: translateService.translate('measurements-table.column.measureValue')(),
+      cellStyle: { fontWeight: 'bold' },
       sortable: true,
       filter: 'agNumberColumnFilter',
       valueFormatter: (params) => (params.value != null ? Number(params.value).toFixed(2) : '-'),
-      cellClass: (params) => measurementStateClass(params.data?.measurementStatus),
     },
     {
       field: 'unit',
