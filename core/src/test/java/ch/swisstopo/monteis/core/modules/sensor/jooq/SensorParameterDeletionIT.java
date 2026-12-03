@@ -133,7 +133,10 @@ class SensorParameterDeletionIT {
     Sensor saved = callAsAdmin(() -> repository.update(sensor));
 
     assertThat(deletedAtOf(removedId)).isEqualTo(deletedAt);
-    assertThat(saved.getParameters()).extracting(SensorParameter::getId).doesNotContain(removedId);
+    assertThat(saved.getParameters())
+        .isNotEmpty()
+        .extracting(SensorParameter::getId)
+        .doesNotContain(removedId);
   }
 
   @Test

@@ -35,8 +35,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 class DatabasePermissionsIT {
 
   private static final String CRUD = "SELECT, INSERT, UPDATE, DELETE";
-  private static final List<String> CRUD_PRIVILEGES =
-      List.of("SELECT", "INSERT", "UPDATE", "DELETE");
   private static final String PERMISSION_DENIED = "42501";
 
   /** "FLOW-Admin", linked to no experiment; its parameter has seeded readings. */
@@ -71,8 +69,9 @@ class DatabasePermissionsIT {
   void should_grant_core_crud_on_every_table_except_sensor_reading() {
     List<String> tables = metadataTables();
 
-    assertThat(tables).contains("sensors", "sensor_parameter", "experiments", "jv_snapshot");
-    assertThat(tables).allSatisfy(table -> assertThat(hasAllOf(coreUser, table, CRUD)).isTrue());
+    assertThat(tables)
+        .contains("sensors", "sensor_parameter", "experiments", "jv_snapshot")
+        .allSatisfy(table -> assertThat(hasAllOf(coreUser, table, CRUD)).isTrue());
   }
 
   @Test
@@ -82,8 +81,8 @@ class DatabasePermissionsIT {
             db.fetch("SELECT sequencename FROM pg_sequences WHERE schemaname = 'public'")
                 .into(String.class));
 
-    assertThat(sequences).isNotEmpty();
     assertThat(sequences)
+        .isNotEmpty()
         .allSatisfy(sequence ->
             assertThat(
                     ownerCheck(
@@ -98,9 +97,7 @@ class DatabasePermissionsIT {
 
   @Test
   void should_keep_core_away_from_sensor_reading_and_its_chunks() {
-    assertThat(CRUD_PRIVILEGES)
-        .allSatisfy(
-            privilege -> assertThat(hasAnyOf(coreUser, "sensor_reading", privilege)).isFalse());
+    assertThat(hasAnyOf(coreUser, "sensor_reading", CRUD)).isFalse();
 
     List<String> chunks =
         asOwner(db ->
@@ -111,8 +108,9 @@ class DatabasePermissionsIT {
                     WHERE hypertable_name = 'sensor_reading'
                     """)
                 .into(String.class));
-    assertThat(chunks).isNotEmpty();
-    assertThat(chunks).allSatisfy(chunk -> assertThat(hasAnyOf(coreUser, chunk, CRUD)).isFalse());
+    assertThat(chunks)
+        .isNotEmpty()
+        .allSatisfy(chunk -> assertThat(hasAnyOf(coreUser, chunk, CRUD)).isFalse());
 
     assertDenied(() -> as(coreUser, corePwd, db -> db.fetch("SELECT 1 FROM sensor_reading")));
     assertDenied(() -> as(coreUser, corePwd, db -> db.fetch("SELECT 1 FROM " + chunks.getFirst())));
