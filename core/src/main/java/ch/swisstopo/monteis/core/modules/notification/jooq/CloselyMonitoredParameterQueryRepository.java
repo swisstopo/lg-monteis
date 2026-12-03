@@ -4,8 +4,8 @@ import static ch.swisstopo.monteis.core.jooq.generated.Tables.EXPERIMENTS;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSORS;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
-import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.DAS_KEY;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.LATEST_READINGS;
+import static ch.swisstopo.monteis.core.modules.notification.jooq.SensorParameterRefProjections.SENSOR_PARAMETER_REF;
 import static org.jooq.Records.mapping;
 import static org.jooq.impl.DSL.trueCondition;
 
@@ -29,13 +29,8 @@ public class CloselyMonitoredParameterQueryRepository implements CloselyMonitore
   @Override
   public List<CloselyMonitoredParameterResponseDto> findCloselyMonitoredParameters() {
     return dsl.select(
-            SENSOR_PARAMETER.ID,
-            SENSORS.NAME,
-            SENSOR_PARAMETER.NAME,
-            DAS_KEY,
+            SENSOR_PARAMETER_REF,
             LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP),
-            SENSORS.ACTIVE,
-            SENSOR_PARAMETER.ACTIVE,
             EXPERIMENTS.NAME)
         .from(SENSOR_PARAMETER)
         .join(SENSORS)

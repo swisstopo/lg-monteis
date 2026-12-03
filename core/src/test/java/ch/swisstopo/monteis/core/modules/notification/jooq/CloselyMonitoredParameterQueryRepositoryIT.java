@@ -85,12 +85,13 @@ class CloselyMonitoredParameterQueryRepositoryIT {
     CloselyMonitoredParameterResponseDto temperature = callAsAdmin(() -> find(TEMP_1_PARAM));
 
     // then
-    assertThat(temperature.sensorName()).isEqualTo("monteis-001");
-    assertThat(temperature.sensorParameterName()).isEqualTo("Temperature Param");
-    assertThat(temperature.dasKey()).isEqualTo("SOL_EXPERTS__TEMP-1__temperature");
+    assertThat(temperature.sensorParameter().sensorName()).isEqualTo("monteis-001");
+    assertThat(temperature.sensorParameter().sensorParameterName()).isEqualTo("Temperature Param");
+    assertThat(temperature.sensorParameter().dasKey())
+        .isEqualTo("SOL_EXPERTS__TEMP-1__temperature");
     assertThat(temperature.latestReadingTimestamp()).isNotNull().isEqualTo(newest);
-    assertThat(temperature.sensorActive()).isTrue();
-    assertThat(temperature.sensorParameterActive()).isTrue();
+    assertThat(temperature.sensorParameter().sensorActive()).isTrue();
+    assertThat(temperature.sensorParameter().sensorParameterActive()).isTrue();
     assertThat(temperature.mainExperimentName()).isEqualTo(ALPHA_NAME);
   }
 
@@ -117,7 +118,7 @@ class CloselyMonitoredParameterQueryRepositoryIT {
     CloselyMonitoredParameterResponseDto admin = callAsAdmin(() -> find(ADMIN_PARAM));
 
     // then
-    assertThat(admin.sensorName()).isEqualTo("ADMIN");
+    assertThat(admin.sensorParameter().sensorName()).isEqualTo("ADMIN");
     assertThat(admin.mainExperimentName()).isNull();
     assertThat(admin.latestReadingTimestamp()).isNotNull();
   }
@@ -140,7 +141,7 @@ class CloselyMonitoredParameterQueryRepositoryIT {
     CloselyMonitoredParameterResponseDto bulk = callAsAdmin(() -> find(bulkParam));
 
     // then
-    assertThat(bulk.dasKey()).isEqualTo("SOL_EXPERTS__BULK-2__BULK-P1");
+    assertThat(bulk.sensorParameter().dasKey()).isEqualTo("SOL_EXPERTS__BULK-2__BULK-P1");
     assertThat(bulk.latestReadingTimestamp()).isNull();
     assertThat(bulk.mainExperimentName()).isEqualTo(ALPHA_NAME);
   }
@@ -161,8 +162,8 @@ class CloselyMonitoredParameterQueryRepositoryIT {
     CloselyMonitoredParameterResponseDto temperature = callAsAdmin(() -> find(TEMP_1_PARAM));
 
     // then
-    assertThat(temperature.sensorActive()).isTrue();
-    assertThat(temperature.sensorParameterActive()).isFalse();
+    assertThat(temperature.sensorParameter().sensorActive()).isTrue();
+    assertThat(temperature.sensorParameter().sensorParameterActive()).isFalse();
   }
 
   private void unmarkEveryCloselyMonitored() {
@@ -181,14 +182,15 @@ class CloselyMonitoredParameterQueryRepositoryIT {
 
   private CloselyMonitoredParameterResponseDto find(UUID sensorParameterId) {
     return repository.findCloselyMonitoredParameters().stream()
-        .filter(parameter -> parameter.sensorParameterId().equals(sensorParameterId))
+        .filter(
+            parameter -> parameter.sensorParameter().sensorParameterId().equals(sensorParameterId))
         .findFirst()
         .orElseThrow();
   }
 
   private static List<UUID> idsOf(List<CloselyMonitoredParameterResponseDto> parameters) {
     return parameters.stream()
-        .map(CloselyMonitoredParameterResponseDto::sensorParameterId)
+        .map(parameter -> parameter.sensorParameter().sensorParameterId())
         .toList();
   }
 }

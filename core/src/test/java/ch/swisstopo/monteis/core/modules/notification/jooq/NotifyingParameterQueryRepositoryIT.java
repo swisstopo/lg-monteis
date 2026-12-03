@@ -93,11 +93,11 @@ class NotifyingParameterQueryRepositoryIT {
     assertThat(parameters).hasSize(13);
     assertThat(parameters.subList(0, 2))
         .extracting(
-            NotifyingParameterResponseDto::sensorName,
-            NotifyingParameterResponseDto::sensorParameterName)
+            parameter -> parameter.sensorParameter().sensorName(),
+            parameter -> parameter.sensorParameter().sensorParameterName())
         .containsExactly(
             tuple("bulk-sensor-1", "Bulk Param"), tuple("bulk-sensor-1", "Bulk Param 2"));
-    assertThat(parameters.getLast().sensorName()).isEqualTo("monteis-002");
+    assertThat(parameters.getLast().sensorParameter().sensorName()).isEqualTo("monteis-002");
   }
 
   @Test
@@ -112,8 +112,8 @@ class NotifyingParameterQueryRepositoryIT {
             .getFirst();
 
     // then
-    assertThat(bulk.sensorName()).isEqualTo("bulk-sensor-1");
-    assertThat(bulk.dasKey()).isEqualTo("SOL_EXPERTS__BULK-1__BULK-P1");
+    assertThat(bulk.sensorParameter().sensorName()).isEqualTo("bulk-sensor-1");
+    assertThat(bulk.sensorParameter().dasKey()).isEqualTo("SOL_EXPERTS__BULK-1__BULK-P1");
     assertThat(bulk.unit()).isEqualTo("METER");
     assertThat(bulk.latestReadingTimestamp()).isNull();
     assertThat(bulk.latestReadingValue()).isNull();
@@ -141,9 +141,10 @@ class NotifyingParameterQueryRepositoryIT {
         callAsAdmin(() -> findIn(SeedData.EXPERIMENT_ALPHA, TEMP_1_PARAM));
 
     // then
-    assertThat(temperature.sensorName()).isEqualTo("monteis-001");
-    assertThat(temperature.sensorParameterName()).isEqualTo("Temperature Param");
-    assertThat(temperature.dasKey()).isEqualTo("SOL_EXPERTS__TEMP-1__temperature");
+    assertThat(temperature.sensorParameter().sensorName()).isEqualTo("monteis-001");
+    assertThat(temperature.sensorParameter().sensorParameterName()).isEqualTo("Temperature Param");
+    assertThat(temperature.sensorParameter().dasKey())
+        .isEqualTo("SOL_EXPERTS__TEMP-1__temperature");
     assertThat(temperature.unit()).isEqualTo("KELVIN");
     assertThat(temperature.latestReadingTimestamp()).isEqualTo(newest.value1());
     assertThat(temperature.latestReadingValue()).isEqualTo(newest.value2());
@@ -173,10 +174,10 @@ class NotifyingParameterQueryRepositoryIT {
         callAsAdmin(() -> findIn(SeedData.EXPERIMENT_ALPHA, PRESS_PARAM));
 
     // then
-    assertThat(temperature.sensorActive()).isTrue();
-    assertThat(temperature.sensorParameterActive()).isFalse();
-    assertThat(pressure.sensorActive()).isFalse();
-    assertThat(pressure.sensorParameterActive()).isTrue();
+    assertThat(temperature.sensorParameter().sensorActive()).isTrue();
+    assertThat(temperature.sensorParameter().sensorParameterActive()).isFalse();
+    assertThat(pressure.sensorParameter().sensorActive()).isFalse();
+    assertThat(pressure.sensorParameter().sensorParameterActive()).isTrue();
   }
 
   @Test
@@ -189,7 +190,7 @@ class NotifyingParameterQueryRepositoryIT {
 
     // then
     assertThat(parameters)
-        .extracting(NotifyingParameterResponseDto::sensorParameterId)
+        .extracting(parameter -> parameter.sensorParameter().sensorParameterId())
         .containsExactly(TEMP_1_PARAM, PRESS_PARAM);
   }
 
@@ -207,12 +208,15 @@ class NotifyingParameterQueryRepositoryIT {
 
   private NotifyingParameterResponseDto findIn(UUID experimentId, UUID sensorParameterId) {
     return repository.findNotifyingParametersOf(experimentId).stream()
-        .filter(parameter -> parameter.sensorParameterId().equals(sensorParameterId))
+        .filter(
+            parameter -> parameter.sensorParameter().sensorParameterId().equals(sensorParameterId))
         .findFirst()
         .orElseThrow();
   }
 
   private static List<UUID> idsOf(List<NotifyingParameterResponseDto> parameters) {
-    return parameters.stream().map(NotifyingParameterResponseDto::sensorParameterId).toList();
+    return parameters.stream()
+        .map(parameter -> parameter.sensorParameter().sensorParameterId())
+        .toList();
   }
 }

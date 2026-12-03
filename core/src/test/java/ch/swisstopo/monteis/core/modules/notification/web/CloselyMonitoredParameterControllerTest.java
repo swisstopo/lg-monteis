@@ -12,6 +12,7 @@ import ch.swisstopo.monteis.core.itconfig.PrivilegeLevel;
 import ch.swisstopo.monteis.core.modules.notification.query.CloselyMonitoredParameterQuery;
 import ch.swisstopo.monteis.core.modules.notification.service.CloselyMonitoredParameterService;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.CloselyMonitoredParameterResponseDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.SensorParameterRefDto;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -32,24 +33,26 @@ class CloselyMonitoredParameterControllerTest {
 
   private static final CloselyMonitoredParameterResponseDto TEMPERATURE =
       new CloselyMonitoredParameterResponseDto(
-          UUID.fromString("00000000-0000-7000-8000-000000000401"),
-          "monteis-001",
-          "Temperature Param",
-          "SOL_EXPERTS__TEMP-1__temperature",
+          new SensorParameterRefDto(
+              UUID.fromString("00000000-0000-7000-8000-000000000401"),
+              "monteis-001",
+              "Temperature Param",
+              "SOL_EXPERTS__TEMP-1__temperature",
+              true,
+              false),
           OffsetDateTime.of(2026, 11, 16, 8, 30, 0, 0, ZoneOffset.UTC),
-          true,
-          false,
           "Mont Terri Alpha");
 
   private static final CloselyMonitoredParameterResponseDto WITHOUT_READING_OR_EXPERIMENT =
       new CloselyMonitoredParameterResponseDto(
-          UUID.fromString("00000000-0000-7000-8000-000000000405"),
-          "ADMIN",
+          new SensorParameterRefDto(
+              UUID.fromString("00000000-0000-7000-8000-000000000405"),
+              "ADMIN",
+              null,
+              null,
+              false,
+              true),
           null,
-          null,
-          null,
-          false,
-          true,
           null);
 
   @Autowired private MockMvc mockMvc;
@@ -70,7 +73,8 @@ class CloselyMonitoredParameterControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.length()").value(2))
         .andExpect(
-            jsonPath("$[0].sensorParameterId").value(TEMPERATURE.sensorParameterId().toString()))
+            jsonPath("$[0].sensorParameterId")
+                .value(TEMPERATURE.sensorParameter().sensorParameterId().toString()))
         .andExpect(jsonPath("$[0].sensorName").value("monteis-001"))
         .andExpect(jsonPath("$[0].sensorParameterName").value("Temperature Param"))
         .andExpect(jsonPath("$[0].dasKey").value("SOL_EXPERTS__TEMP-1__temperature"))
