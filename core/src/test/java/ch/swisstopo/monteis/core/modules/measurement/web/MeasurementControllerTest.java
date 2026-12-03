@@ -282,8 +282,7 @@ class MeasurementControllerTest {
             List.of(new ChartPointDto(validFrom, 12.5)),
             MeasurementStatus.CORRECT,
             MeasurementStatus.TOO_HIGH,
-            MeasurementStatus.CORRECT,
-            true);
+            MeasurementStatus.CORRECT);
     PagedRequest parsed = new PagedRequest(0, 20, List.of(), Map.of());
     given(pagedRequestParser.parse(any())).willReturn(parsed);
     given(measurementService.getPagedMeasurements(parsed))
@@ -312,7 +311,6 @@ class MeasurementControllerTest {
         .andExpect(jsonPath("$.rows[0].measurementStatus").value("CORRECT"))
         .andExpect(jsonPath("$.rows[0].specialAlarmStatus").value("TOO_HIGH"))
         .andExpect(jsonPath("$.rows[0].rangeStatus").value("CORRECT"))
-        .andExpect(jsonPath("$.rows[0].timeoutStatus").value(true))
         .andExpect(jsonPath("$.rows[0].trend[0].value").value(12.5));
 
     then(pagedRequestParser).should().parse(any());
