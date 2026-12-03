@@ -20,7 +20,16 @@ public record MeasurementResponseDto(
     String sensorType,
     CoordinatesDto coordinates,
     AlarmLimitsDto alarmLimits,
+    Boolean notificationActive,
+    Boolean closelyMonitored,
     Boolean active,
     String comment,
     List<ChartPointDto> trend,
-    MeasurementStatus measurementStatus) {}
+    // the latest reading against the alarm limits
+    MeasurementStatus measurementStatus,
+    // the latest reading against the special alarm limits
+    MeasurementStatus specialAlarmStatus,
+    // the latest reading against the sensor range
+    MeasurementStatus rangeStatus,
+    // no new reading within the parameter's timeout
+    Boolean timeoutStatus) {}
