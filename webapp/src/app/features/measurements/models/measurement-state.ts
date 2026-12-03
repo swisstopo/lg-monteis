@@ -13,8 +13,13 @@ export const measurementStateClass = (status?: MeasurementStatus): string =>
 export const isAlarm = (row: MeasurementResponseDto): boolean =>
   isOutside(row.measurementStatus) || isOutside(row.specialAlarmStatus);
 
+const isOverdue = (row: MeasurementResponseDto): boolean => {
+  if (row.timeout == null || !row.newestMeasurement) return false;
+  return Date.now() - Date.parse(row.newestMeasurement) > row.timeout * 1000;
+};
+
 export const isTimedOut = (row: MeasurementResponseDto): boolean =>
-  Boolean(row.timeoutStatus && (row.notificationActive || row.closelyMonitored));
+  isOverdue(row) && Boolean(row.notificationActive || row.closelyMonitored);
 
 export const exceedsRange = (row: MeasurementResponseDto): boolean => isOutside(row.rangeStatus);
 
