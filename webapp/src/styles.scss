@@ -92,6 +92,7 @@ body {
   // They have to be global since they are applied by ag-grid which only uses global styles
   --app-measurement-alarm-color: #c20009;
   --app-measurement-exceeds-range-color: #b26200;
+  --app-measurement-timeout-color: #803adb;
 
   @include mat.form-field-overrides(
     (
@@ -188,6 +189,21 @@ h2 {
 // component-scoped rule would never match them.
 .measurement-state-alarm {
   color: var(--app-measurement-alarm-color);
+}
+
+.measurement-row-alarm,
+.measurement-row-alarm .ag-cell {
+  color: var(--app-measurement-alarm-color);
+}
+
+.measurement-row-timeout,
+.measurement-row-timeout .ag-cell {
+  color: var(--app-measurement-timeout-color);
+}
+
+.measurement-row-exceeds-range,
+.measurement-row-exceeds-range .ag-cell {
+  color: var(--app-measurement-exceeds-range-color);
 }
 
 .measurement-state-exceeds-range {
