@@ -285,8 +285,6 @@
             <configuration>
               <!--suppress UnresolvedMavenProperty -->
               <url>${codegen.db.url}</url>
-              <user>monteis_ts</user>
-              <password>pwd_monteis_ts</password>
               <locations>
                 <location>filesystem:${maven.multiModuleProjectDirectory}/db/schema</location>
               </locations>
