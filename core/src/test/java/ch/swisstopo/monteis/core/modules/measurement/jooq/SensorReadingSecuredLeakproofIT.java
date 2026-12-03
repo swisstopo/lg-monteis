@@ -13,7 +13,9 @@ import ch.swisstopo.monteis.core.infrastructure.query.SortDirection;
 import ch.swisstopo.monteis.core.infrastructure.query.SortModelItem;
 import ch.swisstopo.monteis.core.infrastructure.query.TextFilterModel;
 import ch.swisstopo.monteis.core.itconfig.IT;
+import ch.swisstopo.monteis.core.itconfig.SeedData;
 import ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured;
+import ch.swisstopo.monteis.core.modules.notification.jooq.NotifyingParameterQueryRepository;
 import ch.swisstopo.monteis.core.modules.overview.jooq.OverviewQueryRepository;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -101,12 +103,16 @@ class SensorReadingSecuredLeakproofIT {
           MeasurementQueryRepository.class.getName(),
           JooqMeasurementCsvExportQueryRepository.class.getName(),
           OverviewQueryRepository.class.getName(),
-          // maps the columns of MeasurementQueryRepository.LATEST_READINGS, runs no query
+          NotifyingParameterQueryRepository.class.getName(),
+          // defines LATEST_READINGS and DAS_KEY for the queries above, runs no query itself
+          LatestReadingProjections.class.getName(),
+          // maps the columns of LatestReadingProjections.LATEST_READINGS, runs no query
           SensorDetailProjection.class.getName());
 
   @Autowired private MeasurementQueryRepository measurementQueryRepository;
   @Autowired private JooqMeasurementCsvExportQueryRepository csvExportQueryRepository;
   @Autowired private OverviewQueryRepository overviewQueryRepository;
+  @Autowired private NotifyingParameterQueryRepository notifyingParameterQueryRepository;
   @Autowired private ViewQueryRecorder recorder;
 
   @Autowired
@@ -207,8 +213,8 @@ class SensorReadingSecuredLeakproofIT {
 
   /**
    * Runs every query of core that reads the view: the measurement table with every column as sort
-   * (both directions) and as filter, the CSV export, the trend, the chart, the sensor detail and
-   * the overview. Results do not matter here, only the SQL.
+   * (both directions) and as filter, the CSV export, the trend, the chart, the sensor detail, the
+   * overview and the notification overview. Results do not matter here, only the SQL.
    */
   private void runAllReadPathsOnTheView() {
     Map<String, Field<?>> columns = MeasurementQueryRepository.MEASUREMENT_COLUMNS_BY_COL_ID;
@@ -237,6 +243,7 @@ class SensorReadingSecuredLeakproofIT {
           TEMP_1_PARAM, OffsetDateTime.now().minusDays(10), OffsetDateTime.now());
       measurementQueryRepository.findSensorDetail(TEMP_1_SENSOR, LocalDate.now());
       overviewQueryRepository.fetchRecentMetrics(5);
+      notifyingParameterQueryRepository.findNotifyingParametersOf(SeedData.EXPERIMENT_ALPHA);
     });
   }
 

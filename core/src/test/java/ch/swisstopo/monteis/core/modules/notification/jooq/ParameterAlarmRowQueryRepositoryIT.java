@@ -151,7 +151,7 @@ class ParameterAlarmRowQueryRepositoryIT {
     assertThat(temperature.latestReading().timestamp()).isEqualTo(newest.value1());
     assertThat(temperature.latestReading().value()).isEqualTo(newest.value2());
     assertThat(temperature.latestReading().status())
-        .isEqualTo(MeasurementStatus.fromDbValue(newest.value3()));
+        .isEqualTo(MeasurementStatus.fromDbValue(newest.value3().getLiteral()));
   }
 
   @Test

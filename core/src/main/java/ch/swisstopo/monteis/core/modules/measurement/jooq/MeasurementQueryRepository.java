@@ -32,7 +32,6 @@ import org.jooq.Record;
 import org.jooq.Result;
 import org.jooq.SortField;
 import org.jooq.Table;
-import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,38 +41,6 @@ public class MeasurementQueryRepository implements MeasurementQuery {
 
   private final DSLContext dsl;
   private final Clock clock;
-
-  // Correlated per sensor_parameter, joined once below and reused by both the projection and the
-  // sort/filter map so "dasKey" resolves against the exact same lateral alias either way. Also
-  // backs findSensorDetail. Reads the secured view, so row-level security applies.
-  static final Table<?> LATEST_READINGS =
-      lateral(
-              select(
-                      SENSOR_READING_SECURED.TIMESTAMP,
-                      SENSOR_READING_SECURED.NORM_VALUE,
-                      SENSOR_READING_SECURED.RAW_VALUE,
-                      SENSOR_READING_SECURED.DAS_KEY,
-                      SENSOR_READING_SECURED.STATUS)
-                  .from(SENSOR_READING_SECURED)
-                  .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
-                  .orderBy(SENSOR_READING_SECURED.TIMESTAMP.desc())
-                  .limit(1))
-          .as("latest_readings");
-
-  // Prefers the das_key actually stored on the latest reading - readings keep the key that was
-  // valid when they were ingested even if the sensor/parameter alias is later remapped (see
-  // db/schema/V1__baseline.sql) - falling back to composing it from current metadata (mirrors
-  // ch.swisstopo.monteis.contracts.DasKey.compose) for a parameter with no readings yet.
-  static final Field<String> DAS_KEY =
-      DSL.coalesce(
-              LATEST_READINGS.field(SENSOR_READING_SECURED.DAS_KEY),
-              DSL.concat(
-                  SENSORS.DAS,
-                  DSL.inline("__"),
-                  SENSORS.DAS_SENSOR_ALIAS,
-                  DSL.inline("__"),
-                  SENSOR_PARAMETER.DAS_PARAMETER_ALIAS))
-          .as("das_key");
 
   private static final Table<?> BASE_TABLE =
       SENSORS

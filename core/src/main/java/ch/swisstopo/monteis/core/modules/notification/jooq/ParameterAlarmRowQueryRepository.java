@@ -10,7 +10,7 @@ import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingPr
 import static org.jooq.impl.DSL.row;
 import static org.jooq.impl.DSL.trueCondition;
 
-import ch.swisstopo.monteis.contracts.MeasurementStatus;
+import ch.swisstopo.monteis.core.modules.measurement.jooq.MeasurementStatusMapping;
 import ch.swisstopo.monteis.core.modules.notification.query.ParameterAlarmRowQuery;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto.ParameterAlarmRowLatestReadingDto;
@@ -52,7 +52,7 @@ public class ParameterAlarmRowQueryRepository implements ParameterAlarmRowQuery 
                       LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE),
                       LATEST_READINGS
                           .field(SENSOR_READING_SECURED.STATUS)
-                          .convertFrom(MeasurementStatus::fromDbValue))
+                          .convertFrom(MeasurementStatusMapping::toMeasurementStatus))
                   // left join => all null row, mapped to no reading instead of an empty one
                   .mapping((timestamp, value, status) ->
                       timestamp == null
@@ -84,7 +84,8 @@ public class ParameterAlarmRowQueryRepository implements ParameterAlarmRowQuery 
   private List<ParameterAlarmRowResponseDto> find(Table<?> from, Condition condition) {
     return dsl.select(PARAMETER_ALARM_ROW)
         .from(from)
-        .where(condition)
+        // soft-deleted parameters are never shown
+        .where(condition.and(SENSOR_PARAMETER.DELETED_AT.isNull()))
         .orderBy(SENSORS.NAME.asc(), SENSOR_PARAMETER.NAME.asc())
         .fetch(Record1::value1);
   }
