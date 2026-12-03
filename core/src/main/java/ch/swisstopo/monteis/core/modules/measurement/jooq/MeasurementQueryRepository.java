@@ -257,8 +257,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                     trendByParamId.getOrDefault(row.sensorParameterId(), List.of()),
                     MeasurementStatus.fromDbValue(row.measurementStatus()),
                     // TODO: read from the latest reading once the pipeline stores these statuses
-                    // in sensor_reading (special alarm limits, sensor range, timeout)
-                    null,
+                    // in sensor_reading (special alarm limits, sensor range)
                     null,
                     null))
             .toList();

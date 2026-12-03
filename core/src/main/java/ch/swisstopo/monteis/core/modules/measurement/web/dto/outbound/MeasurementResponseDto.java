@@ -35,6 +35,4 @@ public record MeasurementResponseDto(
     // the latest reading against the special alarm limits
     MeasurementStatus specialAlarmStatus,
     // the latest reading against the sensor range
-    MeasurementStatus rangeStatus,
-    // no new reading within the parameter's timeout
-    Boolean timeoutStatus) {}
+    MeasurementStatus rangeStatus) {}
