@@ -187,14 +187,13 @@ class RowLevelSecurityIT {
   void read_only_user_may_not_link_an_organisation_to_a_readable_experiment() {
     SecurityContextTestSupport.runAsUser(
         List.of(EXPERIMENT_ALPHA),
-        () ->
-            assertThrows(
-                PermissionDeniedDataAccessException.class,
-                () ->
-                    dsl.insertInto(EXPERIMENT_ORGANISATION)
-                        .set(EXPERIMENT_ORGANISATION.EXPERIMENT_ID, EXPERIMENT_ALPHA)
-                        .set(EXPERIMENT_ORGANISATION.ORGANISATION_ID, ORGANISATION_SWISSTOPO)
-                        .execute()));
+        () -> {
+          var link =
+              dsl.insertInto(EXPERIMENT_ORGANISATION)
+                  .set(EXPERIMENT_ORGANISATION.EXPERIMENT_ID, EXPERIMENT_ALPHA)
+                  .set(EXPERIMENT_ORGANISATION.ORGANISATION_ID, ORGANISATION_SWISSTOPO);
+          assertThrows(PermissionDeniedDataAccessException.class, link::execute);
+        });
   }
 
   @Test
