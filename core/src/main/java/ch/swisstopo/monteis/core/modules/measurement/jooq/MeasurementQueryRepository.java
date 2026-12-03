@@ -196,6 +196,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                 SENSORS.Z,
                 SENSOR_PARAMETER.LOWER_ALARM_LIMIT,
                 SENSOR_PARAMETER.UPPER_ALARM_LIMIT,
+                SENSOR_PARAMETER.NOTIFICATION_ACTIVE,
+                SENSOR_PARAMETER.CLOSELY_MONITORED,
                 SENSORS.ACTIVE,
                 SENSORS.COMMENT)
             .from(JOINED_FROM)
@@ -224,10 +226,17 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                     row.alarmLimitFrom() == null
                         ? null
                         : new AlarmLimitsDto(row.alarmLimitFrom(), row.alarmLimitTo()),
+                    row.notificationActive(),
+                    row.closelyMonitored(),
                     row.active(),
                     row.comment(),
                     trendByParamId.getOrDefault(row.sensorParameterId(), List.of()),
-                    MeasurementStatus.fromDbValue(row.measurementStatus())))
+                    MeasurementStatus.fromDbValue(row.measurementStatus()),
+                    // TODO: read from the latest reading once the pipeline stores these statuses
+                    // in sensor_reading (special alarm limits, sensor range, timeout)
+                    null,
+                    null,
+                    null))
             .toList();
 
     boolean needsReadings =
@@ -300,6 +309,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       Double z,
       Double alarmLimitFrom,
       Double alarmLimitTo,
+      Boolean notificationActive,
+      Boolean closelyMonitored,
       Boolean active,
       String comment) {}
 }

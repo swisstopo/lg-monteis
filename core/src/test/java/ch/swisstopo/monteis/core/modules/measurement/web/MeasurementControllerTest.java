@@ -271,9 +271,14 @@ class MeasurementControllerTest {
             new CoordinatesDto(100.0, 200.0, 300.0),
             new AlarmLimitsDto(-50.0, 100.0),
             true,
+            false,
+            true,
             "Air temperature sensor near ventilation intake",
             List.of(new ChartPointDto(validFrom, 12.5)),
-            MeasurementStatus.CORRECT);
+            MeasurementStatus.CORRECT,
+            MeasurementStatus.TOO_HIGH,
+            MeasurementStatus.CORRECT,
+            true);
     PagedRequest parsed = new PagedRequest(0, 20, List.of(), Map.of());
     given(pagedRequestParser.parse(any())).willReturn(parsed);
     given(measurementService.getPagedMeasurements(parsed))
@@ -291,6 +296,12 @@ class MeasurementControllerTest {
         .andExpect(jsonPath("$.rows[0].sensorParameterId").value(SENSOR_ID.toString()))
         .andExpect(jsonPath("$.rows[0].dasKey").value("SOL_EXPERTS__TEMP-1__temperature"))
         .andExpect(jsonPath("$.rows[0].sensorName").value("monteis-001"))
+        .andExpect(jsonPath("$.rows[0].notificationActive").value(true))
+        .andExpect(jsonPath("$.rows[0].closelyMonitored").value(false))
+        .andExpect(jsonPath("$.rows[0].measurementStatus").value("CORRECT"))
+        .andExpect(jsonPath("$.rows[0].specialAlarmStatus").value("TOO_HIGH"))
+        .andExpect(jsonPath("$.rows[0].rangeStatus").value("CORRECT"))
+        .andExpect(jsonPath("$.rows[0].timeoutStatus").value(true))
         .andExpect(jsonPath("$.rows[0].trend[0].value").value(12.5));
 
     then(pagedRequestParser).should().parse(any());
