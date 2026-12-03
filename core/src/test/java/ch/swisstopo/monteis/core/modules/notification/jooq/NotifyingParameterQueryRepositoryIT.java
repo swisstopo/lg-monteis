@@ -148,7 +148,7 @@ class NotifyingParameterQueryRepositoryIT {
     assertThat(temperature.latestReadingTimestamp()).isEqualTo(newest.value1());
     assertThat(temperature.latestReadingValue()).isEqualTo(newest.value2());
     assertThat(temperature.measurementStatus())
-        .isEqualTo(MeasurementStatus.fromDbValue(newest.value3()));
+        .isEqualTo(MeasurementStatus.fromDbValue(newest.value3().getLiteral()));
   }
 
   @Test

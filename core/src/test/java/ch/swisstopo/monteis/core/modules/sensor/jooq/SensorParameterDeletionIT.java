@@ -1,6 +1,7 @@
 package ch.swisstopo.monteis.core.modules.sensor.jooq;
 
 import static ch.swisstopo.monteis.core.itconfig.SecurityContextTestSupport.callAsAdmin;
+import static ch.swisstopo.monteis.core.jooq.generated.Tables.EXPERIMENT_SENSOR;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -10,8 +11,11 @@ import ch.swisstopo.monteis.contracts.Das;
 import ch.swisstopo.monteis.core.infrastructure.query.PagedRequest;
 import ch.swisstopo.monteis.core.infrastructure.query.TextFilterModel;
 import ch.swisstopo.monteis.core.itconfig.IT;
+import ch.swisstopo.monteis.core.itconfig.SeedData;
 import ch.swisstopo.monteis.core.modules.measurement.query.MeasurementCsvExportQueryRepository;
 import ch.swisstopo.monteis.core.modules.measurement.query.MeasurementQuery;
+import ch.swisstopo.monteis.core.modules.notification.query.NotifyingParameterQuery;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.NotifyingParameterResponseDto;
 import ch.swisstopo.monteis.core.modules.overview.query.QueryInterface;
 import ch.swisstopo.monteis.core.modules.sensor.domain.AlarmLimits;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Coordinates;
@@ -69,6 +73,7 @@ class SensorParameterDeletionIT {
   @Autowired private MeasurementQuery measurementQuery;
   @Autowired private MeasurementCsvExportQueryRepository measurementCsv;
   @Autowired private QueryInterface overviewQuery;
+  @Autowired private NotifyingParameterQuery notifyingParameterQuery;
   @Autowired private DSLContext dsl;
   @Autowired private PlatformTransactionManager transactionManager;
 
@@ -243,6 +248,33 @@ class SensorParameterDeletionIT {
   void should_not_return_readings_of_the_removed_parameter_from_the_overview() {
     assertThat(callAsAdmin(() -> overviewQuery.fetchRecentMetrics(10)))
         .extracting(metric -> metric.sensorParameterId())
+        .contains(keptId)
+        .doesNotContain(removedId);
+  }
+
+  @Test
+  void should_not_return_the_removed_parameter_from_the_notification_overview() {
+    // given: the sensor belongs to an experiment and both parameters have notifications on
+    readAsAdmin(() -> {
+      dsl.insertInto(EXPERIMENT_SENSOR)
+          .set(EXPERIMENT_SENSOR.EXPERIMENT_ID, SeedData.EXPERIMENT_ALPHA)
+          .set(EXPERIMENT_SENSOR.SENSOR_ID, sensorId)
+          .onConflictDoNothing()
+          .execute();
+      return dsl.update(SENSOR_PARAMETER)
+          .set(SENSOR_PARAMETER.NOTIFICATION_ACTIVE, true)
+          .where(SENSOR_PARAMETER.ID.in(keptId, removedId))
+          .execute();
+    });
+
+    // when
+    List<NotifyingParameterResponseDto> parameters =
+        callAsAdmin(
+            () -> notifyingParameterQuery.findNotifyingParametersOf(SeedData.EXPERIMENT_ALPHA));
+
+    // then
+    assertThat(parameters)
+        .extracting(NotifyingParameterResponseDto::sensorParameterId)
         .contains(keptId)
         .doesNotContain(removedId);
   }

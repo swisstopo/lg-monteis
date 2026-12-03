@@ -9,10 +9,10 @@ import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingPr
 import static org.jooq.Records.mapping;
 import static org.jooq.impl.DSL.trueCondition;
 
-import ch.swisstopo.monteis.contracts.MeasurementStatus;
-import ch.swisstopo.monteis.core.jooq.generated.enums.Unit;
+import ch.swisstopo.monteis.core.modules.measurement.jooq.MeasurementStatusMapping;
 import ch.swisstopo.monteis.core.modules.notification.query.NotifyingParameterQuery;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.NotifyingParameterResponseDto;
+import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
 import java.util.List;
 import java.util.UUID;
 import org.jooq.Condition;
@@ -44,7 +44,7 @@ public class NotifyingParameterQueryRepository implements NotifyingParameterQuer
             SENSOR_PARAMETER.ACTIVE,
             LATEST_READINGS
                 .field(SENSOR_READING_SECURED.STATUS)
-                .convertFrom(MeasurementStatus::fromDbValue))
+                .convertFrom(MeasurementStatusMapping::toMeasurementStatus))
         .from(SENSOR_PARAMETER)
         .join(SENSORS)
         .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
@@ -59,6 +59,7 @@ public class NotifyingParameterQueryRepository implements NotifyingParameterQuer
   }
 
   private static Condition notifying() {
-    return SENSOR_PARAMETER.NOTIFICATION_ACTIVE.isTrue();
+    // soft-deleted parameters are never shown
+    return SENSOR_PARAMETER.NOTIFICATION_ACTIVE.isTrue().and(SENSOR_PARAMETER.DELETED_AT.isNull());
   }
 }
