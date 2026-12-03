@@ -2,7 +2,7 @@
 -- Baseline of the merged MONTEIS database (MON-250)
 --
 -- One PostgreSQL 18 database with TimescaleDB and one schema `public`. It
--- replaces the former meta DB (db/archive/meta, V1..V26) and the former
+-- replaces the former meta DB (db/archive/meta, V1..V27) and the former
 -- TimescaleDB (db/archive/timescale, V1..V4), which were linked by postgres_fdw.
 -- Every environment starts empty from this file; db/seed is only applied locally
 -- and in Testcontainers, never in AWS.
@@ -251,6 +251,30 @@ CREATE TABLE experiment_owner
 );
 
 CREATE INDEX experiment_owner_user_id_idx ON experiment_owner (user_id);
+
+
+-- -----------------------------------------------------------------------------
+-- Experiment recipients (MON-245)
+--
+-- Who receives an experiment's alarms. Only the Keycloak user id is stored;
+-- contact details stay in Keycloak. A row in experiment_recipient_list means the
+-- list was saved once: until then the experiment's PIs are the recipients, and a
+-- saved empty list means nobody. Rows of users who lost access to the experiment
+-- stay and are filtered on read; such a user is a recipient again once access is
+-- back. Reading and writing follow the experiment.
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE experiment_recipient_list
+(
+    experiment_id UUID PRIMARY KEY REFERENCES experiments (id) ON DELETE CASCADE
+);
+
+CREATE TABLE experiment_recipient
+(
+    experiment_id UUID NOT NULL REFERENCES experiment_recipient_list (experiment_id) ON DELETE CASCADE,
+    user_id       UUID NOT NULL,
+    PRIMARY KEY (experiment_id, user_id)
+);
 
 
 -- -----------------------------------------------------------------------------
@@ -548,6 +572,22 @@ CREATE POLICY experiment_owner_read ON experiment_owner FOR SELECT
 CREATE POLICY experiment_owner_insert ON experiment_owner FOR INSERT
     WITH CHECK (can_write_experiment(experiment_id));
 CREATE POLICY experiment_owner_delete ON experiment_owner FOR DELETE
+    USING (can_write_experiment(experiment_id));
+
+ALTER TABLE experiment_recipient_list ENABLE ROW LEVEL SECURITY;
+CREATE POLICY experiment_recipient_list_read ON experiment_recipient_list FOR SELECT
+    USING (can_access_experiment(experiment_id));
+CREATE POLICY experiment_recipient_list_insert ON experiment_recipient_list FOR INSERT
+    WITH CHECK (can_write_experiment(experiment_id));
+CREATE POLICY experiment_recipient_list_delete ON experiment_recipient_list FOR DELETE
+    USING (can_write_experiment(experiment_id));
+
+ALTER TABLE experiment_recipient ENABLE ROW LEVEL SECURITY;
+CREATE POLICY experiment_recipient_read ON experiment_recipient FOR SELECT
+    USING (can_access_experiment(experiment_id));
+CREATE POLICY experiment_recipient_insert ON experiment_recipient FOR INSERT
+    WITH CHECK (can_write_experiment(experiment_id));
+CREATE POLICY experiment_recipient_delete ON experiment_recipient FOR DELETE
     USING (can_write_experiment(experiment_id));
 
 ALTER TABLE experiment_organisation ENABLE ROW LEVEL SECURITY;
