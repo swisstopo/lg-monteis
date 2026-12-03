@@ -22,6 +22,8 @@ public final class ApiPaths {
   public static final String EXPERIMENT_NOTIFYING_PARAMETERS = EXPERIMENT + "/notifying-parameters";
   public static final String EXPERIMENT_RECIPIENTS = EXPERIMENT + "/recipients";
 
+  public static final String CLOSELY_MONITORED_PARAMETERS = "/api/closely-monitored-parameters";
+
   public static final String ALL_EXPERIMENT_OWNERS = EXPERIMENTS + "/owners";
 
   public static final String SENSORS = "/api/sensors";

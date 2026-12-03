@@ -125,6 +125,7 @@ class SecurityConfigAuthorizationTest {
             experimentWriters),
         Arguments.of(
             HttpMethod.PUT, "/api/experiments/" + OTHER_EXPERIMENT + "/recipients", adminOnly),
+        Arguments.of(HttpMethod.GET, "/api/closely-monitored-parameters", adminOnly),
         Arguments.of(HttpMethod.GET, "/api/sensors", everyone),
         Arguments.of(HttpMethod.GET, sensor, everyone),
         Arguments.of(HttpMethod.POST, "/api/sensors", adminOnly),
@@ -304,6 +305,7 @@ class SecurityConfigAuthorizationTest {
   static class DummyController {
 
     @GetMapping({
+      "/api/closely-monitored-parameters",
       "/api/experiments",
       "/api/experiments/owners",
       "/api/fulcrum-documents",
