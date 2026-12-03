@@ -21,6 +21,8 @@ export interface IfcElement {
   baseColor: [number, number, number, number];
 
   bounds: AabbZUp;
+
+  properties: any;
 }
 
 /**

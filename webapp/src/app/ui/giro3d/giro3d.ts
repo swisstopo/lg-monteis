@@ -45,7 +45,8 @@ function getMeshInfo(obj: Mesh) {
   if (data['type'] === 'sensor') {
     return `type: sensor\nname: ${data['name']}\ncomment: ${data['comment']}`;
   } else {
-    return `class: ${data['class']}\nname: ${data['name']}`;
+    let { name, value } = data['Name'];
+    return `class: ${name}\nname: ${value}`;
   }
 }
 

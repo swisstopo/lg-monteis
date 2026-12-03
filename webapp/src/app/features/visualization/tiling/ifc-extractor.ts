@@ -95,7 +95,11 @@ function stringAttribute(attribute: unknown): string {
   return '';
 }
 
-function extractOneMesh(api: IfcAPI, modelID: number, mesh: FlatMesh): RawIfcElement | null {
+async function extractOneMesh(
+  api: IfcAPI,
+  modelID: number,
+  mesh: FlatMesh,
+): Promise<RawIfcElement | null> {
   const geometryCount = mesh.geometries.size();
   if (geometryCount === 0) {
     return null;
@@ -154,6 +158,7 @@ function extractOneMesh(api: IfcAPI, modelID: number, mesh: FlatMesh): RawIfcEle
   if (bounds.isEmpty()) {
     return null;
   }
+  const properties = await api.properties.getItemProperties(modelID, mesh.expressID);
 
   const line = api.GetLine(modelID, mesh.expressID) as
     { GlobalId?: unknown; Name?: unknown; constructor: { name: string } } | undefined;
@@ -167,6 +172,7 @@ function extractOneMesh(api: IfcAPI, modelID: number, mesh: FlatMesh): RawIfcEle
     indices,
     baseColor,
     bounds: bounds.transformToZUp(),
+    properties,
   };
 }
 
@@ -184,24 +190,28 @@ export interface ExtractionResult {
  * already in world-space, Y-up coordinates - the browser-side equivalent of
  * tiling/src/geometry/IfcGeometryExtractor.cpp. Positions are still full double precision at
  * this point - see {@link RawIfcElement} and recenter.ts. */
-export function extractElements(api: IfcAPI, modelID: number): ExtractionResult {
+export async function extractElements(api: IfcAPI, modelID: number): Promise<ExtractionResult> {
   const elements: RawIfcElement[] = [];
   const skippedExpressIds: number[] = [];
 
+  const elementPromises: Promise<void>[] = [];
   api.StreamAllMeshes(modelID, (mesh) => {
-    let element: RawIfcElement | null = null;
     try {
-      element = extractOneMesh(api, modelID, mesh);
+      elementPromises.push(
+        extractOneMesh(api, modelID, mesh).then((element) => {
+          if (element) {
+            elements.push(element);
+          } else {
+            skippedExpressIds.push(mesh.expressID);
+          }
+        }),
+      );
     } catch (error) {
       console.warn(`Skipping IFC element ${mesh.expressID}: could not be triangulated`, error);
     }
-
-    if (element) {
-      elements.push(element);
-    } else {
-      skippedExpressIds.push(mesh.expressID);
-    }
   });
 
-  return { elements, skippedExpressIds };
+  return Promise.all(elementPromises).then(() => {
+    return { elements, skippedExpressIds };
+  });
 }
