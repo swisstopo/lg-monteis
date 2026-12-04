@@ -19,6 +19,7 @@ import ch.swisstopo.monteis.core.modules.experiment.domain.ExperimentRepository;
 import ch.swisstopo.monteis.core.modules.notification.query.NotifyingParameterQuery;
 import ch.swisstopo.monteis.core.modules.notification.service.NotifyingParameterService;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.NotifyingParameterResponseDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.SensorParameterRefDto;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -40,28 +41,30 @@ class NotifyingParameterControllerTest {
 
   private static final NotifyingParameterResponseDto TEMPERATURE =
       new NotifyingParameterResponseDto(
-          UUID.fromString("00000000-0000-7000-8000-000000000401"),
-          "monteis-001",
-          "Temperature Param",
-          "SOL_EXPERTS__TEMP-1__temperature",
+          new SensorParameterRefDto(
+              UUID.fromString("00000000-0000-7000-8000-000000000401"),
+              "monteis-001",
+              "Temperature Param",
+              "SOL_EXPERTS__TEMP-1__temperature",
+              true,
+              false),
           "KELVIN",
           OffsetDateTime.of(2026, 11, 16, 8, 30, 0, 0, ZoneOffset.UTC),
           12.5,
-          true,
-          false,
           MeasurementStatus.TOO_LOW);
 
   private static final NotifyingParameterResponseDto WITHOUT_READING =
       new NotifyingParameterResponseDto(
-          UUID.fromString("00000000-0000-7000-8000-000000000402"),
-          "monteis-002",
-          "Pressure Param",
-          "SOL_EXPERTS__PRESS-1&2__pressure",
+          new SensorParameterRefDto(
+              UUID.fromString("00000000-0000-7000-8000-000000000402"),
+              "monteis-002",
+              "Pressure Param",
+              "SOL_EXPERTS__PRESS-1&2__pressure",
+              true,
+              true),
           "KILOGRAM",
           null,
           null,
-          true,
-          true,
           null);
 
   @Autowired private MockMvc mockMvc;
@@ -87,7 +90,8 @@ class NotifyingParameterControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.length()").value(2))
         .andExpect(
-            jsonPath("$[0].sensorParameterId").value(TEMPERATURE.sensorParameterId().toString()))
+            jsonPath("$[0].sensorParameterId")
+                .value(TEMPERATURE.sensorParameter().sensorParameterId().toString()))
         .andExpect(jsonPath("$[0].sensorName").value("monteis-001"))
         .andExpect(jsonPath("$[0].sensorParameterName").value("Temperature Param"))
         .andExpect(jsonPath("$[0].dasKey").value("SOL_EXPERTS__TEMP-1__temperature"))

@@ -88,7 +88,7 @@ test('a PI replaces the default recipients and the saved list survives a reload'
   const saved = page.waitForResponse(
     (response) =>
       response.request().method() === 'PUT' &&
-      new URL(response.url()).pathname === `/api/experiments/${experiment.id}/recipients`,
+      new URL(response.url()).pathname === `/api/recipients/experiments/${experiment.id}`,
   );
   await recipientsSection(page).getByRole('button', { name: 'Save recipients' }).click();
   expect((await saved).ok()).toBe(true);

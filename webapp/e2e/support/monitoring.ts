@@ -5,13 +5,39 @@ import { readJson } from './responses';
  * Opens the notification page of `experimentId` by deep link, the way a bookmarked tab opens it.
  */
 export async function openNotificationPage(page: Page, experimentId: string): Promise<void> {
-  // scion reads views from main_area param, a bare /monitoring/<id> opens no tab:
+  await openMonitoringPage(page, experimentId);
+}
+
+/**
+ * Opens the Closely monitored page by deep link, the way a bookmarked tab opens it.
+ */
+export async function openCloselyMonitoredPage(page: Page): Promise<void> {
+  await openMonitoringPage(page, 'closely-monitored');
+}
+
+async function openMonitoringPage(page: Page, path: string): Promise<void> {
+  // scion reads views from main_area param, a bare /monitoring/<path> opens no tab:
   // take a real tab url and point its outlet at the page
   await page.getByTitle('Measurements').click();
   await page.getByRole('link', { name: 'Table' }).click();
   await expect(page).toHaveURL(/:measurements-table\)/);
-  const deepLink = page.url().replace(':measurements-table)', `:monitoring/${experimentId})`);
+  const deepLink = page.url().replace(':measurements-table)', `:monitoring/${path})`);
   await page.goto(deepLink);
+}
+
+/** Opens the Monitoring menu and returns its `Closely monitored` entry. */
+export async function openCloselyMonitoredMenuEntry(page: Page): Promise<Locator> {
+  await page.getByTitle('Monitoring').click();
+  return page.getByTestId('monitoring-menu-closely-monitored-entry');
+}
+
+/** Replaces the global list of Closely monitored recipients. */
+export async function replaceCloselyMonitoredRecipients(
+  api: APIRequestContext,
+  userIds: string[],
+): Promise<void> {
+  const response = await api.put('/api/recipients/closely-monitored', { data: { userIds } });
+  await readJson(response, 'Replacing the Closely monitored recipients');
 }
 
 /** Opens the Monitoring menu and returns its `Notifications – <Experiment>` links. */

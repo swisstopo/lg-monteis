@@ -1,4 +1,11 @@
 <div class="side-panel-container">
+  @if (isAdmin()) {
+    <app-route-button
+      data-testid="monitoring-menu-closely-monitored-entry"
+      [route]="['/monitoring', 'closely-monitored']"
+      [label]="'menu.closelyMonitored' | translate"
+    ></app-route-button>
+  }
   <h3 class="section-title">{{ 'menu.notifications' | translate }}</h3>
   @for (experiment of writableExperiments.value() ?? []; track experiment.id) {
     <app-route-button

@@ -4,8 +4,8 @@ import static ch.swisstopo.monteis.core.jooq.generated.Tables.EXPERIMENT_SENSOR;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSORS;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
-import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.DAS_KEY;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.LATEST_READINGS;
+import static ch.swisstopo.monteis.core.modules.notification.jooq.SensorParameterRefProjections.SENSOR_PARAMETER_REF;
 import static org.jooq.Records.mapping;
 import static org.jooq.impl.DSL.trueCondition;
 
@@ -33,15 +33,10 @@ public class NotifyingParameterQueryRepository implements NotifyingParameterQuer
   @Override
   public List<NotifyingParameterResponseDto> findNotifyingParametersOf(UUID experimentId) {
     return dsl.select(
-            SENSOR_PARAMETER.ID,
-            SENSORS.NAME,
-            SENSOR_PARAMETER.NAME,
-            DAS_KEY,
+            SENSOR_PARAMETER_REF,
             SENSOR_PARAMETER.UNIT.convertFrom(Unit::name),
             LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP),
             LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE),
-            SENSORS.ACTIVE,
-            SENSOR_PARAMETER.ACTIVE,
             LATEST_READINGS
                 .field(SENSOR_READING_SECURED.STATUS)
                 .convertFrom(MeasurementStatus::fromDbValue))
