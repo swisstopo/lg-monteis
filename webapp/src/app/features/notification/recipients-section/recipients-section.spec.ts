@@ -13,6 +13,11 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecipientsSection } from './recipients-section';
+import {
+  closelyMonitoredRecipients,
+  experimentRecipients,
+  RecipientsSource,
+} from './recipients-source';
 
 const PI_ANNA: DirectoryUserDto = {
   id: 'anna',
@@ -40,16 +45,23 @@ describe('RecipientsSection', () => {
   let recipientApi: {
     findRecipientsOf: ReturnType<typeof vi.fn>;
     replaceRecipientsOf: ReturnType<typeof vi.fn>;
+    findCloselyMonitoredRecipients: ReturnType<typeof vi.fn>;
+    replaceCloselyMonitoredRecipients: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     recipientApi = {
       findRecipientsOf: vi.fn(() => of(recipients(false, PI_ANNA))),
       replaceRecipientsOf: vi.fn(() => of(recipients(true))),
+      findCloselyMonitoredRecipients: vi.fn(() => of(recipients(true).candidates)),
+      replaceCloselyMonitoredRecipients: vi.fn(() => of(recipients(true).candidates)),
     };
   });
 
-  async function render(): Promise<SectionView> {
+  async function render(
+    sourceOf: (api: RecipientControllerService) => RecipientsSource = (api) =>
+      experimentRecipients(api, 'x'),
+  ): Promise<SectionView> {
     TestBed.configureTestingModule({
       imports: [RecipientsSection],
       providers: [
@@ -58,7 +70,7 @@ describe('RecipientsSection', () => {
       ],
     });
     const fixture = TestBed.createComponent(RecipientsSection);
-    fixture.componentRef.setInput('experimentId', 'x');
+    fixture.componentRef.setInput('source', sourceOf(TestBed.inject(RecipientControllerService)));
     await fixture.whenStable();
     return new SectionView(fixture);
   }
@@ -189,6 +201,25 @@ describe('RecipientsSection', () => {
 
     expect(section.error()).toBeUndefined();
     expect(await section.canEdit()).toBe(false);
+  });
+
+  it('edits a source that answers with a plain list of candidates', async () => {
+    recipientApi.findCloselyMonitoredRecipients.mockReturnValue(
+      of(recipients(true, READER_CARL).candidates),
+    );
+    recipientApi.replaceCloselyMonitoredRecipients.mockReturnValue(
+      of(recipients(true, READER_CARL, PI_BEN).candidates),
+    );
+    const section = await render(closelyMonitoredRecipients);
+    expect(await section.chips()).toEqual(['Carl Christen']);
+
+    await section.addCandidate('Ben Berger');
+    await section.save();
+
+    expect(recipientApi.replaceCloselyMonitoredRecipients).toHaveBeenCalledWith({
+      userIds: ['carl', 'ben'],
+    });
+    expect(recipientApi.replaceRecipientsOf).not.toHaveBeenCalled();
   });
 
   it('tells a keycloak that refuses the lookup apart from one that is down', async () => {

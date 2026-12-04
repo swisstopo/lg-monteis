@@ -13,9 +13,11 @@ import {
   ExperimentControllerService,
   NotifyingParameterControllerService,
   NotifyingParameterResponseDto,
+  RecipientControllerService,
 } from '@core/generated';
 import { skipGlobalErrorToast } from '@core/http/http-context';
 import { RecipientsSection } from '@features/notification/recipients-section/recipients-section';
+import { experimentRecipients } from '@features/notification/recipients-section/recipients-source';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkbenchView } from '@scion/workbench';
 import { InlineError } from '@ui/inline-error/inline-error';
@@ -35,10 +37,15 @@ import { createColumns } from './columns';
 export default class NotificationPage {
   private readonly notifyingParameterApi = inject(NotifyingParameterControllerService);
   private readonly experimentApi = inject(ExperimentControllerService);
+  private readonly recipientApi = inject(RecipientControllerService);
   private readonly translateService = inject(TranslateService);
   private readonly view = inject(WorkbenchView);
 
   readonly experimentId = input.required<string>();
+
+  protected readonly recipientsSource = computed(() =>
+    experimentRecipients(this.recipientApi, this.experimentId()),
+  );
 
   protected readonly columns = createColumns(inject(DatePipe));
 
