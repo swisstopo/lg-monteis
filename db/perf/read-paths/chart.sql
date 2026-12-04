@@ -1,0 +1,2 @@
+-- MeasurementQueryRepository.findChartData: readings of one parameter between :chart_from and :chart_to.
+select "public"."sensor_reading_secured"."timestamp", "public"."sensor_reading_secured"."norm_value" from "public"."sensor_reading_secured" where ("public"."sensor_reading_secured"."sensor_parameter_id" = cast(:'param_id' as uuid) and "public"."sensor_reading_secured"."timestamp" between timestamp with time zone :'chart_from' and timestamp with time zone :'chart_to') order by "public"."sensor_reading_secured"."timestamp" asc;

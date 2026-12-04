@@ -149,29 +149,7 @@
             </goals>
             <phase>generate-sources</phase>
             <configuration>
-              <source>import org.testcontainers.containers.PostgreSQLContainer
-                import org.testcontainers.utility.DockerImageName
-                import org.testcontainers.utility.MountableFile
-
-                if ("${jooq.codegen.skip}" == "true") {
-                  println "[INFO] Skipping TimescaleDB Testcontainer for jOOQ."
-                } else {
-                  println "[INFO] Starting TimescaleDB Testcontainer for pipeline jOOQ codegen..."
-
-                  def tsDb = new PostgreSQLContainer(
-                    DockerImageName.parse("timescale/timescaledb:latest-pg18")
-                      .asCompatibleSubstituteFor("postgres")
-                  )
-                    .withDatabaseName("monteis-tsdb")
-                    .withUsername("user")
-                    .withPassword("pwd")
-                    .withCopyFileToContainer(MountableFile.forHostPath("${project.basedir}/../docker/dataset-tsdb/init_tsdb.sql"), "/docker-entrypoint-initdb.d/init_tsdb.sql")
-                  tsDb.start()
-
-                  project.properties.setProperty("pipeline.codegen.timescale.url", tsDb.getJdbcUrl())
-
-                  println "[INFO] TimescaleDB for pipeline jOOQ codegen started at " + tsDb.getJdbcUrl()
-                }</source>
+              <source>${project.basedir}/../db/codegen/start-codegen-db.groovy</source>
             </configuration>
           </execution>
         </executions>
@@ -189,13 +167,10 @@
             <phase>generate-sources</phase>
             <configuration>
               <!--suppress UnresolvedMavenProperty -->
-              <url>${pipeline.codegen.timescale.url}</url>
+              <url>${codegen.db.url}</url>
               <locations>
-                <location>filesystem:${maven.multiModuleProjectDirectory}/db/timescale/schema</location>
+                <location>filesystem:${maven.multiModuleProjectDirectory}/db/schema</location>
               </locations>
-              <placeholders>
-                <fdw_read_user>fdw_user</fdw_read_user>
-              </placeholders>
             </configuration>
           </execution>
         </executions>
@@ -214,11 +189,23 @@
             <configuration>
               <jdbc>
                 <!--suppress UnresolvedMavenProperty -->
-                <url>${pipeline.codegen.timescale.url}</url>
+                <url>${codegen.db.url}</url>
                 <user>user</user>
                 <password>pwd</password>
               </jdbc>
               <generator>
+                <database>
+                  <includes>sensor_reading|measurement_status</includes>
+                  <forcedTypes>
+                    <forcedType>
+                      <!-- measurement_status uses the constant names of the contract's enum, so jOOQ maps it
+                           by name and the code only ever sees MeasurementStatus. -->
+                      <userType>ch.swisstopo.monteis.contracts.MeasurementStatus</userType>
+                      <enumConverter>true</enumConverter>
+                      <includeTypes>(?i:(public\.)?measurement_status)</includeTypes>
+                    </forcedType>
+                  </forcedTypes>
+                </database>
                 <target>
                   <packageName>ch.swisstopo.monteis.pipeline.jooq.generated</packageName>
                 </target>

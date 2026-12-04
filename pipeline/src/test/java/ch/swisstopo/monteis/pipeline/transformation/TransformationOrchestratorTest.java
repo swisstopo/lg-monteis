@@ -8,7 +8,6 @@ import static org.mockito.BDDMockito.then;
 import ch.swisstopo.monteis.contracts.Das;
 import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.contracts.SensorParameterConfig;
-import ch.swisstopo.monteis.pipeline.jooq.generated.enums.RangeCategory;
 import ch.swisstopo.monteis.pipeline.jooq.generated.tables.records.SensorReadingRecord;
 import ch.swisstopo.monteis.pipeline.transformation.processing.cache.ActiveSensorConfig;
 import ch.swisstopo.monteis.pipeline.transformation.standardization.SIStandardizer;
@@ -65,7 +64,7 @@ class TransformationOrchestratorTest {
     assertThat(result.getSensorParameterId()).isEqualTo(sensorParameterId);
     assertThat(result.getRawValue()).isEqualTo(15.5);
     assertThat(result.getNormValue()).isEqualTo(20.0);
-    assertThat(result.getStatus()).isEqualTo(RangeCategory.correct);
+    assertThat(result.getStatus()).isEqualTo(MeasurementStatus.CORRECT);
     assertThat(result.getVersion()).isEqualTo((short) 1);
 
     // Verify the timestamp was parsed correctly
@@ -114,7 +113,7 @@ class TransformationOrchestratorTest {
             "deviceA", rawValue, defaultTimestamp, activeConfig, ProcessingOrigin.INGEST);
 
     // then
-    assertThat(result.getStatus()).isEqualTo(RangeCategory.too_high);
+    assertThat(result.getStatus()).isEqualTo(MeasurementStatus.TOO_HIGH);
   }
 
   @Test
@@ -136,7 +135,7 @@ class TransformationOrchestratorTest {
             "deviceA", rawValue, defaultTimestamp, activeConfig, ProcessingOrigin.INGEST);
 
     // then
-    assertThat(result.getStatus()).isEqualTo(RangeCategory.too_low);
+    assertThat(result.getStatus()).isEqualTo(MeasurementStatus.TOO_LOW);
   }
 
   @Test

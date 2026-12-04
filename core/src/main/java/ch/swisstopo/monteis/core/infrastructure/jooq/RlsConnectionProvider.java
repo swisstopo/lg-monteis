@@ -14,7 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 /**
  * Writes the permissions of the {@link MonteisAuthenticationToken} bound to the current thread onto
  * each jOOQ connection as four Postgres GUCs, which the row-level security functions read via
- * {@code current_setting(...)} (V17):
+ * {@code current_setting(...)} (see {@code db/schema/V1__baseline.sql}):
  *
  * <ul>
  *   <li>{@code app.read_all_experiments} / {@code app.write_all_experiments}: {@code true} when

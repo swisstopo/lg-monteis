@@ -30,7 +30,6 @@ import org.jooq.Record;
 import org.jooq.Result;
 import org.jooq.SortField;
 import org.jooq.Table;
-import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +44,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       SENSORS
           .join(SENSOR_PARAMETER)
           .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
+          // soft-deleted parameters are never shown
+          .and(SENSOR_PARAMETER.DELETED_AT.isNull())
           .leftJoin(EXPERIMENTS)
           .on(SENSORS.MAIN_EXPERIMENT.eq(EXPERIMENTS.ID))
           .leftJoin(SENSOR_TYPES)
@@ -104,6 +105,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
             .on(SENSORS.MAIN_EXPERIMENT.eq(EXPERIMENTS.ID))
             .leftJoin(SENSOR_PARAMETER)
             .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
+            // soft-deleted parameters are never shown; in the join so a sensor without any stays
+            .and(SENSOR_PARAMETER.DELETED_AT.isNull())
             .leftJoin(FORMULAS)
             .on(SENSOR_PARAMETER.FORMULA_ID.eq(FORMULAS.ID))
             .leftJoin(SENSOR_TYPES)
@@ -132,6 +135,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
             .join(SENSORS)
             .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
             .where(SENSOR_PARAMETER.ID.eq(id))
+            .and(SENSOR_PARAMETER.DELETED_AT.isNull())
             .fetchOne();
 
     if (parameterInfo == null) {
@@ -143,10 +147,9 @@ public class MeasurementQueryRepository implements MeasurementQuery {
             .from(SENSOR_READING_SECURED)
             // sensor_reading_secured links via sensor_parameter.id /
             // sensor_reading.sensor_parameter_id
-            // (both UUID, globally unique) - see db/meta/schema/V13.
-            .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(DSL.inline(id)))
-            // INLINE from and to in order to bypass string conversion via fdw
-            .and(SENSOR_READING_SECURED.TIMESTAMP.between(DSL.inline(from), DSL.inline(to)))
+            // (both UUID, globally unique) - see db/schema/V1__baseline.sql.
+            .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(id))
+            .and(SENSOR_READING_SECURED.TIMESTAMP.between(from, to))
             .orderBy(SENSOR_READING_SECURED.TIMESTAMP.asc())
             .fetch(mapping(ChartPointDto::new));
 
@@ -156,7 +159,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
     String dasKey =
         dsl.select(SENSOR_READING_SECURED.DAS_KEY)
             .from(SENSOR_READING_SECURED)
-            .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(DSL.inline(id)))
+            .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(id))
             .orderBy(SENSOR_READING_SECURED.TIMESTAMP.desc())
             .limit(1)
             .fetchOptional(SENSOR_READING_SECURED.DAS_KEY)
@@ -167,7 +170,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
             parameterInfo.get(SENSOR_PARAMETER.ID),
             dasKey,
             combinedName,
-            Unit.valueOf(parameterInfo.get(SENSOR_PARAMETER.UNIT).toString()),
+            parameterInfo.get(SENSOR_PARAMETER.UNIT),
             points));
   }
 
@@ -227,7 +230,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                     row.active(),
                     row.comment(),
                     trendByParamId.getOrDefault(row.sensorParameterId(), List.of()),
-                    MeasurementStatus.fromDbValue(row.measurementStatus())))
+                    row.measurementStatus()))
             .toList();
 
     boolean needsReadings =
@@ -247,20 +250,16 @@ public class MeasurementQueryRepository implements MeasurementQuery {
     return new PagedResult<>(data, totalCount);
   }
 
-  // The per-row correlated "trend" subquery used to re-run this range scan once per page row
-  // across the FDW link into TimescaleDB (N round trips). Since trend is display-only - it never
-  // participates in sort/filter/pagination, unlike latest_readings - it can be split out
-  // into a single batched range scan for exactly this page's parameter ids instead.
+  // A per-row correlated "trend" subquery would re-run this range scan once per page row. Since
+  // trend is display-only - it never participates in sort/filter/pagination, unlike
+  // latest_readings above - it is split out into a single batched range scan for exactly this
+  // page's parameter ids instead.
   private Map<UUID, List<ChartPointDto>> fetchTrends(List<MeasurementRow> rows) {
     if (rows.isEmpty()) {
       return Map.of();
     }
 
-    // INLINE the ids for the same reason as trendFrom below: as bind values they reach
-    // timescaledb as remote parameters, which keeps postgres_fdw from pushing this IN list into
-    // the foreign scan.
-    List<Field<UUID>> parameterIds =
-        rows.stream().map(MeasurementRow::sensorParameterId).<Field<UUID>>map(DSL::inline).toList();
+    List<UUID> parameterIds = rows.stream().map(MeasurementRow::sensorParameterId).toList();
     OffsetDateTime trendFrom = OffsetDateTime.now(clock).minusDays(4);
 
     return dsl.select(
@@ -269,10 +268,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
             SENSOR_READING_SECURED.NORM_VALUE)
         .from(SENSOR_READING_SECURED)
         .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.in(parameterIds))
-        // INLINE trendFrom in order to bypass string conversion via fdw, so the
-        // bound is pushed down to timescaledb instead of pulling every reading
-        // across the fdw and filtering locally.
-        .and(SENSOR_READING_SECURED.TIMESTAMP.ge(DSL.inline(trendFrom)))
+        .and(SENSOR_READING_SECURED.TIMESTAMP.ge(trendFrom))
         .orderBy(SENSOR_READING_SECURED.TIMESTAMP.asc())
         .fetchGroups(
             SENSOR_READING_SECURED.SENSOR_PARAMETER_ID,
@@ -292,8 +288,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       String sensorParameterName,
       OffsetDateTime newestMeasurement,
       Double measureValue,
-      String measurementStatus,
-      ch.swisstopo.monteis.core.jooq.generated.enums.Unit unit,
+      MeasurementStatus measurementStatus,
+      Unit unit,
       String sensorType,
       Double x,
       Double y,

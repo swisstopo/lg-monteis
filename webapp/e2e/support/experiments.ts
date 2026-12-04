@@ -3,7 +3,7 @@ import { Experiment } from './monteis-api';
 import { readJson } from './responses';
 
 /**
- * Experiments of db/meta/seed/R__seed_dev_data.sql. alice holds "read + write" on Alpha
+ * Experiments of db/seed/R__seed_dev_data.sql. alice holds "read + write" on Alpha
  * (…0301) and "read" on Gamma (…0303), bob holds "read" on Beta (…0302).
  */
 export const SEEDED_EXPERIMENTS = {

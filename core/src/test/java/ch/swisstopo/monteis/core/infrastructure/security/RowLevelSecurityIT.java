@@ -27,18 +27,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * End-to-end verification of row-level security against the dev seed data
- * ({@code db/meta/seed/R__seed_dev_data.sql}): sensor codes encode experiment membership after the
+ * ({@code db/seed/R__seed_dev_data.sql}): sensor codes encode experiment membership after the
  * hyphen — experiment 1 is linked to sensors {@code TEMP-1} and {@code PRESS-1&2}; experiment 2 is
  * linked to {@code PRESS-1&2}, {@code DISP-2}, and {@code FLOW-2}; {@code FLOW-Admin} is linked to
  * no experiment at all, so only admins can ever see it. Readings
- * ({@code db/timescale/seed/R__seed_dev_data.sql}) exist for every seeded sensor. Users must only
+ * (same seed file) exist for every seeded sensor. Users must only
  * see sensors and readings linked to an experiment on their (mocked) JWT; admins see everything;
  * an unbound context must fail closed.
  */
 @IT
 class RowLevelSecurityIT {
 
-  // Fixed IDs from db/meta/seed/R__seed_dev_data.sql: "Mont Terri Alpha" and "Mont Terri Beta".
+  // Fixed IDs from db/seed/R__seed_dev_data.sql: "Mont Terri Alpha" and "Mont Terri Beta".
   private static final UUID EXPERIMENT_ALPHA =
       UUID.fromString("00000000-0000-7000-8000-000000000301");
   private static final UUID EXPERIMENT_BETA =
@@ -187,14 +187,13 @@ class RowLevelSecurityIT {
   void read_only_user_may_not_link_an_organisation_to_a_readable_experiment() {
     SecurityContextTestSupport.runAsUser(
         List.of(EXPERIMENT_ALPHA),
-        () ->
-            assertThrows(
-                PermissionDeniedDataAccessException.class,
-                () ->
-                    dsl.insertInto(EXPERIMENT_ORGANISATION)
-                        .set(EXPERIMENT_ORGANISATION.EXPERIMENT_ID, EXPERIMENT_ALPHA)
-                        .set(EXPERIMENT_ORGANISATION.ORGANISATION_ID, ORGANISATION_SWISSTOPO)
-                        .execute()));
+        () -> {
+          var link =
+              dsl.insertInto(EXPERIMENT_ORGANISATION)
+                  .set(EXPERIMENT_ORGANISATION.EXPERIMENT_ID, EXPERIMENT_ALPHA)
+                  .set(EXPERIMENT_ORGANISATION.ORGANISATION_ID, ORGANISATION_SWISSTOPO);
+          assertThrows(PermissionDeniedDataAccessException.class, link::execute);
+        });
   }
 
   @Test

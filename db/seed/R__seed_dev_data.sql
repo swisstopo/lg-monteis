@@ -1,4 +1,4 @@
--- Local/dev only seed data — NOT run in production
+-- Local/dev and Testcontainers only seed data — NOT run in AWS (the migration image never contains db/seed)
 -- Repeatable migration: re-applies whenever this file's checksum changes.
 -- Delete-then-insert so the script is the single source of truth.
 
@@ -259,3 +259,57 @@ SELECT
     true
 FROM sensors
 WHERE das_sensor_alias = 'BULK-1';
+
+
+-- -----------------------------------------------------------------------------
+-- Sensor readings. They come after the metadata above: the foreign key on
+-- sensor_reading.sensor_parameter_id needs the sensor_parameter rows to exist.
+-- -----------------------------------------------------------------------------
+
+-- TRUNCATE works fine on hypertables. The TRUNCATE ... CASCADE at the top already
+-- empties sensor_reading through the foreign key; this one keeps the section
+-- self-contained.
+TRUNCATE TABLE sensor_reading;
+
+-- sensor_parameter_id values below are the fixed ids of the matching sensor_parameter rows
+-- further up in this file (same das_parameter_alias); the foreign key rejects an id that
+-- does not exist there.
+INSERT INTO sensor_reading (timestamp, das_key, sensor_parameter_id, raw_value, norm_value, version, status)
+SELECT
+    data.ts,
+    data.das_key,
+    data.sensor_parameter_id,
+    data.raw_value,
+    data.norm_value,
+    0,
+    CASE
+        WHEN data.norm_value < 20 THEN 'TOO_LOW'::measurement_status
+        WHEN data.norm_value > 78 THEN 'TOO_HIGH'::measurement_status
+        ELSE 'CORRECT'::measurement_status
+        END
+FROM (
+         SELECT
+             gs.ts,
+             s.das_key,
+             s.sensor_parameter_id,
+             round(((50 + 30 * sin(extract(epoch FROM gs.ts) / 3600.0 + s.phase_shift)))::numeric, 2) AS raw_value,
+             round(((50 + 30 * sin(extract(epoch FROM gs.ts) / 3600.0 + s.phase_shift)) * 0.98)::numeric, 2) AS norm_value
+         FROM generate_series(
+                      now() - interval '365 days',
+                      now(),
+                      interval '5 minutes'
+              ) AS gs(ts)
+                  CROSS JOIN (VALUES
+                                  ('SOL_EXPERTS__TEMP-1__temperature', 0.0, '00000000-0000-7000-8000-000000000401'::uuid),
+                                  ('SOL_EXPERTS__PRESS-1&2__pressure', 2.1, '00000000-0000-7000-8000-000000000402'::uuid),
+                                  ('SOL_EXPERTS__FLOW-2__flow', 4.2, '00000000-0000-7000-8000-000000000404'::uuid),
+                                  ('SOL_EXPERTS__DISP-2__displacement', 3.7, '00000000-0000-7000-8000-000000000403'::uuid),
+                                  ('SOL_EXPERTS__FLOW-Admin__flow', 5.8, '00000000-0000-7000-8000-000000000405'::uuid)
+         ) AS s(das_key, phase_shift, sensor_parameter_id)
+     ) AS data;
+
+-- Bulk INSERT leaves the hypertable with no statistics, and autovacuum may not
+-- reach it for a long time. Without stats the planner costs every path from
+-- garbage, which is how a single-parameter range scan ends up picking a bitmap
+-- scan plus a sort. ANALYZE on the hypertable propagates to all chunks.
+ANALYZE sensor_reading;

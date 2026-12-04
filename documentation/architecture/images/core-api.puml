@@ -38,7 +38,7 @@ package "Core API [Spring Boot]" {
 }
 
 package "Storage Layer" {
-    database "Relational DB\n(inkl. TSDB via FDW)" as Database
+    database "PostgreSQL mit TimescaleDB\n(Metadaten & Sensordaten)" as Database
     database "Hot Storage\n(AWS S3)" as FileStorage
 
     Database -[hidden]right-> FileStorage

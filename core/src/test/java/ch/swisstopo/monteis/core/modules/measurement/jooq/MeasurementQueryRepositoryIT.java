@@ -44,7 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Exercises {@link MeasurementQueryRepository} against the seeded dev dataset (see {@code
- * db/meta/seed} and {@code db/timescale/seed}). {@code findMeasurements} takes a {@code
+ * db/seed}). {@code findMeasurements} takes a {@code
  * sensor_parameter.id}, not a sensor id - each sensor below is seeded with exactly one parameter:
  *
  * <ul>

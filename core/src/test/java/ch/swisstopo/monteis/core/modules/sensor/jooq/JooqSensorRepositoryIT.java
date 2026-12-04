@@ -333,9 +333,11 @@ class JooqSensorRepositoryIT {
       assertNotEquals(param1Id, resultParam3.getId());
 
       assertEquals(
-          0,
-          dsl.fetchCount(SENSOR_PARAMETER, SENSOR_PARAMETER.ID.eq(param2Id)),
-          "A parameter no longer present in the update must be deleted");
+          1,
+          dsl.fetchCount(
+              SENSOR_PARAMETER,
+              SENSOR_PARAMETER.ID.eq(param2Id).and(SENSOR_PARAMETER.DELETED_AT.isNotNull())),
+          "A parameter no longer present in the update must be soft-deleted");
     });
   }
 

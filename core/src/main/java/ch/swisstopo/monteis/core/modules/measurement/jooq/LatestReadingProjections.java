@@ -30,7 +30,7 @@ public final class LatestReadingProjections {
 
   // Prefers the das_key actually stored on the latest reading - readings keep the key that was
   // valid when they were ingested even if the sensor/parameter alias is later remapped (see
-  // db/meta/schema/V14) - falling back to composing it from current metadata (mirrors
+  // db/schema/V1__baseline.sql) - falling back to composing it from current metadata (mirrors
   // ch.swisstopo.monteis.contracts.DasKey.compose) for a parameter with no readings yet.
   public static final Field<String> DAS_KEY =
       DSL.coalesce(

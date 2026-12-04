@@ -1,31 +1,11 @@
 package ch.swisstopo.monteis.contracts;
 
+/**
+ * Where a reading lies relative to its parameter's alarm limits. The constant names are also the
+ * values of the database enum {@code measurement_status}; jOOQ maps that column to this enum by name.
+ */
 public enum MeasurementStatus {
-  TOO_LOW("too_low"),
-  CORRECT("correct"),
-  TOO_HIGH("too_high");
-
-  private final String dbValue;
-
-  MeasurementStatus(String dbValue) {
-    this.dbValue = dbValue;
-  }
-
-  public String getDbValue() {
-    return dbValue;
-  }
-
-  public static MeasurementStatus fromDbValue(String dbValue) {
-    if (dbValue == null) {
-      return null;
-    }
-
-    for (MeasurementStatus state : values()) {
-      if (state.dbValue.equals(dbValue)) {
-        return state;
-      }
-    }
-
-    throw new IllegalArgumentException("Unknown MeasurementStatus db value: " + dbValue);
-  }
+  TOO_LOW,
+  CORRECT,
+  TOO_HIGH
 }

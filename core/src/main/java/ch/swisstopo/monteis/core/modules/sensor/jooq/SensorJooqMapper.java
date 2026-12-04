@@ -100,6 +100,7 @@ public interface SensorJooqMapper {
   @Mapping(target = "formulaId", source = "formula.id")
   @Mapping(target = "typeId", source = "type.id")
   @Mapping(target = "sensorId", ignore = true)
+  @Mapping(target = "deletedAt", ignore = true)
   SensorParameterRecord toParameterRecord(SensorParameter domain);
 
   // formulaId/typeId are deliberately left for the caller to set explicitly (from the
@@ -116,6 +117,7 @@ public interface SensorJooqMapper {
   @Mapping(target = "formulaId", ignore = true)
   @Mapping(target = "typeId", ignore = true)
   @Mapping(target = "sensorId", ignore = true)
+  @Mapping(target = "deletedAt", ignore = true)
   void updateParameterRecordFromDomain(
       SensorParameter domain, @MappingTarget SensorParameterRecord target);
 

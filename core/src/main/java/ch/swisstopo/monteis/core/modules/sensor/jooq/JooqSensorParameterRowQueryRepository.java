@@ -106,6 +106,8 @@ public class JooqSensorParameterRowQueryRepository implements SensorParameterRow
         .on(SENSORS.MAIN_EXPERIMENT.eq(EXPERIMENTS.ID))
         .leftJoin(SENSOR_PARAMETER)
         .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
+        // soft-deleted parameters are never shown; in the join so a sensor without any stays
+        .and(SENSOR_PARAMETER.DELETED_AT.isNull())
         .leftJoin(FORMULAS)
         .on(SENSOR_PARAMETER.FORMULA_ID.eq(FORMULAS.ID))
         .leftJoin(SENSOR_TYPES)
