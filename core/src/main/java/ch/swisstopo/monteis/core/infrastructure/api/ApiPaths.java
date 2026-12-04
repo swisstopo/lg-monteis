@@ -8,10 +8,7 @@ public final class ApiPaths {
 
   public static final String EXPERIMENT_ID = "id";
 
-  /**
-   * The experiment id as a path segment, for mappings in a controller mapped to {@link
-   * #EXPERIMENTS}.
-   */
+  /** The experiment id as a path segment, for experiment-scoped mappings. */
   public static final String EXPERIMENT_ID_SEGMENT = "{" + EXPERIMENT_ID + "}";
 
   public static final String EXPERIMENTS = "/api/experiments";
@@ -20,11 +17,15 @@ public final class ApiPaths {
   public static final String EXPERIMENT_DOCUMENT = EXPERIMENT_DOCUMENTS + "/{documentId}";
   public static final String EXPERIMENT_OWNER_CANDIDATES = EXPERIMENT + "/owner-candidates";
   public static final String EXPERIMENT_NOTIFYING_PARAMETERS = EXPERIMENT + "/notifying-parameters";
-  public static final String EXPERIMENT_RECIPIENTS = EXPERIMENT + "/recipients";
 
   public static final String CLOSELY_MONITORED_PARAMETERS = "/api/closely-monitored-parameters";
 
   public static final String ALL_EXPERIMENT_OWNERS = EXPERIMENTS + "/owners";
+
+  public static final String RECIPIENTS = "/api/recipients";
+  public static final String EXPERIMENT_RECIPIENTS =
+      RECIPIENTS + "/experiments/" + EXPERIMENT_ID_SEGMENT;
+  public static final String CLOSELY_MONITORED_RECIPIENTS = RECIPIENTS + "/closely-monitored";
 
   public static final String SENSORS = "/api/sensors";
   public static final String SENSOR_DOCUMENTS = SENSORS + "/{id}/documents";

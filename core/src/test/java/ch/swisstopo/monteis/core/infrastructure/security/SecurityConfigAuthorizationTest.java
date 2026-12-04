@@ -115,16 +115,15 @@ class SecurityConfigAuthorizationTest {
             adminOnly),
         Arguments.of(
             HttpMethod.GET,
-            "/api/experiments/" + ASSIGNED_EXPERIMENT + "/recipients",
+            "/api/recipients/experiments/" + ASSIGNED_EXPERIMENT,
             experimentWriters),
         Arguments.of(
-            HttpMethod.GET, "/api/experiments/" + OTHER_EXPERIMENT + "/recipients", adminOnly),
+            HttpMethod.GET, "/api/recipients/experiments/" + OTHER_EXPERIMENT, adminOnly),
         Arguments.of(
             HttpMethod.PUT,
-            "/api/experiments/" + ASSIGNED_EXPERIMENT + "/recipients",
+            "/api/recipients/experiments/" + ASSIGNED_EXPERIMENT,
             experimentWriters),
-        Arguments.of(
-            HttpMethod.PUT, "/api/experiments/" + OTHER_EXPERIMENT + "/recipients", adminOnly),
+        Arguments.of(HttpMethod.PUT, "/api/recipients/experiments/" + OTHER_EXPERIMENT, adminOnly),
         Arguments.of(HttpMethod.GET, "/api/closely-monitored-parameters", adminOnly),
         Arguments.of(HttpMethod.GET, "/api/sensors", everyone),
         Arguments.of(HttpMethod.GET, sensor, everyone),
@@ -200,11 +199,12 @@ class SecurityConfigAuthorizationTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/notifying-parameters", "/recipients"})
-  void should_apply_the_notification_rules_to_head_requests(String endpoint) throws Exception {
+  @ValueSource(
+      strings = {"/api/experiments/%s/notifying-parameters", "/api/recipients/experiments/%s"})
+  void should_apply_the_notification_rules_to_head_requests(String pathTemplate) throws Exception {
     List<PrivilegeLevel> writers =
         List.of(PrivilegeLevel.EXPERIMENT_PI, PrivilegeLevel.MONTEIS_ADMIN);
-    String path = "/api/experiments/" + ASSIGNED_EXPERIMENT + endpoint;
+    String path = pathTemplate.formatted(ASSIGNED_EXPERIMENT);
 
     for (PrivilegeLevel level : PrivilegeLevel.values()) {
       mockMvc
@@ -324,7 +324,7 @@ class SecurityConfigAuthorizationTest {
       "/api/experiments/{id}",
       "/api/experiments/{id}/documents",
       "/api/experiments/{id}/notifying-parameters",
-      "/api/experiments/{id}/recipients",
+      "/api/recipients/experiments/{id}",
       "/api/organisations/{id}",
       "/api/sensors/{id}/documents",
       "/api/sensors/{id}"
@@ -350,7 +350,7 @@ class SecurityConfigAuthorizationTest {
 
     @PutMapping({
       "/api/experiments/{id}",
-      "/api/experiments/{id}/recipients",
+      "/api/recipients/experiments/{id}",
       "/api/organisations/{id}",
       "/api/sensors/{id}"
     })

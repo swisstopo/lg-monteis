@@ -55,8 +55,6 @@ public class SecurityConfig {
                 .hasAuthority(EXPERIMENT_WRITE_ALL)
                 .requestMatchers(HttpMethod.PUT, ApiPaths.EXPERIMENT)
                 .access(experimentWrite)
-                .requestMatchers(HttpMethod.PUT, ApiPaths.EXPERIMENT_RECIPIENTS)
-                .access(experimentWrite)
                 // reads, but the notification setup is for writers only; all methods: Spring
                 // answers HEAD via GET handler
                 .requestMatchers(ApiPaths.EXPERIMENT_NOTIFYING_PARAMETERS)

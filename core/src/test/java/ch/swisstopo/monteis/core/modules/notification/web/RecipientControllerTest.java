@@ -46,7 +46,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @Import({RecipientService.class, RecipientWebMapperImpl.class, DirectoryUserWebMapperImpl.class})
 class RecipientControllerTest {
 
-  private static final String RECIPIENTS = "/api/experiments/{id}/recipients";
+  private static final String RECIPIENTS = "/api/recipients/experiments/{id}";
 
   private static final DirectoryUser PI_ANNA =
       new DirectoryUser(UUID.randomUUID(), "Anna", "Amman", "anna@example.test");
@@ -188,6 +188,24 @@ class RecipientControllerTest {
         .perform(
             get("/api/experiments/{id}/recipient-candidates", ASSIGNED_EXPERIMENT)
                 .with(authentication(PrivilegeLevel.EXPERIMENT_PI.authentication())))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void should_not_offer_the_old_experiment_path() throws Exception {
+    // when / then
+    mockMvc
+        .perform(
+            get("/api/experiments/{id}/recipients", ASSIGNED_EXPERIMENT)
+                .with(authentication(PrivilegeLevel.EXPERIMENT_PI.authentication())))
+        .andExpect(status().isNotFound());
+    mockMvc
+        .perform(
+            put("/api/experiments/{id}/recipients", ASSIGNED_EXPERIMENT)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(userIdsJson(PI_ANNA.id()))
+                .with(authentication(PrivilegeLevel.MONTEIS_ADMIN.authentication())))
         .andExpect(status().isNotFound());
   }
 
