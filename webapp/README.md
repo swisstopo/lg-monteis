@@ -72,6 +72,17 @@ pnpm run e2e:headed --retries=1
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
+## Test the tiler
+
+The IFC tiler can be tested without the web application:
+
+```
+# use this once to transpile the code
+pnpm build-tiler
+# execute the tiler, this will display the help
+pnpm run-tiler
+```
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
