@@ -1358,6 +1358,11 @@ Es wird prozessual (z. B. durch Lizenz-Scanning in der CI/CD-Pipeline) sicherges
 <div class="paragraph">
 <p>Die Durchsetzung der Datenintegrität und strikter Zugriffsverbote erfolgt nicht im Applikationscode, sondern direkt auf Datenbankebene. Hierfür werden spezifische Datenbank-Rollen (DB-Roles) und restriktive Privilegien (Grants) konfiguriert. Eine Ausnahme ist dokumentiert: Der View <code>sensor_reading_secured</code> läuft ohne <code>security_barrier</code>; gegen den damit möglichen Seitenkanal schützt zusätzlich der Code von <code>core</code>, abgesichert durch <code>SensorReadingSecuredLeakproofIT</code> (siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9).</p>
 </div>
+<div class="imageblock">
+<div class="content">
+<img src="./images/db-structure.svg" alt="db structure" width="1186" height="720">
+</div>
+</div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
 <col style="width: 20%;">
@@ -3085,7 +3090,18 @@ Rohmessungen können eintreffen, bevor die Pipeline die zugehörige <code>sensor
 </div>
 </div>
 <div class="sect3">
-<h4 id="_timescaledb_schema_zeitreihen_downsampling">8.10.3. TimeScaleDB Schema (Zeitreihen &amp; Downsampling)</h4>
+<h4 id="_soft_delete_von_sensor_parametern">8.10.3. Soft-Delete von Sensor-Parametern</h4>
+<div class="paragraph">
+<p>Ein entfernter Sensor-Parameter wird nicht gelöscht, sondern bekommt <code>deleted_at = now()</code> und bleibt als Zeile bestehen. So behalten seine Messwerte einen gültigen Fremdschlüssel. <code>core</code> filtert ihn in allen Lesepfaden im Code (<code>deleted_at IS NULL</code>), der View <code>sensor_reading_secured</code> blendet seine Messwerte aus. Die Pipeline schreibt bis zum Folgeticket MON-265 weiter unter seiner ID. Wird unter demselben Alias ein neuer Parameter angelegt (der Unique-Index auf <code>(sensor_id, das_parameter_alias)</code> gilt nur für nicht gelöschte Parameter), übernimmt er über das Reprocessing die ganze Messreihe des DAS-Keys. Ein Wiederherstellen gibt es nicht. Hintergrund siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="./images/soft-delete-flow.svg" alt="soft delete flow" width="735" height="1211">
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_timescaledb_schema_zeitreihen_downsampling">8.10.4. TimeScaleDB Schema (Zeitreihen &amp; Downsampling)</h4>
 <div class="paragraph">
 <p>Das Schema der TimeScaleDB für die hochfrequenten Zeitreihendaten umfasst neben der Hypertable auch die Continuous Aggregates (Downsampling-Buckets) und die Retention-Policies für das Daten-Lebenszyklus-Management.</p>
 </div>

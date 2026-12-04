@@ -590,6 +590,15 @@ NOTE: Rohmessungen können eintreffen, bevor die Pipeline die zugehörige `senso
 
 Diese Entkopplung von Inbound-Key (volatil, DAS-spezifisch) und Persistenz-Referenz (stabil, systemübergreifend eindeutig) ist bewusst gewählt: Ändert sich z. B. die Benennung eines Geräts auf dem DAS (Vendor benennt `das_sensor_alias` um) oder wird ein Sensor auf ein neues Erfassungssystem migriert, aktualisiert Core lediglich `sensor.das`/`das_sensor_alias`/`sensor_parameter.das_parameter_alias` und publiziert die neue Zuordnung (neuer DAS-Key → dieselbe `sensor_parameter_id`) auf `internal-sensor-config`. Der Pipeline-Cache re-keyed sich dadurch selbständig; bereits geschriebene historische Messwerte bleiben unverändert über dieselbe `sensor_parameter_id` referenziert und gehen bei einer Remapping-Änderung nicht verloren.
 
+==== Soft-Delete von Sensor-Parametern
+
+Ein entfernter Sensor-Parameter wird nicht gelöscht, sondern bekommt `deleted_at = now()` und bleibt als Zeile bestehen. So behalten seine Messwerte einen gültigen Fremdschlüssel. `core` filtert ihn in allen Lesepfaden im Code (`deleted_at IS NULL`), der View `sensor_reading_secured` blendet seine Messwerte aus. Die Pipeline schreibt bis zum Folgeticket MON-265 weiter unter seiner ID. Wird unter demselben Alias ein neuer Parameter angelegt (der Unique-Index auf `(sensor_id, das_parameter_alias)` gilt nur für nicht gelöschte Parameter), übernimmt er über das Reprocessing die ganze Messreihe des DAS-Keys. Ein Wiederherstellen gibt es nicht. Hintergrund siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9.
+
+[plantuml, soft-delete-flow, format="svg"]
+....
+include::../images/soft-delete-flow.puml[]
+....
+
 ==== TimeScaleDB Schema (Zeitreihen & Downsampling)
 
 Das Schema der TimeScaleDB für die hochfrequenten Zeitreihendaten umfasst neben der Hypertable auch die Continuous Aggregates (Downsampling-Buckets) und die Retention-Policies für das Daten-Lebenszyklus-Management.

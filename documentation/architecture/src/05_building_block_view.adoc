@@ -95,6 +95,11 @@ Um Datenintegrität und das Single-Point-of-Truth-Prinzip zu wahren, gelten für
 
 Die Durchsetzung der Datenintegrität und strikter Zugriffsverbote erfolgt nicht im Applikationscode, sondern direkt auf Datenbankebene. Hierfür werden spezifische Datenbank-Rollen (DB-Roles) und restriktive Privilegien (Grants) konfiguriert. Eine Ausnahme ist dokumentiert: Der View `sensor_reading_secured` läuft ohne `security_barrier`; gegen den damit möglichen Seitenkanal schützt zusätzlich der Code von `core`, abgesichert durch `SensorReadingSecuredLeakproofIT` (siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9).
 
+[plantuml, db-structure, format="svg"]
+....
+include::../images/db-structure.puml[]
+....
+
 [cols="1,2,2" options="header"]
 |===
 | Datenbank / Storage | Schreib-Rechte (Write) | Lese-Rechte (Read)
