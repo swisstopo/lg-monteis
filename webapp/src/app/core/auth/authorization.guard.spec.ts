@@ -13,10 +13,8 @@ import {
 import { PermissionsService } from './permissions.service';
 
 const READER: CurrentUserDto = {
-  isAdmin: false,
   canWriteAllExperiments: false,
   writeExperimentIds: [],
-  canAccessDocuments: false,
 };
 
 function runGuard(
@@ -51,11 +49,11 @@ describe('authorizationGuard', () => {
   });
 
   it('lets an admin through ADMIN', async () => {
-    await expect(runGuard(ADMIN, { isAdmin: true })).resolves.toBe(true);
+    await expect(runGuard(ADMIN, { canWriteAllExperiments: true })).resolves.toBe(true);
   });
 
   it('blocks a non-admin at ADMIN', async () => {
-    await expect(runGuard(ADMIN, { isAdmin: false })).resolves.toBe(false);
+    await expect(runGuard(ADMIN, { canWriteAllExperiments: false })).resolves.toBe(false);
   });
 
   it('passes the route to the check', async () => {
@@ -79,10 +77,10 @@ describe('authorizationGuard', () => {
   });
 
   it('lets a user who can write every experiment through writeExperiment', async () => {
-    const globalEditor = { canWriteAllExperiments: true };
+    const admin = { canWriteAllExperiments: true };
 
     await expect(
-      runGuard(writeExperiment('experimentId'), globalEditor, { experimentId: 'x' }),
+      runGuard(writeExperiment('experimentId'), admin, { experimentId: 'x' }),
     ).resolves.toBe(true);
   });
 
@@ -101,8 +99,8 @@ describe('authorizationGuard', () => {
   });
 
   it('blocks a user who can write every experiment when the route param is missing', async () => {
-    const globalEditor = { canWriteAllExperiments: true };
+    const admin = { canWriteAllExperiments: true };
 
-    await expect(runGuard(writeExperiment('experimentId'), globalEditor, {})).resolves.toBe(false);
+    await expect(runGuard(writeExperiment('experimentId'), admin, {})).resolves.toBe(false);
   });
 });

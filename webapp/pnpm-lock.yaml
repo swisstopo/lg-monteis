@@ -226,8 +226,8 @@ importers:
         specifier: ^18.1.0
         version: 18.1.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
       '@scion/components':
-        specifier: ^22.8.0
-        version: 22.8.0(529aef439c215fd8a8b5ac026f873185)
+        specifier: ^22.9.0
+        version: 22.9.1(529aef439c215fd8a8b5ac026f873185)
       '@scion/microfrontend-platform':
         specifier: ^3.0.0
         version: 3.0.0(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2)
@@ -236,10 +236,10 @@ importers:
         version: 2.5.0(rxjs@7.8.2)
       '@scion/workbench':
         specifier: 22.0.0-beta.2
-        version: 22.0.0-beta.2(7bedd2e95b63f130f33a694c3bfe8e8c)
+        version: 22.0.0-beta.2(db937164bcfd1274910bbe778937b20d)
       '@scion/workbench-client':
-        specifier: 1.0.0-beta.43
-        version: 1.0.0-beta.43(@scion/microfrontend-platform@3.0.0(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2))(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2)
+        specifier: 1.0.0-beta.44
+        version: 1.0.0-beta.44(@scion/microfrontend-platform@3.0.0(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2))(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2)
       ag-grid-angular:
         specifier: ^36.3.0
         version: 36.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))
@@ -1936,8 +1936,8 @@ packages:
     resolution: {integrity: sha512-SqnAJfBfDHuoUMDrhMIpkIYQiDI8mgJuQC8YcEzynbWG+eIsmuS17CgYKj69J7o/9ndEQU9lIi9nAEOYDlLVKQ==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0, npm: ^6.11.0 || ^7.5.6 || >=8.0.0, yarn: '>= 1.13.0'}
 
-  '@scion/components@22.8.0':
-    resolution: {integrity: sha512-HfiEZKQl4fMIAYndnDxOCFYdeBjUSymwFjHdKxLNFN+4a/3eAAaCmSjd0eLPU4FBjEirVGOK7j9If0iws+v1wQ==}
+  '@scion/components@22.9.1':
+    resolution: {integrity: sha512-UBcC+UuEP4GZeT259PpqUOFNYuyujNeg8avNHPxxlzKl53VmWaW92/vBnVXhwm1Eksn+wbmkzWPGz9rwAiiHzw==}
     peerDependencies:
       '@angular/animations': ^22.0.0
       '@angular/cdk': ^22.0.0
@@ -1957,8 +1957,8 @@ packages:
     peerDependencies:
       rxjs: ^7.8.0
 
-  '@scion/workbench-client@1.0.0-beta.43':
-    resolution: {integrity: sha512-GLYuVOY2YKvIDGgPgske/GerY/Sgb4lnVmoS9/pvp9+XIicE21+BFIUosFAmKMIeL9KlaGktivlZrY4/lL7ydQ==}
+  '@scion/workbench-client@1.0.0-beta.44':
+    resolution: {integrity: sha512-5+dsBcyxiyELK1WCvgsj70STp/g8eQsk4tGwuhVbBmm3r0XaG1LDiLasiTS+YJshrkJYz3bBWBX6CzsEnSTJAg==}
     peerDependencies:
       '@scion/microfrontend-platform': ^3.0.0
       '@scion/toolkit': ^2.1.0
@@ -5344,7 +5344,7 @@ snapshots:
     transitivePeerDependencies:
       - chokidar
 
-  '@scion/components@22.8.0(529aef439c215fd8a8b5ac026f873185)':
+  '@scion/components@22.9.1(529aef439c215fd8a8b5ac026f873185)':
     dependencies:
       '@angular/animations': 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))
       '@angular/cdk': 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/forms@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
@@ -5365,14 +5365,14 @@ snapshots:
       rxjs: 7.8.2
       tslib: 2.9.1
 
-  '@scion/workbench-client@1.0.0-beta.43(@scion/microfrontend-platform@3.0.0(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2))(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2)':
+  '@scion/workbench-client@1.0.0-beta.44(@scion/microfrontend-platform@3.0.0(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2))(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2)':
     dependencies:
       '@scion/microfrontend-platform': 3.0.0(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2)
       '@scion/toolkit': 2.5.0(rxjs@7.8.2)
       rxjs: 7.8.2
       tslib: 2.9.1
 
-  '@scion/workbench@22.0.0-beta.2(7bedd2e95b63f130f33a694c3bfe8e8c)':
+  '@scion/workbench@22.0.0-beta.2(db937164bcfd1274910bbe778937b20d)':
     dependencies:
       '@angular/animations': 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))
       '@angular/cdk': 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/forms@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
@@ -5380,13 +5380,13 @@ snapshots:
       '@angular/core': 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
       '@angular/forms': 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@angular/router': 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
-      '@scion/components': 22.8.0(529aef439c215fd8a8b5ac026f873185)
+      '@scion/components': 22.9.1(529aef439c215fd8a8b5ac026f873185)
       '@scion/toolkit': 2.5.0(rxjs@7.8.2)
       rxjs: 7.8.2
       tslib: 2.9.1
     optionalDependencies:
       '@scion/microfrontend-platform': 3.0.0(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2)
-      '@scion/workbench-client': 1.0.0-beta.43(@scion/microfrontend-platform@3.0.0(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2))(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2)
+      '@scion/workbench-client': 1.0.0-beta.44(@scion/microfrontend-platform@3.0.0(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2))(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2)
 
   '@standard-schema/spec@1.1.0': {}
 

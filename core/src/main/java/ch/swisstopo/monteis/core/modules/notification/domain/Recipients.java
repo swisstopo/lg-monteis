@@ -21,7 +21,7 @@ public record Recipients(List<RecipientCandidate> candidates, boolean saved) {
     return new Recipients(candidatesSelecting(members, savedIds), true);
   }
 
-  // group members only: admins and global editors get access by role, not group
+  // group members only: admins get access by role, not group
   public static List<DirectoryUser> candidatesOf(ExperimentMembers members) {
     return members.all();
   }
