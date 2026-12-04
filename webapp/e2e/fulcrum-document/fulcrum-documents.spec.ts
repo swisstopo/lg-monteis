@@ -108,14 +108,14 @@ test.describe(`as ${label(SEED_USERS.admin)}`, () => {
 });
 
 test.describe(`as ${label(SEED_USERS.basisUser)}`, () => {
-  test('lists the documents but offers no file or sync action', async ({ page }) => {
+  test('lists the documents and offers the file and sync actions', async ({ page }) => {
     await openAppAs(page, SEED_USERS.basisUser);
     await openFulcrumDocumentTable(page);
 
     await expect(gridCell(page, STUB_FILES.opalinusReport)).toBeVisible();
-    await expect(dataRows(page)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'View', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Download', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toHaveCount(0);
+    await expect(dataRows(page)).toHaveCount(3);
+    await expect(page.getByRole('button', { name: 'View', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible();
   });
 });

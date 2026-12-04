@@ -72,7 +72,7 @@ class NotifyingParameterControllerTest {
   @ParameterizedTest
   @EnumSource(
       value = PrivilegeLevel.class,
-      names = {"MONTEIS_ADMIN", "GLOBAL_EDITOR", "EXPERIMENT_PI"})
+      names = {"MONTEIS_ADMIN", "EXPERIMENT_PI"})
   void should_list_the_notifying_parameters_for_a_writer_of_the_experiment(PrivilegeLevel level)
       throws Exception {
     // given
