@@ -30,7 +30,7 @@
     "@angular/router": "^22.3.0",
     "@giro3d/giro3d": "^2.0.9",
     "@ngx-translate/core": "^18.1.0",
-    "@scion/components": "^22.9.0",
+    "@scion/components": "^22.9.1",
     "@scion/microfrontend-platform": "^3.0.0",
     "@scion/toolkit": "^2.5.0",
     "@scion/workbench": "22.0.0-beta.2",
