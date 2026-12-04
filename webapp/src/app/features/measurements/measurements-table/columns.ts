@@ -80,7 +80,6 @@ export function createColumns(datePipe: DatePipe): TableColumn<MeasurementRespon
     {
       field: 'measureValue',
       headerName: translateService.translate('measurements-table.column.measureValue')(),
-      cellStyle: { fontWeight: 'bold' },
       sortable: true,
       filter: 'agNumberColumnFilter',
       valueFormatter: (params) => (params.value != null ? Number(params.value).toFixed(2) : '-'),

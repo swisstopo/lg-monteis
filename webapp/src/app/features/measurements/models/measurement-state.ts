@@ -10,22 +10,18 @@ const isOutside = (status?: MeasurementStatus): boolean => status === TooLow || 
 export const measurementStateClass = (status?: MeasurementStatus): string =>
   isOutside(status) ? 'measurement-state-alarm' : '';
 
-export const isAlarm = (row: MeasurementResponseDto): boolean =>
-  isOutside(row.measurementStatus) || isOutside(row.specialAlarmStatus);
+export const isAlarm = (row: MeasurementResponseDto): boolean => isOutside(row.measurementStatus);
 
-const isOverdue = (row: MeasurementResponseDto): boolean => {
-  if (row.timeout == null || !row.newestMeasurement) return false;
-  return Date.now() - Date.parse(row.newestMeasurement) > row.timeout * 1000;
-};
+export const isSpecialAlarm = (row: MeasurementResponseDto): boolean =>
+  isOutside(row.specialAlarmStatus);
 
-export const isTimedOut = (row: MeasurementResponseDto): boolean =>
-  isOverdue(row) && Boolean(row.notificationActive || row.closelyMonitored);
+const isTimedOut = (row: MeasurementResponseDto): boolean => Boolean(row.timeoutStatus);
 
 export const exceedsRange = (row: MeasurementResponseDto): boolean => isOutside(row.rangeStatus);
 
 export function measurementRowState(row?: MeasurementResponseDto): MeasurementRowState {
   if (!row) return 'ok';
-  if (isAlarm(row)) return 'alarm';
+  if (isAlarm(row) || isSpecialAlarm(row)) return 'alarm';
   if (isTimedOut(row)) return 'timeout';
   if (exceedsRange(row)) return 'exceeds-range';
   return 'ok';

@@ -4,6 +4,7 @@ import static ch.swisstopo.monteis.core.jooq.generated.Tables.*;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.DAS_KEY;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.LATEST_READINGS;
+import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.TIMED_OUT;
 import static org.jooq.Records.mapping;
 import static org.jooq.impl.DSL.*;
 
@@ -213,6 +214,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                 SENSOR_PARAMETER.UPPER_SPECIAL_ALARM_LIMIT,
                 SENSOR_PARAMETER.LOWER_RANGE_LIMIT,
                 SENSOR_PARAMETER.UPPER_RANGE_LIMIT,
+                TIMED_OUT,
                 SENSORS.ACTIVE,
                 SENSORS.COMMENT)
             .from(JOINED_FROM)
@@ -259,7 +261,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                     // TODO: read from the latest reading once the pipeline stores these statuses
                     // in sensor_reading (special alarm limits, sensor range)
                     null,
-                    null))
+                    null,
+                    row.timedOut()))
             .toList();
 
     boolean needsReadings =
@@ -340,6 +343,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       Double specialAlarmLimitTo,
       Double rangeLimitFrom,
       Double rangeLimitTo,
+      Boolean timedOut,
       Boolean active,
       String comment) {}
 
@@ -368,6 +372,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
         r.get(SENSOR_PARAMETER.UPPER_SPECIAL_ALARM_LIMIT),
         r.get(SENSOR_PARAMETER.LOWER_RANGE_LIMIT),
         r.get(SENSOR_PARAMETER.UPPER_RANGE_LIMIT),
+        r.get(TIMED_OUT),
         r.get(SENSORS.ACTIVE),
         r.get(SENSORS.COMMENT));
   }
