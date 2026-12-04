@@ -368,8 +368,8 @@ CREATE INDEX sensor_documents_sensor_id_uploaded_at_idx
 -- deleted: a document Fulcrum no longer returns keeps its row and gets removed_at.
 --
 -- No row-level security: the documents belong to no experiment and every caller
--- sees the same list. Opening a document is guarded by documents:read in the
--- filter chain.
+-- sees the same list. Every signed-in user may open a document; the filter
+-- chain only requires authentication.
 -- -----------------------------------------------------------------------------
 
 CREATE TABLE fulcrum_documents
