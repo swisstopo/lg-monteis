@@ -108,10 +108,7 @@
       [columns]="wrappedCols"
       [rowModelType]="'infinite'"
       [datasource]="datasource"
-      [gridOptions]="{
-        domLayout: 'normal',
-        autoSizeStrategy: { type: 'fitCellContents' },
-      }"
+      [gridOptions]="gridOptions"
       [getRowId]="getMeasurementRowId"
       (selectionChanged)="onSelectionChanged($event)"
       (gridReady)="onGridReady($event)"

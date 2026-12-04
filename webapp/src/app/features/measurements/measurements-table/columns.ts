@@ -5,8 +5,7 @@ import {
   MeasurementResponseDto,
   SensorParameterResponseDto,
 } from '@core/generated';
-import { measurementStateClass } from '@features/measurements/models/measurement-state';
-import { getUnitMetadata, Unit } from '@features/sensor/models/sensor.model';
+import { getUnitMetadata, secondsToHours, Unit } from '@features/sensor/models/sensor.model';
 import { TranslateService } from '@ngx-translate/core';
 import { MultiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
 import { TableColumn } from '@ui/table/table.types';
@@ -17,6 +16,11 @@ export function createColumns(datePipe: DatePipe): TableColumn<MeasurementRespon
   const translateService = inject(TranslateService);
   const experimentApi = inject(ExperimentControllerService);
   const unitMetadata = getUnitMetadata();
+
+  const yesNo = (value: boolean | null | undefined) =>
+    value
+      ? translateService.translate('sensor.active.column.yes')()
+      : translateService.translate('sensor.active.column.no')();
 
   const booleanFilterOptions = () =>
     Promise.resolve([
@@ -79,7 +83,6 @@ export function createColumns(datePipe: DatePipe): TableColumn<MeasurementRespon
       sortable: true,
       filter: 'agNumberColumnFilter',
       valueFormatter: (params) => (params.value != null ? Number(params.value).toFixed(2) : '-'),
-      cellClass: (params) => measurementStateClass(params.data?.measurementStatus),
     },
     {
       field: 'unit',
@@ -117,6 +120,61 @@ export function createColumns(datePipe: DatePipe): TableColumn<MeasurementRespon
       filter: 'agNumberColumnFilter',
     },
     {
+      field: 'notificationActive',
+      headerName: translateService.translate('sensor.parameter.notificationActive.label')(),
+      sortable: true,
+      filter: MultiSelectFilter,
+      filterParams: { valuesProvider: booleanFilterOptions },
+      cellDataType: false,
+      valueFormatter: (params) => yesNo(params.value),
+    },
+    {
+      field: 'notificationTriggerCount',
+      headerName: translateService.translate('sensor.parameter.notificationTriggerCount.label')(),
+      sortable: true,
+      filter: 'agNumberColumnFilter',
+    },
+    {
+      field: 'timeout',
+      headerName: translateService.translate('sensor.parameter.timeout.label')(),
+      sortable: true,
+      filter: false,
+      valueFormatter: (params) => (params.value == null ? '' : `${secondsToHours(params.value)} h`),
+    },
+    {
+      field: 'closelyMonitored',
+      headerName: translateService.translate('sensor.parameter.closelyMonitored.label')(),
+      sortable: true,
+      filter: MultiSelectFilter,
+      filterParams: { valuesProvider: booleanFilterOptions },
+      cellDataType: false,
+      valueFormatter: (params) => yesNo(params.value),
+    },
+    {
+      field: 'specialAlarmLimits.lower',
+      headerName: translateService.translate('sensor.specialAlarmLimit.low.label')(),
+      sortable: true,
+      filter: 'agNumberColumnFilter',
+    },
+    {
+      field: 'specialAlarmLimits.upper',
+      headerName: translateService.translate('sensor.specialAlarmLimit.high.label')(),
+      sortable: true,
+      filter: 'agNumberColumnFilter',
+    },
+    {
+      field: 'rangeLimits.lower',
+      headerName: translateService.translate('sensor.rangeLimit.low.label')(),
+      sortable: true,
+      filter: 'agNumberColumnFilter',
+    },
+    {
+      field: 'rangeLimits.upper',
+      headerName: translateService.translate('sensor.rangeLimit.high.label')(),
+      sortable: true,
+      filter: 'agNumberColumnFilter',
+    },
+    {
       field: 'active',
       headerName: translateService.translate('measurements-table.column.active')(),
       sortable: true,
@@ -125,10 +183,7 @@ export function createColumns(datePipe: DatePipe): TableColumn<MeasurementRespon
       // Without this, ag-grid infers the boolean cell data type from the row data and renders a
       // (valueFormatter-ignoring) checkbox instead of the Yes/No text below.
       cellDataType: false,
-      valueFormatter: (params) =>
-        params.value
-          ? translateService.translate('sensor.active.column.yes')()
-          : translateService.translate('sensor.active.column.no')(),
+      valueFormatter: (params) => yesNo(params.value),
     },
     {
       field: 'coordinates.x',

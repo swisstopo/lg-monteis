@@ -137,6 +137,11 @@ VALUES
      false, NULL, NULL,
      true, 1);
 
+-- PRESS-1&2 waits 6 hours for new data; its readings stop 2 days ago
+UPDATE sensor_parameter
+SET timeout = 21600
+WHERE id = '00000000-0000-7000-8000-000000000402';
+
 
 -- 6. Link Sensors to secondary Experiments (Many-to-Many)
 INSERT INTO experiment_sensor (experiment_id, sensor_id)
