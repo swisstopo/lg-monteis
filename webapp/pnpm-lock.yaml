@@ -220,8 +220,8 @@ importers:
         specifier: ^22.3.0
         version: 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@giro3d/giro3d':
-        specifier: ^2.0.8
-        version: 2.0.8(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.187.0)
+        specifier: ^2.0.9
+        version: 2.0.9(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.180.0)
       '@ngx-translate/core':
         specifier: ^18.1.0
         version: 18.1.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
@@ -268,11 +268,14 @@ importers:
         specifier: ~7.8.2
         version: 7.8.2
       three:
-        specifier: ^0.187.0
-        version: 0.187.0
+        specifier: ^0.180.0
+        version: 0.180.0
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
+      web-ifc:
+        specifier: ^0.0.77
+        version: 0.0.77
     devDependencies:
       '@analogjs/vite-plugin-angular':
         specifier: ^3.0.0
@@ -884,8 +887,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@giro3d/giro3d@2.0.8':
-    resolution: {integrity: sha512-mtVih15snu2u5e4P30LOPKCX+/jwSczNbrYq2lacYiei67N/C/gY7J96DUD3E2FbjyOEP5DP0cpjCeUNSGdYGw==}
+  '@giro3d/giro3d@2.0.9':
+    resolution: {integrity: sha512-0K29CqKhTf/TJQmPp80sYjfEA+RREiMO9TuYtjyd2uXpUx21V/u609rfkBys+Fxh8h2CS6FZ6OU0xyf21hZTxA==}
     peerDependencies:
       ol: ~10.8.0
       proj4: ^2.19.0
@@ -3827,8 +3830,8 @@ packages:
     resolution: {integrity: sha512-gAQ9qrUN/UCypHtGFbbe7Rc/f9bzO88IwrG8TDo/aMKAApKyD6E3W4Cm0EfhfBb6Z6SKt59tTCTfD+n1xmAvMg==}
     engines: {node: '>=16.0.0'}
 
-  three@0.187.0:
-    resolution: {integrity: sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==}
+  three@0.180.0:
+    resolution: {integrity: sha512-o+qycAMZrh+TsE01GqWUxUIKR1AL0S8pq7zDkYOQw8GqfX8b8VoCKYUoHbhiX5j+7hr8XsuHDVU6+gkQJQKg9w==}
 
   tinybench@6.2.5:
     resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
@@ -4051,6 +4054,9 @@ packages:
   weak-lru-cache@1.2.3:
     resolution: {integrity: sha512-pF0uTATIDYJFeEX4GDD5zjOe2jU9EJbBRcpcGPonUcao7eSp2hl6VA0b2Ims9jisMX33x6zgnozvaBCEsXNGPw==}
 
+  web-ifc@0.0.77:
+    resolution: {integrity: sha512-VzQ0W/Iiqbidxn1ECUvz6qJ6p2sXBVNcOsUOBCETzy77psAH6yFLKQm74aXabkx3JH4OvFVHe8k1qS6+Z2zl1w==}
+
   web-worker@1.5.0:
     resolution: {integrity: sha512-RiMReJrTAiA+mBjGONMnjVDP2u3p9R1vkcGz6gDIrOMT3oGuYwX2WRMYI9ipkphSuE5XKEhydbhNEJh4NY9mlw==}
 
@@ -4170,9 +4176,9 @@ packages:
 
 snapshots:
 
-  3d-tiles-renderer@0.4.22(three@0.187.0):
+  3d-tiles-renderer@0.4.22(three@0.180.0):
     optionalDependencies:
-      three: 0.187.0
+      three: 0.180.0
 
   '@ampproject/remapping@2.3.0':
     dependencies:
@@ -4705,9 +4711,9 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@giro3d/giro3d@2.0.8(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.187.0)':
+  '@giro3d/giro3d@2.0.9(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.180.0)':
     dependencies:
-      3d-tiles-renderer: 0.4.22(three@0.187.0)
+      3d-tiles-renderer: 0.4.22(three@0.180.0)
       chart.js: 3.9.1
       copc: 0.0.8
       earcut: 2.2.4
@@ -4716,7 +4722,7 @@ snapshots:
       lru-cache: 10.4.3
       ol: 10.8.0
       proj4: 2.23.0(geotiff@3.0.5)
-      three: 0.187.0
+      three: 0.180.0
       wkt-parser: 1.9.0
     transitivePeerDependencies:
       - '@babylonjs/core'
@@ -7411,7 +7417,7 @@ snapshots:
 
   sync-message-port@1.2.0: {}
 
-  three@0.187.0: {}
+  three@0.180.0: {}
 
   tinybench@6.2.5: {}
 
@@ -7563,6 +7569,8 @@ snapshots:
 
   weak-lru-cache@1.2.3:
     optional: true
+
+  web-ifc@0.0.77: {}
 
   web-worker@1.5.0: {}
 
