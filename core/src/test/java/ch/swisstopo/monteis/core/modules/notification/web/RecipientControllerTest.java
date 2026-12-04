@@ -23,6 +23,7 @@ import ch.swisstopo.monteis.core.itconfig.PrivilegeLevel;
 import ch.swisstopo.monteis.core.modules.experiment.domain.Experiment;
 import ch.swisstopo.monteis.core.modules.experiment.domain.ExperimentRepository;
 import ch.swisstopo.monteis.core.modules.notification.domain.RecipientRepository;
+import ch.swisstopo.monteis.core.modules.notification.service.CloselyMonitoredRecipientService;
 import ch.swisstopo.monteis.core.modules.notification.service.RecipientService;
 import java.util.Arrays;
 import java.util.List;
@@ -59,6 +60,7 @@ class RecipientControllerTest {
   @MockitoBean private ExperimentRepository experimentRepository;
   @MockitoBean private RecipientRepository recipientRepository;
   @MockitoBean private UserDirectory userDirectory;
+  @MockitoBean private CloselyMonitoredRecipientService closelyMonitoredRecipientService;
 
   @ParameterizedTest
   @EnumSource(

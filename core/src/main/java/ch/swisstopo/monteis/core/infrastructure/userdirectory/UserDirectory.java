@@ -1,6 +1,7 @@
 package ch.swisstopo.monteis.core.infrastructure.userdirectory;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -11,4 +12,6 @@ public interface UserDirectory {
   Pis pisForWriting(UUID experimentId);
 
   ExperimentMembers findMembersOf(UUID experimentId);
+
+  List<DirectoryUser> findMonteisAdmins();
 }

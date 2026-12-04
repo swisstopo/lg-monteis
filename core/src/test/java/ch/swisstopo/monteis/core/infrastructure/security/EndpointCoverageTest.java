@@ -18,6 +18,7 @@ import ch.swisstopo.monteis.core.modules.fulcrumdocument.web.FulcrumDocumentWebM
 import ch.swisstopo.monteis.core.modules.measurement.query.MeasurementCsvExportQueryRepository;
 import ch.swisstopo.monteis.core.modules.measurement.service.MeasurementService;
 import ch.swisstopo.monteis.core.modules.notification.service.CloselyMonitoredParameterService;
+import ch.swisstopo.monteis.core.modules.notification.service.CloselyMonitoredRecipientService;
 import ch.swisstopo.monteis.core.modules.notification.service.NotifyingParameterService;
 import ch.swisstopo.monteis.core.modules.notification.service.RecipientService;
 import ch.swisstopo.monteis.core.modules.notification.web.RecipientWebMapper;
@@ -67,6 +68,8 @@ class EndpointCoverageTest {
           "GET /api/recipients/experiments/{id}",
           "PUT /api/recipients/experiments/{id}",
           "GET /api/closely-monitored-parameters",
+          "GET /api/recipients/closely-monitored",
+          "PUT /api/recipients/closely-monitored",
           "POST /api/experiments",
           "GET /api/organisations",
           "GET /api/organisations/all",
@@ -116,6 +119,7 @@ class EndpointCoverageTest {
   @MockitoBean private NotifyingParameterService notifyingParameterService;
   @MockitoBean private CloselyMonitoredParameterService closelyMonitoredParameterService;
   @MockitoBean private RecipientService recipientService;
+  @MockitoBean private CloselyMonitoredRecipientService closelyMonitoredRecipientService;
   @MockitoBean private RecipientWebMapper recipientWebMapper;
   @MockitoBean private DirectoryUserWebMapper directoryUserWebMapper;
   @MockitoBean private FulcrumDocumentService fulcrumDocumentService;

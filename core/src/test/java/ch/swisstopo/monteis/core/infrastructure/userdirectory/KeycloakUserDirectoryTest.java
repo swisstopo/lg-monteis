@@ -37,6 +37,9 @@ class KeycloakUserDirectoryTest {
       new KeycloakGroup("r", "/Experiments/Alpha/read", null, null);
   private static final KeycloakGroup WRITE_GROUP =
       new KeycloakGroup("rw", "/Experiments/Alpha/read + write", null, null);
+  private static final String MONTEIS_ADMIN_PATH = KeycloakUserDirectory.MONTEIS_ADMIN_GROUP;
+  private static final KeycloakGroup ADMIN_GROUP =
+      new KeycloakGroup("admins", MONTEIS_ADMIN_PATH, null, null);
   private static final KeycloakUser ALICE =
       new KeycloakUser(UUID.randomUUID(), "Alice", "Zimmer", "alice@example.test", true);
   private static final KeycloakUser BOB =
@@ -225,6 +228,56 @@ class KeycloakUserDirectoryTest {
     assertThrows(
         UserDirectoryUnavailableException.class, () -> directory.findMembersOf(EXPERIMENT_ID));
     then(keycloak).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void should_find_the_enabled_monteis_admins_sorted_by_name() {
+    givenMonteisAdminGroupWith(ALICE, DISABLED, BOB);
+
+    assertEquals(List.of(directoryUser(BOB), directoryUser(ALICE)), directory.findMonteisAdmins());
+    then(keycloak).should().findGroupByPath("/Monteis Admin");
+  }
+
+  @Test
+  void should_find_no_monteis_admins_without_the_group() {
+    given(keycloak.findGroupByPath(MONTEIS_ADMIN_PATH)).willReturn(Optional.empty());
+
+    assertEquals(List.of(), directory.findMonteisAdmins());
+  }
+
+  @Test
+  void should_cache_the_monteis_admins_per_caller() {
+    givenMonteisAdminGroupWith(ALICE);
+
+    directory.findMonteisAdmins();
+    directory.findMonteisAdmins();
+    given(currentUser.currentSubject()).willReturn(Optional.of(UUID.randomUUID()));
+    directory.findMonteisAdmins();
+
+    then(keycloak).should(times(2)).groupMembers("admins");
+  }
+
+  @Test
+  void should_fail_the_monteis_admins_lookup_on_a_denial_or_an_unavailable_keycloak() {
+    given(keycloak.findGroupByPath(MONTEIS_ADMIN_PATH))
+        .willThrow(new KeycloakAccessDeniedException("forbidden", null))
+        .willThrow(new KeycloakUnavailableException("down", null));
+
+    assertThrows(UserDirectoryDeniedException.class, () -> directory.findMonteisAdmins());
+    assertThrows(UserDirectoryUnavailableException.class, () -> directory.findMonteisAdmins());
+  }
+
+  @Test
+  void should_not_ask_keycloak_for_the_monteis_admins_without_a_caller() {
+    given(currentUser.currentSubject()).willReturn(Optional.empty());
+
+    assertThrows(UserDirectoryUnavailableException.class, () -> directory.findMonteisAdmins());
+    then(keycloak).shouldHaveNoInteractions();
+  }
+
+  private void givenMonteisAdminGroupWith(KeycloakUser... members) {
+    given(keycloak.findGroupByPath(MONTEIS_ADMIN_PATH)).willReturn(Optional.of(ADMIN_GROUP));
+    given(keycloak.groupMembers("admins")).willReturn(List.of(members));
   }
 
   private void givenReadGroupWith(KeycloakUser... members) {
