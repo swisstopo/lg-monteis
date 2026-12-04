@@ -220,8 +220,8 @@ importers:
         specifier: ^22.3.0
         version: 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@giro3d/giro3d':
-        specifier: ^2.0.8
-        version: 2.0.8(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.187.0)
+        specifier: ^2.0.9
+        version: 2.0.9(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.187.0)
       '@ngx-translate/core':
         specifier: ^18.1.0
         version: 18.1.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
@@ -275,7 +275,7 @@ importers:
         version: 2.9.1
     devDependencies:
       '@analogjs/vite-plugin-angular':
-        specifier: ^3.0.0
+        specifier: ^3.0.1
         version: 3.0.1(@angular/build@22.3.0(@angular/compiler-cli@22.3.0(@angular/compiler@22.3.0)(typescript@6.0.3))(@angular/compiler@22.3.0)(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@types/node@26.6.11)(oxc-resolver@11.24.2)(postcss@8.5.33)(supports-color@10.2.2)(tslib@2.9.1)(typescript@6.0.3)(vitest@5.1.2))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(sass-embedded@1.108.2)(sass@1.108.2))
       '@angular-eslint/builder':
         specifier: 22.8.0
@@ -884,8 +884,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@giro3d/giro3d@2.0.8':
-    resolution: {integrity: sha512-mtVih15snu2u5e4P30LOPKCX+/jwSczNbrYq2lacYiei67N/C/gY7J96DUD3E2FbjyOEP5DP0cpjCeUNSGdYGw==}
+  '@giro3d/giro3d@2.0.9':
+    resolution: {integrity: sha512-0K29CqKhTf/TJQmPp80sYjfEA+RREiMO9TuYtjyd2uXpUx21V/u609rfkBys+Fxh8h2CS6FZ6OU0xyf21hZTxA==}
     peerDependencies:
       ol: ~10.8.0
       proj4: ^2.19.0
@@ -4705,7 +4705,7 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@giro3d/giro3d@2.0.8(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.187.0)':
+  '@giro3d/giro3d@2.0.9(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.187.0)':
     dependencies:
       3d-tiles-renderer: 0.4.22(three@0.187.0)
       chart.js: 3.9.1
