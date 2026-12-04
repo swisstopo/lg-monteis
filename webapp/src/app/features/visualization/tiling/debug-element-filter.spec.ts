@@ -1,5 +1,5 @@
-import { emptyAabb } from './aabb';
-import { applyDebugElementFilter, DEBUG_ELEMENT_NAME_FILTER } from './debug-element-filter';
+import { AabbZUp } from './aabb';
+import { applyDebugElementFilter } from './debug-element-filter';
 import { IfcElement } from './ifc-element';
 
 function elementNamed(name: string): IfcElement {
@@ -11,23 +11,22 @@ function elementNamed(name: string): IfcElement {
     normals: new Float32Array(),
     indices: new Uint32Array(),
     baseColor: [0.7, 0.7, 0.7, 1],
-    bounds: emptyAabb(),
+    bounds: new AabbZUp(),
   };
 }
 
 describe('applyDebugElementFilter', () => {
   it('keeps only elements whose name contains the configured filter', () => {
-    expect(DEBUG_ELEMENT_NAME_FILTER).not.toBeNull();
-    const matching = elementNamed(`${DEBUG_ELEMENT_NAME_FILTER} - 1 - rock`);
+    const matching = elementNamed(`1 - rock`);
     const other = elementNamed('unrelated element');
 
-    const result = applyDebugElementFilter([matching, other]);
+    const result = applyDebugElementFilter([matching, other], 'rock');
 
     expect(result).toEqual([matching]);
   });
 
   it('throws a descriptive error when nothing matches', () => {
-    expect(() => applyDebugElementFilter([elementNamed('unrelated element')])).toThrow(
+    expect(() => applyDebugElementFilter([elementNamed('unrelated element')], 'rock')).toThrow(
       /matched no elements/,
     );
   });

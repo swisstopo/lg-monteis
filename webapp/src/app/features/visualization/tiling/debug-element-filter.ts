@@ -8,36 +8,34 @@
  * matches nothing, the console lists real element names from the file you uploaded so you can
  * pick one.
  */
-export const DEBUG_ELEMENT_NAME_FILTER: string | null = null;
-
 /**
- * Applies {@link DEBUG_ELEMENT_NAME_FILTER}, throwing with a sample of actual element names if
+ * Applies a filter, throwing with a sample of actual element names if
  * it matches nothing (rather than silently producing an empty tileset). Generic over the element
  * type since this runs before recentering, on the still-double-precision {@link RawIfcElement}s.
  */
-export function applyDebugElementFilter<T extends { name: string }>(elements: T[]): T[] {
-  if (DEBUG_ELEMENT_NAME_FILTER === null) {
+export function applyDebugElementFilter<T extends { name: string }>(
+  elements: T[],
+  filter: string | null,
+): T[] {
+  if (filter === null) {
     return elements;
   }
 
-  const filtered = elements.filter((element) => element.name.includes(DEBUG_ELEMENT_NAME_FILTER));
+  const filtered = elements.filter((element) => element.name.includes(filter));
   if (filtered.length === 0) {
     const sampleNames = [...new Set(elements.map((element) => element.name))].slice(0, 20);
     console.warn(
-      `DEBUG_ELEMENT_NAME_FILTER "${DEBUG_ELEMENT_NAME_FILTER}" matched no elements. Sample of` +
+      `Filter "${filter}" matched no elements. Sample of` +
         ' element names actually present in this file (edit debug-element-filter.ts to match' +
         ' one of these):',
       sampleNames,
     );
     throw new Error(
-      `DEBUG_ELEMENT_NAME_FILTER "${DEBUG_ELEMENT_NAME_FILTER}" matched no elements - see the` +
+      `Filter "${filter}" matched no elements - see the` +
         ' browser console for a sample of real element names in this file.',
     );
   }
 
-  console.info(
-    `DEBUG_ELEMENT_NAME_FILTER "${DEBUG_ELEMENT_NAME_FILTER}" kept ${filtered.length} of` +
-      ` ${elements.length} elements.`,
-  );
+  console.info(`Filter "${filter}" kept ${filtered.length} of` + ` ${elements.length} elements.`);
   return filtered;
 }

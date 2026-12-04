@@ -1,11 +1,11 @@
-import { Aabb, emptyAabb, expandByPoint } from './aabb';
+import { AabbZUp } from './aabb';
 import { IfcElement } from './ifc-element';
 import { buildOctree } from './octree';
 
-function boxAt(x: number, y: number, z: number): Aabb {
-  const bounds = emptyAabb();
-  expandByPoint(bounds, x - 0.1, y - 0.1, z - 0.1);
-  expandByPoint(bounds, x + 0.1, y + 0.1, z + 0.1);
+function boxAt(x: number, y: number, z: number): AabbZUp {
+  const bounds = new AabbZUp();
+  bounds.expandByPoint(x - 0.1, y - 0.1, z - 0.1);
+  bounds.expandByPoint(x + 0.1, y + 0.1, z + 0.1);
   return bounds;
 }
 
