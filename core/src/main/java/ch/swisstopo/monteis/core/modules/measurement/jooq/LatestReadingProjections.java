@@ -6,6 +6,9 @@ import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecur
 import static org.jooq.impl.DSL.lateral;
 import static org.jooq.impl.DSL.select;
 
+import java.time.OffsetDateTime;
+import java.util.Objects;
+import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.Table;
 import org.jooq.impl.DSL;
@@ -42,6 +45,19 @@ public final class LatestReadingProjections {
                   DSL.inline("__"),
                   SENSOR_PARAMETER.DAS_PARAMETER_ALIAS))
           .as("das_key");
+
+  // The newest reading is older than the parameter's timeout (in seconds). The timestamp
+  // stays alone on the left, so a WHERE on this condition can still use an index on it.
+  public static final Condition IS_TIMED_OUT =
+      Objects.requireNonNull(LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP))
+          .lt(
+              DSL.field(
+                  "now() - make_interval(secs => {0})",
+                  OffsetDateTime.class, SENSOR_PARAMETER.TIMEOUT));
+
+  // IS_TIMED_OUT as a selectable column.
+  public static final Field<Boolean> TIMED_OUT =
+      DSL.when(IS_TIMED_OUT, true).otherwise(false).as("timed_out");
 
   private LatestReadingProjections() {}
 }

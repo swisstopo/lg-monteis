@@ -1,5 +1,5 @@
 import { MeasurementResponseDto } from '@core/generated';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   measurementRowClass,
   measurementRowState,
@@ -10,12 +10,7 @@ const TOO_LOW = 'TOO_LOW';
 const CORRECT = 'CORRECT';
 const TOO_HIGH = 'TOO_HIGH';
 
-const NOW = Date.parse('2026-12-03T12:00:00Z');
-const HOUR = 3600;
-const hoursAgo = (hours: number) => new Date(NOW - hours * HOUR * 1000).toISOString();
-
-// newest reading older than the one hour timeout of row()
-const OVERDUE = { newestMeasurement: hoursAgo(2) };
+const OVERDUE = { timeoutStatus: true };
 
 function row(overrides: Partial<MeasurementResponseDto> = {}): MeasurementResponseDto {
   return {
@@ -24,20 +19,10 @@ function row(overrides: Partial<MeasurementResponseDto> = {}): MeasurementRespon
     measurementStatus: CORRECT,
     specialAlarmStatus: CORRECT,
     rangeStatus: CORRECT,
-    timeout: HOUR,
-    newestMeasurement: hoursAgo(0.5),
+    timeoutStatus: false,
     ...overrides,
   };
 }
-
-beforeEach(() => {
-  vi.useFakeTimers();
-  vi.setSystemTime(NOW);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('measurementRowState', () => {
   it('is ok when every status is correct and in time', () => {
@@ -50,7 +35,9 @@ describe('measurementRowState', () => {
 
   it('is ok while the new statuses are not delivered yet', () => {
     expect(
-      measurementRowState(row({ specialAlarmStatus: undefined, rangeStatus: undefined })),
+      measurementRowState(
+        row({ specialAlarmStatus: undefined, rangeStatus: undefined, timeoutStatus: undefined }),
+      ),
     ).toBe('ok');
   });
 
@@ -85,32 +72,16 @@ describe('measurementRowState', () => {
   });
 
   describe('timeout', () => {
-    it('is timeout while notification active', () => {
-      expect(measurementRowState(row({ ...OVERDUE, closelyMonitored: false }))).toBe('timeout');
+    it('is timeout when the backend reports it', () => {
+      expect(measurementRowState(row(OVERDUE))).toBe('timeout');
     });
 
-    it('is timeout while closely monitored', () => {
-      expect(measurementRowState(row({ ...OVERDUE, notificationActive: false }))).toBe('timeout');
-    });
-
-    it('is ok while the newest reading is within the timeout', () => {
-      expect(measurementRowState(row({ newestMeasurement: hoursAgo(0.99) }))).toBe('ok');
-    });
-
-    it('is ok without a timeout', () => {
-      expect(measurementRowState(row({ ...OVERDUE, timeout: undefined }))).toBe('ok');
-    });
-
-    it('is ok without any reading', () => {
-      expect(measurementRowState(row({ newestMeasurement: undefined }))).toBe('ok');
-    });
-
-    it('is ok while neither notification active nor closely monitored', () => {
+    it('ignores the notification flags', () => {
       expect(
         measurementRowState(
           row({ ...OVERDUE, notificationActive: false, closelyMonitored: false }),
         ),
-      ).toBe('ok');
+      ).toBe('timeout');
     });
   });
 

@@ -27,6 +27,7 @@ function measurement(dasKey: string, overrides: Record<string, unknown>) {
     measurementStatus: 'CORRECT',
     specialAlarmStatus: 'CORRECT',
     rangeStatus: 'CORRECT',
+    timeoutStatus: false,
     ...overrides,
   };
 }
@@ -49,7 +50,7 @@ const CASES = [
   {
     dasKey: 'E2E__TIMEOUT__value',
     why: 'past the timeout',
-    overrides: { timeout: 3600 },
+    overrides: { timeoutStatus: true },
     rowClass: 'measurement-row-timeout',
     color: COLORS.timeout,
   },
