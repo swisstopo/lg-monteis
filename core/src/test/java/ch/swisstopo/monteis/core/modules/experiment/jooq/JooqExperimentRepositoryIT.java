@@ -240,12 +240,10 @@ class JooqExperimentRepositoryIT {
 
   @Test
   @Transactional
-  void should_find_every_experiment_as_writable_for_an_admin_and_a_global_editor() {
+  void should_find_every_experiment_as_writable_for_an_admin() {
     List<UUID> ids = createZebraAndAlphaAsAdmin();
 
     SecurityContextTestSupport.runAsAdmin(
-        () -> assertTrue(idsOf(repository.findAllWritable()).containsAll(ids)));
-    SecurityContextTestSupport.runAsGlobalEditor(
         () -> assertTrue(idsOf(repository.findAllWritable()).containsAll(ids)));
   }
 
@@ -421,26 +419,11 @@ class JooqExperimentRepositoryIT {
     UUID id = assigned[0].getId();
     assigned[0].setComment("Edited by its PI");
 
-    // Act & Assert: api:experiment:write on this id passes the RLS WITH CHECK
+    // Act & Assert: experiment:write on this id passes the RLS WITH CHECK
     SecurityContextTestSupport.runAsUser(
         List.of(id),
         List.of(id),
         () -> assertEquals("Edited by its PI", repository.update(assigned[0]).getComment()));
-  }
-
-  @Test
-  @Transactional
-  void should_let_a_global_editor_read_and_update_any_experiment() {
-    // Arrange
-    Experiment[] any = new Experiment[1];
-    SecurityContextTestSupport.runAsAdmin(
-        () -> any[0] = repository.create(buildDummyDomainExperiment("ANY-EXP")));
-    any[0].setComment("Edited by the global editor");
-
-    SecurityContextTestSupport.runAsGlobalEditor(() -> {
-      assertEquals("ANY-EXP", repository.getById(any[0].getId()).getName());
-      assertEquals("Edited by the global editor", repository.update(any[0]).getComment());
-    });
   }
 
   @Test

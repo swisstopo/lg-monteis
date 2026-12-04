@@ -39,12 +39,15 @@ const TRANSLATIONS = {
 };
 
 interface Caller {
-  isAdmin: boolean;
+  canWriteAllExperiments: boolean;
   writeExperimentIds: string[];
 }
 
-const EXPERIMENT_PI: Caller = { isAdmin: false, writeExperimentIds: ['experiment-1'] };
-const EXPERIMENT_USER: Caller = { isAdmin: false, writeExperimentIds: [] };
+const EXPERIMENT_PI: Caller = {
+  canWriteAllExperiments: false,
+  writeExperimentIds: ['experiment-1'],
+};
+const EXPERIMENT_USER: Caller = { canWriteAllExperiments: false, writeExperimentIds: [] };
 
 function row(sensorId: string, parameterId?: string): SensorParameterRowResponseDto {
   return {
@@ -88,8 +91,10 @@ describe('SensorTable', () => {
         {
           provide: PermissionsService,
           useValue: {
-            isAdmin: signal(caller.isAdmin),
-            hasAnyExperimentWriteAccess: computed(() => caller.isAdmin || ids().length > 0),
+            canWriteAllExperiments: signal(caller.canWriteAllExperiments),
+            hasAnyExperimentWriteAccess: computed(
+              () => caller.canWriteAllExperiments || ids().length > 0,
+            ),
           },
         },
       ],
@@ -223,7 +228,7 @@ describe('SensorTable', () => {
   });
 
   it('edits only a single selected sensor', async () => {
-    const view = await render({ isAdmin: true, writeExperimentIds: [] });
+    const view = await render({ canWriteAllExperiments: true, writeExperimentIds: [] });
 
     await view.select(row('sensor-1', 'p1'), row('sensor-1', 'p2'));
     expect(view.button('Edit Sensor')?.disabled).toBe(false);

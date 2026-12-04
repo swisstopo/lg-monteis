@@ -9,9 +9,9 @@ export type AuthorizationCheck = (
 ) => boolean | Promise<boolean> | Observable<boolean>;
 
 export const ADMIN: AuthorizationCheck = (permissions) =>
-  permissions.currentUser$.pipe(map((currentUser) => currentUser.isAdmin));
+  permissions.currentUser$.pipe(map((currentUser) => currentUser.canWriteAllExperiments));
 
-// missing param => deny: a global editor would pass canWrite with any id
+// missing param => deny: an admin would pass canWrite with any id
 export function writeExperiment(experimentIdParam: string): AuthorizationCheck {
   return (permissions, route) => {
     const experimentId = route.paramMap.get(experimentIdParam);

@@ -63,7 +63,7 @@ class RecipientControllerTest {
   @ParameterizedTest
   @EnumSource(
       value = PrivilegeLevel.class,
-      names = {"MONTEIS_ADMIN", "GLOBAL_EDITOR", "EXPERIMENT_PI"})
+      names = {"MONTEIS_ADMIN", "EXPERIMENT_PI"})
   void should_select_the_pis_while_the_list_was_never_saved(PrivilegeLevel level) throws Exception {
     // given
     givenMembers();
@@ -194,7 +194,7 @@ class RecipientControllerTest {
   @ParameterizedTest
   @EnumSource(
       value = PrivilegeLevel.class,
-      names = {"MONTEIS_ADMIN", "GLOBAL_EDITOR", "EXPERIMENT_PI"})
+      names = {"MONTEIS_ADMIN", "EXPERIMENT_PI"})
   void should_replace_the_recipients_and_answer_like_the_get(PrivilegeLevel level)
       throws Exception {
     // given
