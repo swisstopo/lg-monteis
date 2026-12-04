@@ -1,8 +1,15 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatChipHarness } from '@angular/material/chips/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import {
   CloselyMonitoredParameterControllerService,
   CloselyMonitoredParameterResponseDto,
+  DirectoryUserDto,
+  RecipientCandidateDto,
+  RecipientControllerService,
 } from '@core/generated';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import translationsEN from '@public/i18n/en.json';
@@ -31,13 +38,28 @@ function parameter(
   };
 }
 
+const ADMIN_ANNA: DirectoryUserDto = { id: 'anna', firstName: 'Anna', lastName: 'Arnold' };
+const ADMIN_BEN: DirectoryUserDto = { id: 'ben', firstName: 'Ben', lastName: 'Berger' };
+
+function monteisAdmins(...selected: DirectoryUserDto[]): RecipientCandidateDto[] {
+  return [ADMIN_ANNA, ADMIN_BEN].map((user) => ({ user, selected: selected.includes(user) }));
+}
+
 describe('CloselyMonitoredPage', () => {
   let parameterApi: { findCloselyMonitoredParameters: ReturnType<typeof vi.fn> };
+  let recipientApi: {
+    findCloselyMonitoredRecipients: ReturnType<typeof vi.fn>;
+    replaceCloselyMonitoredRecipients: ReturnType<typeof vi.fn>;
+  };
   let view: { title: string | undefined };
   let workbenchRouter: { navigate: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     parameterApi = { findCloselyMonitoredParameters: vi.fn() };
+    recipientApi = {
+      findCloselyMonitoredRecipients: vi.fn(() => of(monteisAdmins())),
+      replaceCloselyMonitoredRecipients: vi.fn(() => of(monteisAdmins())),
+    };
     view = { title: undefined };
     workbenchRouter = { navigate: vi.fn(() => Promise.resolve(true)) };
   });
@@ -57,6 +79,7 @@ describe('CloselyMonitoredPage', () => {
         { provide: WorkbenchView, useValue: view },
         { provide: WorkbenchRouter, useValue: workbenchRouter },
         { provide: CloselyMonitoredParameterControllerService, useValue: parameterApi },
+        { provide: RecipientControllerService, useValue: recipientApi },
       ],
     });
     const translate = TestBed.inject(TranslateService);
@@ -272,6 +295,55 @@ describe('CloselyMonitoredPage', () => {
     expect(page.hasTable()).toBe(false);
   });
 
+  it('preselects nobody, not even the viewer, until the list is saved', async () => {
+    const page = await render(parameter());
+
+    await vi.waitFor(async () => expect(await page.offeredRecipients()).toHaveLength(2));
+    expect(await page.recipientChips()).toEqual([]);
+  });
+
+  it('shows the stored recipients as chips', async () => {
+    recipientApi.findCloselyMonitoredRecipients.mockReturnValue(of(monteisAdmins(ADMIN_BEN)));
+
+    const page = await render(parameter());
+
+    await vi.waitFor(async () => expect(await page.recipientChips()).toEqual(['Ben Berger']));
+  });
+
+  it('says nobody gets the alarms while the list is empty', async () => {
+    const page = await render(parameter());
+
+    await vi.waitFor(() =>
+      expect(page.text()).toContain(
+        'No recipients: nobody gets the alarms of Closely monitored sensor parameters.',
+      ),
+    );
+  });
+
+  it('saves an empty list once the last recipient is removed', async () => {
+    recipientApi.findCloselyMonitoredRecipients.mockReturnValue(of(monteisAdmins(ADMIN_ANNA)));
+    const page = await render(parameter());
+    await page.removeRecipient('Anna Arnold');
+
+    await page.saveRecipients();
+
+    expect(recipientApi.replaceCloselyMonitoredRecipients).toHaveBeenCalledWith({ userIds: [] });
+  });
+
+  it('keeps the recipients editable without closely monitored parameters', async () => {
+    const page = await render();
+    await vi.waitFor(() =>
+      expect(page.text()).toContain('No sensor parameter is Closely monitored yet'),
+    );
+
+    await page.addRecipient('Ben Berger');
+    await page.saveRecipients();
+
+    expect(recipientApi.replaceCloselyMonitoredRecipients).toHaveBeenCalledWith({
+      userIds: ['ben'],
+    });
+  });
+
   it('shows an inline error when the parameters cannot be loaded', async () => {
     const page = await renderAnswering(throwError(() => new HttpErrorResponse({ status: 500 })));
 
@@ -282,9 +354,41 @@ describe('CloselyMonitoredPage', () => {
 
 class PageView {
   private readonly element: HTMLElement;
+  private readonly loader;
 
-  constructor(private readonly fixture: ComponentFixture<CloselyMonitoredPage>) {
+  constructor(fixture: ComponentFixture<CloselyMonitoredPage>) {
     this.element = fixture.nativeElement as HTMLElement;
+    this.loader = TestbedHarnessEnvironment.loader(fixture);
+  }
+
+  async offeredRecipients(): Promise<string[]> {
+    const select = await this.loader.getHarness(MatSelectHarness);
+    await select.open();
+    const options = await select.getOptions();
+    const texts = await Promise.all(options.map((option) => option.getText()));
+    await select.close();
+    return texts;
+  }
+
+  async addRecipient(name: string): Promise<void> {
+    const select = await this.loader.getHarness(MatSelectHarness);
+    await select.open();
+    await select.clickOptions({ text: new RegExp(`^${name}`) });
+  }
+
+  async recipientChips(): Promise<string[]> {
+    const chips = await this.loader.getAllHarnesses(MatChipHarness);
+    return Promise.all(chips.map((chip) => chip.getText()));
+  }
+
+  async removeRecipient(text: string): Promise<void> {
+    const chip = await this.loader.getHarness(MatChipHarness.with({ text }));
+    await chip.remove();
+  }
+
+  async saveRecipients(): Promise<void> {
+    const button = await this.loader.getHarness(MatButtonHarness.with({ text: 'Save recipients' }));
+    await button.click();
   }
 
   async rowsShown(count: number): Promise<void> {

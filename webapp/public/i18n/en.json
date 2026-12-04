@@ -684,7 +684,11 @@
       },
       "openDetails": "Open details",
       "empty": "No sensor parameter is Closely monitored yet",
-      "error": "Failed to load the closely monitored parameters."
+      "error": "Failed to load the closely monitored parameters.",
+      "recipients": {
+        "empty": "No recipients: nobody gets the alarms of Closely monitored sensor parameters.",
+        "not-eligible": "At least one selected user is no longer a Monteis-Admin. Reload the page and select again."
+      }
     }
   }
 }
