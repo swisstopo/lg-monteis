@@ -219,6 +219,35 @@ describe('NotificationPage', () => {
     ]);
   });
 
+  it('sorts by last measurement in time order, whatever the offset of the timestamp', async () => {
+    const page = await render(
+      parameter({
+        sensorParameterId: 'p1',
+        sensorName: 'A',
+        latestReadingTimestamp: '2026-11-17T06:00:00Z',
+      }),
+      parameter({
+        sensorParameterId: 'p2',
+        sensorName: 'B',
+        latestReadingTimestamp: '2026-11-17T09:00:00+05:00',
+      }),
+      parameter({
+        sensorParameterId: 'p3',
+        sensorName: 'C',
+        latestReadingTimestamp: '2026-11-16T09:00:00Z',
+      }),
+    );
+    await page.rowsShown(3);
+
+    await page.sortBy('latestReading');
+
+    expect(page.column('sensorParameter')).toEqual([
+      'C – Pressure',
+      'B – Pressure',
+      'A – Pressure',
+    ]);
+  });
+
   it('shows the last measurement with timestamp, value and unit', async () => {
     const page = await render(
       parameter({ latestReadingTimestamp: '2026-11-17T09:30:00Z', latestReadingValue: 12.5 }),

@@ -8,6 +8,7 @@ import {
 } from '@features/notification/sensor-parameter-columns/sensor-parameter-columns';
 import { getUnitMetadata, Unit } from '@features/sensor/models/sensor.model';
 import { TranslateService } from '@ngx-translate/core';
+import { timestampComparator } from '@ui/table/comparators';
 import { TableColumn } from '@ui/table/table.types';
 
 export function createColumns(datePipe: DatePipe): TableColumn<NotifyingParameterResponseDto>[] {
@@ -33,6 +34,7 @@ export function createColumns(datePipe: DatePipe): TableColumn<NotifyingParamete
       valueFormatter: (params) => (params.data ? formatLatestReading(params.data) : '-'),
       cellClass: (params) => measurementStateClass(params.data?.measurementStatus),
       sortable: true,
+      comparator: timestampComparator,
       filter: false,
       floatingFilter: false,
       flex: 2,
