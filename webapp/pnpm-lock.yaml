@@ -226,7 +226,7 @@ importers:
         specifier: ^18.1.0
         version: 18.1.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
       '@scion/components':
-        specifier: ^22.9.0
+        specifier: ^22.9.1
         version: 22.9.1(529aef439c215fd8a8b5ac026f873185)
       '@scion/microfrontend-platform':
         specifier: ^3.0.0
