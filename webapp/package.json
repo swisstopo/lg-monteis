@@ -6,6 +6,8 @@
     "start": "ng serve",
     "start:e2e": "ng serve --configuration=e2e",
     "build": "ng build",
+    "build-tiler-cli": "tsc -p tsconfig.cli.json",
+    "run-tiler": "node ./out-tsc/cli/src/cli/tiler.js",
     "lint": "ng lint",
     "watch": "ng build --watch --configuration development",
     "test": " pnpm vitest --browser.headless=true",
@@ -15,6 +17,9 @@
     "e2e:headed": "playwright test --ui",
     "e2e:headless": "playwright test",
     "e2e:report": "playwright show-report"
+  },
+  "bin": {
+    "tiler": "./dist-cli/tiler.js"
   },
   "private": true,
   "packageManager": "pnpm@12.25.1",

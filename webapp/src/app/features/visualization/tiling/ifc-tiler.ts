@@ -1,11 +1,11 @@
 import { IfcAPI } from 'web-ifc';
+import { AabbZUp } from './aabb';
 import { applyDebugElementFilter } from './debug-element-filter';
+import { RawIfcElement } from './ifc-element';
 import { extractElements } from './ifc-extractor';
 import { buildOctree, OctreeConfig } from './octree';
 import { recenterElements } from './recenter';
 import { buildTileset, TilesetResult } from './tileset-writer';
-import { AabbZUp } from './aabb';
-import { RawIfcElement } from './ifc-element';
 
 export type TilingProgressPhase = 'parsing' | 'triangulating' | 'partitioning' | 'writing';
 
@@ -25,9 +25,10 @@ export async function tileIfcFile(
   ifcBytes: Uint8Array,
   config: OctreeConfig,
   onProgress?: (phase: TilingProgressPhase) => void,
+  wasmPath: string = '/wasm/',
 ): Promise<TilingOutcome> {
   const api = new IfcAPI();
-  api.SetWasmPath('/wasm/', true);
+  api.SetWasmPath(wasmPath, true);
   // Only the single-threaded wasm binary is bundled (public/wasm/web-ifc.wasm), so force
   // single-threaded mode rather than letting web-ifc probe for a nonexistent -mt variant.
   await api.Init(undefined, true);
@@ -60,7 +61,10 @@ export async function tileIfcFile(
     const root = buildOctree(elements, config);
 
     onProgress?.('writing');
-    return { ...buildTileset(root, elements, globalOffset), skippedCount: skippedExpressIds.length };
+    return {
+      ...buildTileset(root, elements, globalOffset),
+      skippedCount: skippedExpressIds.length,
+    };
   } finally {
     api.CloseModel(modelID);
   }
