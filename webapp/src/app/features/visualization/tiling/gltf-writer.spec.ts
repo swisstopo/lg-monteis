@@ -1,12 +1,12 @@
-import { emptyAabb, expandByPoint } from './aabb';
+import { AabbZUp } from './aabb';
 import { writeGlb } from './gltf-writer';
 import { IfcElement } from './ifc-element';
 
 function triangleElement(overrides: Partial<IfcElement> = {}): IfcElement {
   const positions = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
-  const bounds = emptyAabb();
+  const bounds = new AabbZUp();
   for (let i = 0; i + 2 < positions.length; i += 3) {
-    expandByPoint(bounds, positions[i], positions[i + 1], positions[i + 2]);
+    bounds.expandByPoint(positions[i], positions[i + 1], positions[i + 2]);
   }
 
   return {

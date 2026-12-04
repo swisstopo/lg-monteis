@@ -1,6 +1,5 @@
 import { IfcAPI } from 'web-ifc';
 import { AabbZUp } from './aabb';
-import { applyDebugElementFilter } from './debug-element-filter';
 import { RawIfcElement } from './ifc-element';
 import { extractElements } from './ifc-extractor';
 import { buildOctree, OctreeConfig } from './octree';
@@ -52,7 +51,9 @@ export async function tileIfcFile(
       );
     }
 
-    const filtered = applyDebugElementFilter(allElements);
+    // For dev tests, it's possible to filter elements on their name here
+    // const filtered = applyDebugElementFilter(allElements, 'a name');
+    const filtered = allElements;
     const globalAabb = calculateGlobalAabb(filtered);
     const globalOffset: [number, number, number] = globalAabb.center;
     const elements = recenterElements(filtered, globalOffset);
