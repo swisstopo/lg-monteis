@@ -1,19 +1,14 @@
 import { inject } from '@angular/core';
 import {
-  CloselyMonitoredParameterResponseDto,
-  NotifyingParameterResponseDto,
-} from '@core/generated';
-import {
   dasKeyFilterModel,
   measurementsTableLink,
 } from '@features/measurements/measurements-table-link';
 import { WorkbenchRouter } from '@scion/workbench';
+import { caseInsensitiveComparator } from '@ui/table/comparators';
 import { rowActionsColumn } from '@ui/table/row-actions-cell-renderer/row-actions-cell-renderer';
 import { TableColumn } from '@ui/table/table.types';
 import { SensorParameterCellRenderer } from './sensor-parameter-cell-renderer';
-
-export type SensorParameterRow =
-  NotifyingParameterResponseDto | CloselyMonitoredParameterResponseDto;
+import { SensorParameterRow } from './sensor-parameter-row';
 
 export function sensorParameterLabel(parameter: SensorParameterRow): string {
   return parameter.sensorParameterName
@@ -31,7 +26,7 @@ export function sensorParameterColumn<T extends SensorParameterRow>(
     cellRenderer: SensorParameterCellRenderer,
     sortable: true,
     sort: 'asc',
-    comparator: (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' }),
+    comparator: caseInsensitiveComparator,
     filter: false,
     floatingFilter: false,
     flex: 2,

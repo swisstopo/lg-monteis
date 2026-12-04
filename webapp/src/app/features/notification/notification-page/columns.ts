@@ -13,6 +13,8 @@ import { TableColumn } from '@ui/table/table.types';
 export function createColumns(datePipe: DatePipe): TableColumn<NotifyingParameterResponseDto>[] {
   const translateService = inject(TranslateService);
   const unitMetadata = getUnitMetadata();
+  const header = (key: string) =>
+    translateService.translate(`notification.parameters.column.${key}`)();
 
   const formatLatestReading = (parameter: NotifyingParameterResponseDto): string => {
     if (!parameter.latestReadingTimestamp || parameter.latestReadingValue == null) return '-';
@@ -23,12 +25,10 @@ export function createColumns(datePipe: DatePipe): TableColumn<NotifyingParamete
   };
 
   return [
-    sensorParameterColumn(
-      translateService.translate('notification.parameters.column.sensorParameter')(),
-    ),
+    sensorParameterColumn(header('sensorParameter')),
     {
       colId: 'latestReading',
-      headerName: translateService.translate('notification.parameters.column.latestReading')(),
+      headerName: header('latestReading'),
       valueGetter: (params) => params.data?.latestReadingTimestamp,
       valueFormatter: (params) => (params.data ? formatLatestReading(params.data) : '-'),
       cellClass: (params) => measurementStateClass(params.data?.measurementStatus),
@@ -37,9 +37,6 @@ export function createColumns(datePipe: DatePipe): TableColumn<NotifyingParamete
       floatingFilter: false,
       flex: 2,
     },
-    showMeasurementsColumn(
-      translateService.translate('notification.parameters.column.details')(),
-      'notification.parameters.showMeasurements',
-    ),
+    showMeasurementsColumn(header('details'), 'notification.parameters.showMeasurements'),
   ];
 }

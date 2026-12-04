@@ -6,6 +6,7 @@ import {
   showMeasurementsColumn,
 } from '@features/notification/sensor-parameter-columns/sensor-parameter-columns';
 import { TranslateService } from '@ngx-translate/core';
+import { caseInsensitiveComparator, timestampComparator } from '@ui/table/comparators';
 import { TableColumn } from '@ui/table/table.types';
 
 export function createColumns(
@@ -23,7 +24,7 @@ export function createColumns(
       valueGetter: (params) => params.data?.mainExperimentName ?? '',
       valueFormatter: (params) => params.value || '-',
       sortable: true,
-      comparator: (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' }),
+      comparator: caseInsensitiveComparator,
       filter: false,
       floatingFilter: false,
       flex: 1,
@@ -35,6 +36,7 @@ export function createColumns(
       valueFormatter: (params) =>
         params.value ? (datePipe.transform(params.value as string, 'medium') ?? '-') : '-',
       sortable: true,
+      comparator: timestampComparator,
       filter: false,
       floatingFilter: false,
       flex: 1,

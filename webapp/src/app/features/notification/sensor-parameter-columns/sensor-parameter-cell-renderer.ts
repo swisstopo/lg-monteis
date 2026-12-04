@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ICellRendererAngularComp } from 'ag-grid-angular';
 import { ICellRendererParams } from 'ag-grid-community';
-import type { SensorParameterRow } from './sensor-parameter-columns';
+import { SensorParameterRow } from './sensor-parameter-row';
 
 @Component({
   selector: 'app-sensor-parameter-cell-renderer',
