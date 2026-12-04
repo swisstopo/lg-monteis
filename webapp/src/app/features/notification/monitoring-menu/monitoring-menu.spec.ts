@@ -1,5 +1,6 @@
-import { Component, input } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { PermissionsService } from '@core/auth/permissions.service';
 import { ExperimentControllerService, ExperimentResponseDto } from '@core/generated';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import translationsEN from '@public/i18n/en.json';
@@ -19,13 +20,14 @@ class RouteButtonStub {
   label = input.required<string>();
 }
 
-async function render(experiments: Partial<ExperimentResponseDto>[]) {
+async function render(experiments: Partial<ExperimentResponseDto>[], isAdmin = false) {
   const api = { getAllExperiments: vi.fn(() => of(experiments)) };
   TestBed.configureTestingModule({
     imports: [MonitoringMenu],
     providers: [
       provideTranslateService({ lang: 'en' }),
       { provide: ExperimentControllerService, useValue: api },
+      { provide: PermissionsService, useValue: { isAdmin: signal(isAdmin) } },
     ],
   });
   TestBed.overrideComponent(MonitoringMenu, {
@@ -61,5 +63,26 @@ describe('MonitoringMenu', () => {
       '/monitoring/b Notifications – Bentonite',
       '/monitoring/g Notifications – Gas Path',
     ]);
+  });
+
+  it('shows the closely monitored entry above the notifications section to an admin', async () => {
+    const { element } = await render([{ id: 'b', name: 'Bentonite' }], true);
+
+    const entry = element.querySelector('[data-testid="monitoring-menu-closely-monitored-entry"]');
+    expect(entry?.textContent?.trim()).toBe('/monitoring/closely-monitored Closely monitored');
+    const notificationsTitle = [...element.querySelectorAll('h3')].find(
+      (title) => title.textContent?.trim() === 'Notifications',
+    )!;
+    expect(entry!.compareDocumentPosition(notificationsTitle)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it('leaves the closely monitored entry out for a non-admin', async () => {
+    const { element } = await render([{ id: 'b', name: 'Bentonite' }], false);
+
+    expect(
+      element.querySelector('[data-testid="monitoring-menu-closely-monitored-entry"]'),
+    ).toBeNull();
   });
 });

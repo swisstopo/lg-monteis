@@ -1,4 +1,5 @@
 import { Component, inject, resource } from '@angular/core';
+import { PermissionsService } from '@core/auth/permissions.service';
 import { ExperimentService } from '@features/experiment/services/experiment.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RouteButton } from '@ui/buttons/route-button/route-button';
@@ -11,6 +12,8 @@ import { RouteButton } from '@ui/buttons/route-button/route-button';
 })
 export default class MonitoringMenu {
   private readonly experimentService = inject(ExperimentService);
+
+  protected readonly isAdmin = inject(PermissionsService).isAdmin;
 
   protected readonly writableExperiments = resource({
     loader: () => this.experimentService.findWritableExperiments(),

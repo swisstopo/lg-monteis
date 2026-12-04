@@ -1,0 +1,22 @@
+<h2 class="closely-monitored-page_title">
+  {{ 'notification.closelyMonitored.title' | translate }}
+</h2>
+<div class="closely-monitored-page_parameters">
+  @if (parameters.error()) {
+    <app-inline-error
+      [message]="'notification.closelyMonitored.error' | translate"
+    ></app-inline-error>
+  } @else if (parameters.hasValue() && parameters.value().length === 0) {
+    <p class="empty-state" data-testid="empty-state">
+      {{ 'notification.closelyMonitored.empty' | translate }}
+    </p>
+  } @else {
+    <app-table
+      [columns]="columns"
+      [rows]="parameters.value()"
+      [gridOptions]="gridOptions"
+      [getRowId]="getRowId"
+    >
+    </app-table>
+  }
+</div>

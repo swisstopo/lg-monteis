@@ -509,7 +509,8 @@
     "knowledge": "Knowledge",
     "monitoring": "Monitoring",
     "notifications": "Notifications",
-    "notificationsOf": "Notifications – {{name}}"
+    "notificationsOf": "Notifications – {{name}}",
+    "closelyMonitored": "Closely monitored"
   },
   "chart": {
     "error": {
@@ -538,7 +539,8 @@
     "measurements-table": "Measurements",
     "measurements-visualization": "Measurements 3D View",
     "fulcrumDocument": "Fulcrum Documents",
-    "notification": "Notifications {{name}}"
+    "notification": "Notifications {{name}}",
+    "closelyMonitored": "Closely monitored"
   },
   "tableHeader": {
     "search": "Search"
@@ -671,6 +673,18 @@
       "success": "Recipients saved successfully.",
       "empty": "No recipients: nobody gets the alarms of this experiment.",
       "not-eligible": "At least one selected user may no longer receive the alarms of this experiment. Reload the page and select again."
+    },
+    "closelyMonitored": {
+      "title": "Sensors closely monitored",
+      "column": {
+        "sensorName": "Sensor Name",
+        "experiment": "Experiment",
+        "latestReading": "Last measurement",
+        "details": "Details"
+      },
+      "openDetails": "Open details",
+      "empty": "No sensor parameter is Closely monitored yet",
+      "error": "Failed to load the closely monitored parameters."
     }
   }
 }
