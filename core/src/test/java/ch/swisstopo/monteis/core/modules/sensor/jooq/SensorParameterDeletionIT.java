@@ -16,7 +16,6 @@ import ch.swisstopo.monteis.core.modules.measurement.query.MeasurementCsvExportQ
 import ch.swisstopo.monteis.core.modules.measurement.query.MeasurementQuery;
 import ch.swisstopo.monteis.core.modules.notification.query.NotifyingParameterQuery;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.NotifyingParameterResponseDto;
-import ch.swisstopo.monteis.core.modules.overview.query.QueryInterface;
 import ch.swisstopo.monteis.core.modules.sensor.domain.AlarmLimits;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Coordinates;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Formula;
@@ -72,7 +71,6 @@ class SensorParameterDeletionIT {
   @Autowired private JooqSensorCsvExportQueryRepository sensorCsv;
   @Autowired private MeasurementQuery measurementQuery;
   @Autowired private MeasurementCsvExportQueryRepository measurementCsv;
-  @Autowired private QueryInterface overviewQuery;
   @Autowired private NotifyingParameterQuery notifyingParameterQuery;
   @Autowired private DSLContext dsl;
   @Autowired private PlatformTransactionManager transactionManager;
@@ -109,7 +107,7 @@ class SensorParameterDeletionIT {
     keptId = idOf(created, KEPT);
     removedId = idOf(created, REMOVED);
 
-    // newer than every seeded reading, so the overview would show them first
+    // newer than every seeded reading
     insertReadingAsPipeline(keptId, OffsetDateTime.now().plusMinutes(1));
     insertReadingAsPipeline(removedId, OffsetDateTime.now().plusMinutes(2));
 
@@ -245,14 +243,6 @@ class SensorParameterDeletionIT {
 
     assertThat(callAsAdmin(() -> measurementQuery.findChartData(keptId, from, to))).isPresent();
     assertThat(callAsAdmin(() -> measurementQuery.findChartData(removedId, from, to))).isEmpty();
-  }
-
-  @Test
-  void should_not_return_readings_of_the_removed_parameter_from_the_overview() {
-    assertThat(callAsAdmin(() -> overviewQuery.fetchRecentMetrics(10)))
-        .extracting(metric -> metric.sensorParameterId())
-        .contains(keptId)
-        .doesNotContain(removedId);
   }
 
   @Test

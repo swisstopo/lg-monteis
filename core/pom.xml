@@ -259,7 +259,7 @@
         <artifactId>flyway-maven-plugin</artifactId>
         <executions>
           <execution>
-            <!-- Migrates the one database as its owner monteis_ts, like every other Flyway run -->
+            <!-- Migrates the one database as its owner monteis, like every other Flyway run -->
             <id>flyway-migrate</id>
             <goals>
               <goal>migrate</goal>

@@ -162,8 +162,12 @@ class CqrsTaxonomyTest {
     classes()
         .that()
         .areAnnotatedWith(Repository.class)
-        .and()
-        .resideInAnyPackage("..overview..")
+        .and(
+            describe(
+                "implement a read-side port from a query package",
+                (JavaClass repository) ->
+                    repository.getRawInterfaces().stream()
+                        .anyMatch(port -> resideInAPackage("..query..").test(port))))
         .should()
         .haveSimpleNameEndingWith("QueryRepository")
         .because(

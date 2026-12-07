@@ -57,7 +57,7 @@ class ObservabilityConfigTest {
           RequestTimingFilter filter = filterFrom(context);
 
           assertThat(filter.shouldNotFilter(get("/actuator/health/liveness"))).isTrue();
-          assertThat(filter.shouldNotFilter(get("/api/overview/metrics"))).isFalse();
+          assertThat(filter.shouldNotFilter(get("/api/measurements"))).isFalse();
         });
   }
 

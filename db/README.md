@@ -23,7 +23,7 @@ Every environment starts with an empty database: only the schema is migrated, no
 
 ### Migration Role (DDL)
 
-* **DB_FLYWAY_USER** & **DB_FLYWAY_PWD**: role `monteis_ts`. It owns the database and therefore the schema `public`, and it owns every object Flyway creates.
+* **DB_FLYWAY_USER** & **DB_FLYWAY_PWD**: role `monteis`. It owns the database and therefore the schema `public`, and it owns every object Flyway creates.
 * **Why:** Only this role executes Flyway migrations. Separating it from the application roles ensures runtime applications cannot alter the database structure.
 
 ### Application Roles (DML)
@@ -38,16 +38,16 @@ Every environment starts with an empty database: only the schema is migrated, no
 
 The database roles are technical users, not business identities. Which experiments and readings a signed-in user sees is decided by row-level security from the context `RlsConnectionProvider` sets per transaction from the Keycloak groups.
 
-|     Role     |                                 Metadata tables                                  |                            JaVers `jv_*`                             |      `sensor_reading` and chunks       |              View `sensor_reading_secured`               |
-|--------------|----------------------------------------------------------------------------------|----------------------------------------------------------------------|----------------------------------------|----------------------------------------------------------|
-| `monteis_ts` | Owner, DDL (Flyway)                                                              | Owner                                                                | Owner, DDL                             | Owner                                                    |
-| `core`       | SELECT, INSERT, UPDATE, DELETE; `USAGE, SELECT` on sequences; RLS on every table | SELECT, INSERT, UPDATE, DELETE; `USAGE, SELECT` on sequences; no RLS | no access                              | SELECT only, filtered by `can_access_sensor` in the view |
-| `pipeline`   | no access                                                                        | no access                                                            | SELECT, INSERT, UPDATE, DELETE; no RLS | no access                                                |
+|    Role    |                                 Metadata tables                                  |                            JaVers `jv_*`                             |      `sensor_reading` and chunks       |              View `sensor_reading_secured`               |
+|------------|----------------------------------------------------------------------------------|----------------------------------------------------------------------|----------------------------------------|----------------------------------------------------------|
+| `monteis`  | Owner, DDL (Flyway)                                                              | Owner                                                                | Owner, DDL                             | Owner                                                    |
+| `core`     | SELECT, INSERT, UPDATE, DELETE; `USAGE, SELECT` on sequences; RLS on every table | SELECT, INSERT, UPDATE, DELETE; `USAGE, SELECT` on sequences; no RLS | no access                              | SELECT only, filtered by `can_access_sensor` in the view |
+| `pipeline` | no access                                                                        | no access                                                            | SELECT, INSERT, UPDATE, DELETE; no RLS | no access                                                |
 
 * `core` and `pipeline` have `USAGE` on `public`. No role is a member of `pg_read_all_data` or `pg_write_all_data`; only explicit grants apply.
-* The privileges of `core` on the metadata and `jv_*` tables come from `ALTER DEFAULT PRIVILEGES FOR ROLE monteis_ts IN SCHEMA public`. The baseline therefore revokes everything from `core` on `sensor_reading` and on `sensor_reading_secured`, and then grants only `SELECT` on the view.
+* The privileges of `core` on the metadata and `jv_*` tables come from `ALTER DEFAULT PRIVILEGES FOR ROLE monteis IN SCHEMA public`. The baseline therefore revokes everything from `core` on `sensor_reading` and on `sensor_reading_secured`, and then grants only `SELECT` on the view.
 * `pipeline` gets no default privileges, only the explicit grants on `sensor_reading` from the baseline.
-* There is no RLS on the hypertable `sensor_reading`: TimescaleDB refuses compression and continuous aggregates on a hypertable with row security. `core` reads it only through the view `sensor_reading_secured`, which runs with the rights of `monteis_ts` and filters by `can_access_sensor`. The view has no `security_barrier` (it would stop `ORDER BY ... LIMIT` from reaching the index); queries of `core` on it therefore compare only timestamp, IDs and `das_key`, see the comment in `V1__baseline.sql`. TimescaleDB copies the grants of the hypertable to its chunks, so `core` has no access to the chunks either.
+* There is no RLS on the hypertable `sensor_reading`: TimescaleDB refuses compression and continuous aggregates on a hypertable with row security. `core` reads it only through the view `sensor_reading_secured`, which runs with the rights of `monteis` and filters by `can_access_sensor`. The view has no `security_barrier` (it would stop `ORDER BY ... LIMIT` from reaching the index); queries of `core` on it therefore compare only timestamp, IDs and `das_key`, see the comment in `V1__baseline.sql`. TimescaleDB copies the grants of the hypertable to its chunks, so `core` has no access to the chunks either.
 * The schemas of TimescaleDB (`_timescaledb_internal` and others) keep their default `USAGE` for `PUBLIC`; revoking it breaks all queries.
 * `core` runs with `jit = off` (`ALTER ROLE core SET jit = off`): its queries are short, and JIT compilation cost more than a second on overestimated queries.
 * Every future continuous aggregate also gets privileges for `core` through the default privileges. It needs a `REVOKE` and its own filtered view.
@@ -59,12 +59,12 @@ The database roles are technical users, not business identities. Which experimen
 ### 1. AWS
 
 * **Initialization:** The empty database `monteis` with TimescaleDB, the three roles and the default privileges are provisioned by the infrastructure, with the same result as [`docker/dataset-init/init.sql`](../docker/dataset-init/init.sql).
-* **Migration:** Flyway runs as a standalone process (migration image) as `monteis_ts`, with `db/schema` as its only location.
+* **Migration:** Flyway runs as a standalone process (migration image) as `monteis`, with `db/schema` as its only location.
 
 ### 2. Local Development (Docker Compose)
 
 * **Initialization:** The database container mounts the [initialization script](../docker/dataset-init), which creates the extension, the roles and the default privileges.
-* **Migration:** A Flyway container runs alongside the database as `monteis_ts`. By default it applies `db/schema` and `db/seed`; with `FLYWAY_LOCATIONS=filesystem:/flyway/sql/schema` (the `*-empty` Make targets) it applies the schema only.
+* **Migration:** A Flyway container runs alongside the database as `monteis`. By default it applies `db/schema` and `db/seed`; with `FLYWAY_LOCATIONS=filesystem:/flyway/sql/schema` (the `*-empty` Make targets) it applies the schema only.
 
 ### 3. Integration Testing (Testcontainers & Spring Boot)
 

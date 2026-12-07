@@ -7,8 +7,8 @@
 -- Every environment starts empty from this file; db/seed is only applied locally
 -- and in Testcontainers, never in AWS.
 --
--- Runs as the owner role monteis_ts. The roles core and pipeline, the extension
--- timescaledb and the default privileges of monteis_ts for core come from the
+-- Runs as the owner role monteis. The roles core and pipeline, the extension
+-- timescaledb and the default privileges of monteis for core come from the
 -- database setup (docker/dataset-init/init.sql locally, the infrastructure in
 -- AWS), not from here.
 --
@@ -626,7 +626,7 @@ CREATE POLICY sensor_documents_delete ON sensor_documents FOR DELETE
 -- core has no privilege on sensor_reading and therefore none on its chunks
 -- (TimescaleDB copies the hypertable's grants to the chunks). core reads only
 -- through sensor_reading_secured. The view runs with the rights of its owner
--- monteis_ts (security_invoker is off), for which RLS on sensor_parameter does
+-- monteis (security_invoker is off), for which RLS on sensor_parameter does
 -- not apply, so it repeats the read rule of sensor_parameter_read itself:
 -- can_access_sensor(sensor_id). The functions read the transaction-local
 -- settings of the caller, so the filter follows the caller's context.
@@ -674,7 +674,7 @@ WHERE r.sensor_parameter_id IN (SELECT sp.id
 -- Grants
 --
 -- core gets SELECT, INSERT, UPDATE, DELETE on every table and view and USAGE,
--- SELECT on every sequence through the default privileges of monteis_ts
+-- SELECT on every sequence through the default privileges of monteis
 -- (database setup). On sensor_reading core gets nothing and on the view only
 -- SELECT. Every future continuous aggregate needs the same REVOKE and its own
 -- filtered view. pipeline has no default privileges and gets only sensor_reading.

@@ -8,9 +8,9 @@ skinparam ranksep 60
 component "core\n(DB-Rolle core)" as CORE
 component "pipeline\n(DB-Rolle pipeline)" as PIPE
 
-rectangle "PostgreSQL 18 + TimescaleDB: Datenbank monteis, Schema public, Owner monteis_ts" as DB {
+rectangle "PostgreSQL 18 + TimescaleDB: Datenbank monteis, Schema public, Owner monteis" as DB {
   rectangle "Metadaten-Tabellen (mit RLS)\n----\nexperiments, sensors,\nexperiment_sensor, Dokumente …" as META
-  rectangle "View sensor_reading_secured\n----\nläuft mit den Rechten von monteis_ts\nFilter: deleted_at IS NULL\nund can_access_sensor()\nohne security_barrier" as VIEW
+  rectangle "View sensor_reading_secured\n----\nläuft mit den Rechten von monteis\nFilter: deleted_at IS NULL\nund can_access_sensor()\nohne security_barrier" as VIEW
   rectangle "sensor_parameter (mit RLS)\n----\ndeleted_at = Soft-Delete" as SP
   database "Hypertable sensor_reading\n(ohne RLS)\n----\nChunks nach timestamp,\nKompression und Continuous\nAggregates möglich" as HT
 }

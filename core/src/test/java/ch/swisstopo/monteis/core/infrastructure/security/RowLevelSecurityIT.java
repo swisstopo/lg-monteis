@@ -3,6 +3,7 @@ package ch.swisstopo.monteis.core.infrastructure.security;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.ExperimentOrganisation.EXPERIMENT_ORGANISATION;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.ExperimentOwner.EXPERIMENT_OWNER;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.Experiments.EXPERIMENTS;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.Sensors.SENSORS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -12,12 +13,9 @@ import ch.swisstopo.monteis.core.itconfig.IT;
 import ch.swisstopo.monteis.core.itconfig.SecurityContextTestSupport;
 import ch.swisstopo.monteis.core.jooq.generated.routines.CanAccessExperiment;
 import ch.swisstopo.monteis.core.jooq.generated.routines.CanAccessSensor;
-import ch.swisstopo.monteis.core.modules.overview.jooq.OverviewQueryRepository;
-import ch.swisstopo.monteis.core.modules.overview.web.dto.ReadSimpleMetricDto;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Test;
@@ -48,8 +46,6 @@ class RowLevelSecurityIT {
       UUID.fromString("00000000-0000-7000-8000-000000000501");
 
   @Autowired private DSLContext dsl;
-
-  @Autowired private OverviewQueryRepository overviewQueryRepository;
 
   @Test
   @Transactional
@@ -269,8 +265,10 @@ class RowLevelSecurityIT {
   }
 
   private Set<String> fetchVisibleSensorCodes() {
-    List<ReadSimpleMetricDto> readings = overviewQueryRepository.fetchRecentMetrics(1000);
-    return readings.stream().map(ReadSimpleMetricDto::dasKey).collect(Collectors.toSet());
+    // core reads readings only through the view, so this is exactly what core can see
+    return dsl.selectDistinct(SENSOR_READING_SECURED.DAS_KEY)
+        .from(SENSOR_READING_SECURED)
+        .fetchSet(SENSOR_READING_SECURED.DAS_KEY);
   }
 
   // seed: alice is the only owner, of Alpha

@@ -106,12 +106,12 @@ include::../images/db-structure.puml[]
 
 | **PostgreSQL `monteis`:** Hypertable `sensor_reading` (Zeitreihen)
 | **Pipeline-Worker (Rolle `pipeline`):** Exklusives Schreibrecht für Sensordaten (`SELECT, INSERT, UPDATE, DELETE` nur auf `sensor_reading`). +
-**Flyway (Rolle `monteis_ts`):** Owner der Datenbank; DDL-Schema-Migrationen über das Migration-Image, ausserhalb der Applikationen.
+**Flyway (Rolle `monteis`):** Owner der Datenbank; DDL-Schema-Migrationen über das Migration-Image, ausserhalb der Applikationen.
 | **Spring Boot Backend (Rolle `core`):** Hat kein Recht auf `sensor_reading` und damit auf keinen ihrer Chunks. Liest die Zeitreihen ausschliesslich über den View `sensor_reading_secured`, der nur die Messwerte der für den Aufrufer sichtbaren Sensor-Parameter liefert.
 
 | **PostgreSQL `monteis`:** Metadaten-Tabellen und JaVers-Audit (`jv_*`)
 | **Spring Boot Backend (Rolle `core`):** Einziger Writer für System- und Sensorkonfigurationen zur Laufzeit. +
-**Flyway (Rolle `monteis_ts`):** DDL-Schema-Migrationen.
+**Flyway (Rolle `monteis`):** DDL-Schema-Migrationen.
 | **Spring Boot Backend (Rolle `core`):** Liest direkt, gefiltert durch Row-Level Security. Die Pipeline hat keinen Zugriff.
 
 | **AWS S3** (Rohdaten & Uploads)
