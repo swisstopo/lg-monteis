@@ -71,10 +71,11 @@ class RowLevelSecurityIT {
         List.of(EXPERIMENT_BETA),
         () -> {
           assertEquals(3, dsl.fetchCount(SENSORS), "Experiment 2 has exactly 3 linked sensors");
-          // PRESS-1&2 has no readings in the last 2 days, so it falls out of the 1000 most
-          // recent readings
           assertEquals(
-              Set.of("SOL_EXPERTS__DISP-2__displacement", "SOL_EXPERTS__FLOW-2__flow"),
+              Set.of(
+                  "SOL_EXPERTS__PRESS-1&2__pressure",
+                  "SOL_EXPERTS__DISP-2__displacement",
+                  "SOL_EXPERTS__FLOW-2__flow"),
               fetchVisibleSensorCodes());
         });
   }
@@ -97,11 +98,10 @@ class RowLevelSecurityIT {
     SecurityContextTestSupport.runAsAdmin(() -> {
       assertEquals(15, dsl.fetchCount(SENSORS), "Admin should see all seeded sensors");
       assertEquals(9, dsl.fetchCount(EXPERIMENTS), "Admin should see all seeded experiments");
-      // PRESS-1&2 has no readings in the last 2 days, so it falls out of the 1000 most recent
-      // readings
       assertEquals(
           Set.of(
               "SOL_EXPERTS__TEMP-1__temperature",
+              "SOL_EXPERTS__PRESS-1&2__pressure",
               "SOL_EXPERTS__DISP-2__displacement",
               "SOL_EXPERTS__FLOW-2__flow",
               "SOL_EXPERTS__FLOW-Admin__flow"),
