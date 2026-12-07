@@ -151,6 +151,7 @@ export default class MeasurementsTable {
     domLayout: 'normal',
     autoSizeStrategy: { type: 'fitCellContents' },
     getRowClass: (params) => measurementRowClass(params.data),
+    tooltipShowDelay: 300,
   };
 
   private readonly plottedIds = signal<string[]>([]);
