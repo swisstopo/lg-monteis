@@ -42,6 +42,7 @@ import ch.swisstopo.monteis.core.modules.sensor.domain.Sensor;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.AlarmLimitsDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.CoordinatesDto;
+import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.RangeLimitsDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.outbound.FormulaResponseDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.outbound.SensorTypeResponseDto;
 import java.io.Writer;
@@ -271,9 +272,18 @@ class MeasurementControllerTest {
             new CoordinatesDto(100.0, 200.0, 300.0),
             new AlarmLimitsDto(-50.0, 100.0),
             true,
+            3,
+            7200,
+            false,
+            new AlarmLimitsDto(-80.0, 150.0),
+            new RangeLimitsDto(-100.0, 200.0),
+            true,
             "Air temperature sensor near ventilation intake",
             List.of(new ChartPointDto(validFrom, 12.5)),
-            MeasurementStatus.CORRECT);
+            MeasurementStatus.CORRECT,
+            MeasurementStatus.TOO_HIGH,
+            MeasurementStatus.CORRECT,
+            true);
     PagedRequest parsed = new PagedRequest(0, 20, List.of(), Map.of());
     given(pagedRequestParser.parse(any())).willReturn(parsed);
     given(measurementService.getPagedMeasurements(parsed))
@@ -291,6 +301,18 @@ class MeasurementControllerTest {
         .andExpect(jsonPath("$.rows[0].sensorParameterId").value(SENSOR_ID.toString()))
         .andExpect(jsonPath("$.rows[0].dasKey").value("SOL_EXPERTS__TEMP-1__temperature"))
         .andExpect(jsonPath("$.rows[0].sensorName").value("monteis-001"))
+        .andExpect(jsonPath("$.rows[0].notificationActive").value(true))
+        .andExpect(jsonPath("$.rows[0].notificationTriggerCount").value(3))
+        .andExpect(jsonPath("$.rows[0].timeout").value(7200))
+        .andExpect(jsonPath("$.rows[0].closelyMonitored").value(false))
+        .andExpect(jsonPath("$.rows[0].specialAlarmLimits.lower").value(-80.0))
+        .andExpect(jsonPath("$.rows[0].specialAlarmLimits.upper").value(150.0))
+        .andExpect(jsonPath("$.rows[0].rangeLimits.lower").value(-100.0))
+        .andExpect(jsonPath("$.rows[0].rangeLimits.upper").value(200.0))
+        .andExpect(jsonPath("$.rows[0].alarmStatus").value("CORRECT"))
+        .andExpect(jsonPath("$.rows[0].specialAlarmStatus").value("TOO_HIGH"))
+        .andExpect(jsonPath("$.rows[0].rangeStatus").value("CORRECT"))
+        .andExpect(jsonPath("$.rows[0].timeoutStatus").value(true))
         .andExpect(jsonPath("$.rows[0].trend[0].value").value(12.5));
 
     then(pagedRequestParser).should().parse(any());
