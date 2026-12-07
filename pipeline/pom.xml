@@ -120,17 +120,7 @@
 
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-surefire-plugin</artifactId>
-      </plugin>
-
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
-      </plugin>
-
-      <plugin>
-        <groupId>com.diffplug.spotless</groupId>
-        <artifactId>spotless-maven-plugin</artifactId>
       </plugin>
 
       <plugin>
@@ -141,39 +131,11 @@
       <plugin>
         <groupId>org.codehaus.gmaven</groupId>
         <artifactId>groovy-maven-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>start-timescale-for-jooq</id>
-            <goals>
-              <goal>execute</goal>
-            </goals>
-            <phase>generate-sources</phase>
-            <configuration>
-              <source>${project.basedir}/../db/codegen/start-codegen-db.groovy</source>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
 
       <plugin>
         <groupId>org.flywaydb</groupId>
         <artifactId>flyway-maven-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>flyway-migrate-timescale-for-jooq</id>
-            <goals>
-              <goal>migrate</goal>
-            </goals>
-            <phase>generate-sources</phase>
-            <configuration>
-              <!--suppress UnresolvedMavenProperty -->
-              <url>${codegen.db.url}</url>
-              <locations>
-                <location>filesystem:${maven.multiModuleProjectDirectory}/db/schema</location>
-              </locations>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
 
       <plugin>
@@ -182,29 +144,10 @@
         <executions>
           <execution>
             <id>generate-jooq</id>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <phase>generate-sources</phase>
             <configuration>
-              <jdbc>
-                <!--suppress UnresolvedMavenProperty -->
-                <url>${codegen.db.url}</url>
-                <user>user</user>
-                <password>pwd</password>
-              </jdbc>
               <generator>
                 <database>
                   <includes>sensor_reading|measurement_status</includes>
-                  <forcedTypes>
-                    <forcedType>
-                      <!-- measurement_status uses the constant names of the contract's enum, so jOOQ maps it
-                           by name and the code only ever sees MeasurementStatus. -->
-                      <userType>ch.swisstopo.monteis.contracts.MeasurementStatus</userType>
-                      <enumConverter>true</enumConverter>
-                      <includeTypes>(?i:(public\.)?measurement_status)</includeTypes>
-                    </forcedType>
-                  </forcedTypes>
                 </database>
                 <target>
                   <packageName>ch.swisstopo.monteis.pipeline.jooq.generated</packageName>

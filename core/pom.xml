@@ -208,11 +208,6 @@
       </plugin>
 
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-surefire-plugin</artifactId>
-      </plugin>
-
-      <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
       </plugin>
@@ -223,16 +218,6 @@
       </plugin>
 
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-compiler-plugin</artifactId>
-      </plugin>
-
-      <plugin>
-        <groupId>com.diffplug.spotless</groupId>
-        <artifactId>spotless-maven-plugin</artifactId>
-      </plugin>
-
-      <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>build-helper-maven-plugin</artifactId>
       </plugin>
@@ -240,40 +225,11 @@
       <plugin>
         <groupId>org.codehaus.gmaven</groupId>
         <artifactId>groovy-maven-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>start-testcontainers</id>
-            <goals>
-              <goal>execute</goal>
-            </goals>
-            <phase>generate-sources</phase>
-            <configuration>
-              <source>${project.basedir}/../db/codegen/start-codegen-db.groovy</source>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
 
       <plugin>
         <groupId>org.flywaydb</groupId>
         <artifactId>flyway-maven-plugin</artifactId>
-        <executions>
-          <execution>
-            <!-- Migrates the one database as its owner monteis, like every other Flyway run -->
-            <id>flyway-migrate</id>
-            <goals>
-              <goal>migrate</goal>
-            </goals>
-            <phase>generate-sources</phase>
-            <configuration>
-              <!--suppress UnresolvedMavenProperty -->
-              <url>${codegen.db.url}</url>
-              <locations>
-                <location>filesystem:${maven.multiModuleProjectDirectory}/db/schema</location>
-              </locations>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
 
       <plugin>
@@ -282,17 +238,7 @@
         <executions>
           <execution>
             <id>generate-jooq</id>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <phase>generate-sources</phase>
             <configuration>
-              <jdbc>
-                <!--suppress UnresolvedMavenProperty -->
-                <url>${codegen.db.url}</url>
-                <user>user</user>
-                <password>pwd</password>
-              </jdbc>
               <generator>
                 <database>
                   <!-- TimescaleDB installs its API functions (show_chunks, time_bucket, ...) into
@@ -302,18 +248,12 @@
                     JOIN pg_depend d ON d.objid = p.oid AND d.deptype = 'e'
                     WHERE p.pronamespace = 'public'::regnamespace</excludeSql>
                   <recordVersionFields>VERSION|version</recordVersionFields>
-                  <forcedTypes>
+                  <!-- append: keeps the MeasurementStatus forced type of the parent -->
+                  <forcedTypes combine.children="append">
                     <forcedType>
                       <userType>ch.swisstopo.monteis.core.modules.sensor.domain.Unit</userType>
                       <enumConverter>true</enumConverter>
                       <includeExpression>(?i:sensor_parameter\.unit)</includeExpression>
-                    </forcedType>
-                    <forcedType>
-                      <!-- measurement_status uses the constant names of the contract's enum, so jOOQ maps it
-                           by name and the code only ever sees MeasurementStatus. -->
-                      <userType>ch.swisstopo.monteis.contracts.MeasurementStatus</userType>
-                      <enumConverter>true</enumConverter>
-                      <includeTypes>(?i:(public\.)?measurement_status)</includeTypes>
                     </forcedType>
                   </forcedTypes>
                 </database>

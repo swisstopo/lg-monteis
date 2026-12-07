@@ -163,10 +163,10 @@ class SensorReadingAccessPathIT {
 
   @Test
   void the_check_flags_a_direct_read() {
+    // one violation per chunk scan of the hypertable
     assertThat(planCheck().violations("select das_key from sensor_reading where das_key = 'x'"))
-        .singleElement()
-        .asString()
-        .contains("not reached through");
+        .isNotEmpty()
+        .allSatisfy(v -> assertThat(v).contains("not reached through"));
   }
 
   @Test
