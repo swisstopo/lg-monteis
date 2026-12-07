@@ -3,7 +3,7 @@ package ch.swisstopo.monteis.core.modules.sensor.jooq;
 import static ch.swisstopo.monteis.core.itconfig.SecurityContextTestSupport.callAsAdmin;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.EXPERIMENT_SENSOR;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
-import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading.SENSOR_READING;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -155,6 +155,11 @@ class SensorParameterDeletionIT {
   void should_hide_the_readings_of_the_removed_parameter_from_core() {
     assertThat(visibleReadingsOf(keptId)).isPositive();
     assertThat(visibleReadingsOf(removedId)).isZero();
+    // hidden, not deleted: the readings stay in sensor_reading
+    assertThat(
+            readAsAdmin(() ->
+                dsl.fetchCount(SENSOR_READING, SENSOR_READING.SENSOR_PARAMETER_ID.eq(removedId))))
+        .isPositive();
   }
 
   @Test
@@ -330,10 +335,19 @@ class SensorParameterDeletionIT {
             .fetchSingle(SENSOR_PARAMETER.DELETED_AT));
   }
 
+  /**
+   * The readings core can see: only through a parameter that is not soft-deleted (see "Sensor
+   * readings: read access" in db/schema/V1__baseline.sql).
+   */
   private int visibleReadingsOf(UUID parameterId) {
     return readAsAdmin(() ->
         dsl.fetchCount(
-            SENSOR_READING_SECURED, SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(parameterId)));
+            dsl.select(SENSOR_READING.TIMESTAMP)
+                .from(SENSOR_PARAMETER)
+                .join(SENSOR_READING)
+                .on(SENSOR_READING.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
+                .where(SENSOR_PARAMETER.ID.eq(parameterId))
+                .and(SENSOR_PARAMETER.DELETED_AT.isNull())));
   }
 
   private void insertReadingAsPipeline(UUID parameterId, OffsetDateTime timestamp) {

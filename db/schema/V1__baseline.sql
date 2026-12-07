@@ -14,8 +14,8 @@
 --
 -- Not carried over on purpose: postgres_fdw, the server timescale_server, its
 -- user mapping and the foreign table raw_sensor_reading. sensor_reading is a
--- local hypertable without RLS; core reads it only through the view
--- sensor_reading_secured (see "Sensor readings: read access" below).
+-- local hypertable without RLS; core reads it only through sensor_parameter
+-- (see "Sensor readings: read access" below).
 -- =============================================================================
 
 
@@ -616,58 +616,30 @@ CREATE POLICY sensor_documents_delete ON sensor_documents FOR DELETE
 
 -- sensor_reading has no RLS on purpose: TimescaleDB refuses compression and
 -- continuous aggregates on a hypertable with row security, and both are planned
--- (arc42, runtime view, scenario 8). Read access for core goes through the view
--- sensor_reading_secured below instead.
-
-
+-- (arc42, runtime view, scenario 8).
+--
 -- -----------------------------------------------------------------------------
 -- Sensor readings: read access
 --
--- core has no privilege on sensor_reading and therefore none on its chunks
--- (TimescaleDB copies the hypertable's grants to the chunks). core reads only
--- through sensor_reading_secured. The view runs with the rights of its owner
--- monteis (security_invoker is off), for which RLS on sensor_parameter does
--- not apply, so it repeats the read rule of sensor_parameter_read itself:
--- can_access_sensor(sensor_id). The functions read the transaction-local
--- settings of the caller, so the filter follows the caller's context.
+-- core may only SELECT sensor_reading (see Grants), and the database does not
+-- filter it. core reads readings only through the parameters it can see: every
+-- query starts from sensor_parameter, whose policy sensor_parameter_read applies
+-- can_access_sensor(sensor_id), filters deleted_at IS NULL itself (the policy
+-- cannot, see sensor_parameter.deleted_at) and reaches sensor_reading only by
+-- sensor_reading.sensor_parameter_id = sensor_parameter.id, for example in a
+-- LATERAL subquery. Readings without a parameter (sensor_parameter_id NULL) and
+-- readings of soft-deleted parameters are therefore never read.
 --
--- The filter is an IN subselect, not a join: PostgreSQL computes the set of
--- visible parameters once (hashed subplan) and checks every reading against it,
--- instead of calling can_access_sensor once per reading. Readings without a
--- parameter (sensor_parameter_id NULL) and readings of soft-deleted parameters
--- never match and stay invisible.
+-- The rule lives in the queries of core, not in the database. The integration
+-- test SensorReadingAccessPathIT guards it: it lists the classes of core that
+-- read sensor_reading, plans every one of their queries as core and fails when a
+-- scan of sensor_reading (or one of its chunks) is not driven by a filtered scan
+-- of sensor_parameter.
 --
--- No security_barrier, on purpose. With the barrier the caller's
--- ORDER BY ... LIMIT does not reach the index, so every read path that asks for
--- the newest readings reads and sorts all visible readings. Measured on 20
--- million rows (db-migration.md, A4.9): up to 78 s with the barrier, under
--- 60 ms without it.
--- The price: without the barrier PostgreSQL may evaluate a condition of the
--- caller before the filter of the view. For leakproof conditions (comparisons
--- on timestamp, uuid and text, the only ones core uses today) that reveals
--- nothing. A non-leakproof function in a condition (for example one that raises
--- an error containing the value) could see readings the filter hides. Queries
--- of core on this view therefore compare only timestamp, IDs and das_key; check
--- every new query with EXPLAIN. The option can be switched with
--- ALTER VIEW ... SET (security_barrier = ...) in a later migration.
---
--- The column list is fixed when the view is created: a new column in
--- sensor_reading needs the view to be recreated.
+-- Reading directly (not through a view) lets ORDER BY ... LIMIT reach the index
+-- (sensor_parameter_id, timestamp), so the newest reading of a parameter is one
+-- index lookup (db/perf).
 -- -----------------------------------------------------------------------------
-
-CREATE VIEW sensor_reading_secured AS
-SELECT r."timestamp",
-       r.das_key,
-       r.raw_value,
-       r.norm_value,
-       r.version,
-       r.status,
-       r.sensor_parameter_id
-FROM sensor_reading r
-WHERE r.sensor_parameter_id IN (SELECT sp.id
-                                FROM sensor_parameter sp
-                                WHERE sp.deleted_at IS NULL
-                                  AND can_access_sensor(sp.sensor_id));
 
 
 -- -----------------------------------------------------------------------------
@@ -675,12 +647,12 @@ WHERE r.sensor_parameter_id IN (SELECT sp.id
 --
 -- core gets SELECT, INSERT, UPDATE, DELETE on every table and view and USAGE,
 -- SELECT on every sequence through the default privileges of monteis
--- (database setup). On sensor_reading core gets nothing and on the view only
--- SELECT. Every future continuous aggregate needs the same REVOKE and its own
--- filtered view. pipeline has no default privileges and gets only sensor_reading.
+-- (database setup). On sensor_reading core gets only SELECT (see "Sensor
+-- readings: read access"); every future continuous aggregate needs the same
+-- REVOKE and GRANT and is guarded by the same test. pipeline has no default
+-- privileges and gets only sensor_reading.
 -- -----------------------------------------------------------------------------
 
 REVOKE ALL ON sensor_reading FROM core;
-REVOKE ALL ON sensor_reading_secured FROM core;
-GRANT SELECT ON sensor_reading_secured TO core;
+GRANT SELECT ON sensor_reading TO core;
 GRANT SELECT, INSERT, UPDATE, DELETE ON sensor_reading TO pipeline;

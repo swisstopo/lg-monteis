@@ -13,7 +13,7 @@ fork
   :Parameter ist überall unsichtbar;
 fork again
   :core liest Messwerte;
-  :View ""sensor_reading_secured""\nfiltert ""deleted_at IS NULL"";
+  :Abfragen von core lesen Messwerte nur über\nParameter mit ""deleted_at IS NULL"";
   :Messwerte sind unsichtbar,\nbleiben aber gespeichert;
 fork again
   :pipeline schreibt;

@@ -4,7 +4,7 @@ import static ch.swisstopo.monteis.core.jooq.generated.Tables.EXPERIMENTS;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.EXPERIMENT_SENSOR;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSORS;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
-import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading.SENSOR_READING;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.DAS_KEY_VALUE;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.LATEST_READINGS;
 import static org.jooq.impl.DSL.row;
@@ -47,9 +47,9 @@ public class ParameterAlarmRowQueryRepository implements ParameterAlarmRowQuery 
                       SENSOR_PARAMETER.UNIT.convertFrom(unit -> Unit.valueOf(unit.name())))
                   .mapping(ParameterAlarmRowParameterDto::new),
               row(
-                      LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP),
-                      LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE),
-                      LATEST_READINGS.field(SENSOR_READING_SECURED.STATUS))
+                      LATEST_READINGS.field(SENSOR_READING.TIMESTAMP),
+                      LATEST_READINGS.field(SENSOR_READING.NORM_VALUE),
+                      LATEST_READINGS.field(SENSOR_READING.STATUS))
                   // left join => all null row, mapped to no reading instead of an empty one
                   .mapping((timestamp, value, status) ->
                       timestamp == null

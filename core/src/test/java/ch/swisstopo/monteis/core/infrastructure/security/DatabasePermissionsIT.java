@@ -1,7 +1,7 @@
 package ch.swisstopo.monteis.core.infrastructure.security;
 
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
-import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading.SENSOR_READING;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -17,6 +17,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.jooq.DSLContext;
+import org.jooq.Record1;
+import org.jooq.SelectConditionStep;
 import org.jooq.exception.DataAccessException;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Test;
@@ -26,10 +28,13 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The grants of the merged database (MON-250) and the filter of {@code sensor_reading_secured}.
- * There is no row-level security on the hypertable {@code sensor_reading}: only the missing grant
- * keeps {@code core} away from it and from its chunks, so a drifting grant, or a view that
- * filters differently from the policy {@code sensor_parameter_read}, must fail here.
+ * The grants of the merged database (MON-250) and the access path of {@code core} to the readings.
+ * There is no row-level security on the hypertable {@code sensor_reading} and {@code core} may read
+ * all of it: {@code core} sees only the readings of the parameters the policy {@code
+ * sensor_parameter_read} lets it see, because it reads them only through {@code sensor_parameter}
+ * (see "Sensor readings: read access" in {@code db/schema/V1__baseline.sql};
+ * SensorReadingAccessPathIT checks that every query of core does). A drifting grant, or an access
+ * path that filters differently from the policy, must fail here.
  */
 @IT
 class DatabasePermissionsIT {
@@ -96,8 +101,9 @@ class DatabasePermissionsIT {
   }
 
   @Test
-  void should_keep_core_away_from_sensor_reading_and_its_chunks() {
-    assertThat(hasAnyOf(coreUser, "sensor_reading", CRUD)).isFalse();
+  void should_let_core_only_read_sensor_reading_and_its_chunks() {
+    assertThat(hasAllOf(coreUser, "sensor_reading", "SELECT")).isTrue();
+    assertThat(hasAnyOf(coreUser, "sensor_reading", "INSERT, UPDATE, DELETE")).isFalse();
 
     List<String> chunks =
         asOwner(db ->
@@ -110,35 +116,29 @@ class DatabasePermissionsIT {
                 .into(String.class));
     assertThat(chunks)
         .isNotEmpty()
-        .allSatisfy(chunk -> assertThat(hasAnyOf(coreUser, chunk, CRUD)).isFalse());
-
-    assertDenied(() -> as(coreUser, corePwd, db -> db.fetch("SELECT 1 FROM sensor_reading")));
-    assertDenied(() -> as(coreUser, corePwd, db -> db.fetch("SELECT 1 FROM " + chunks.getFirst())));
-  }
-
-  @Test
-  void should_let_core_only_read_the_secured_view() {
-    assertThat(hasAllOf(coreUser, "sensor_reading_secured", "SELECT")).isTrue();
-    assertThat(hasAnyOf(coreUser, "sensor_reading_secured", "INSERT, UPDATE, DELETE")).isFalse();
+        .allSatisfy(
+            chunk -> assertThat(hasAnyOf(coreUser, chunk, "INSERT, UPDATE, DELETE")).isFalse());
 
     assertDenied(() ->
         as(
             coreUser,
             corePwd,
-            db -> db.execute("DELETE FROM sensor_reading_secured WHERE das_key = 'none'")));
+            db -> db.execute("DELETE FROM sensor_reading WHERE das_key = 'none'")));
+    assertDenied(() ->
+        as(
+            coreUser,
+            corePwd,
+            db -> db.execute("DELETE FROM " + chunks.getFirst() + " WHERE das_key = 'none'")));
   }
 
   @Test
   void should_grant_pipeline_crud_on_sensor_reading_only() {
     assertThat(hasAllOf(pipelineUser, "sensor_reading", CRUD)).isTrue();
-    assertThat(hasAnyOf(pipelineUser, "sensor_reading_secured", CRUD)).isFalse();
     assertThat(metadataTables())
         .allSatisfy(table -> assertThat(hasAnyOf(pipelineUser, table, CRUD)).isFalse());
 
     assertDenied(
         () -> as(pipelineUser, pipelinePwd, db -> db.fetch("SELECT 1 FROM sensor_parameter")));
-    assertDenied(() ->
-        as(pipelineUser, pipelinePwd, db -> db.fetch("SELECT 1 FROM sensor_reading_secured")));
   }
 
   @Test
@@ -154,22 +154,46 @@ class DatabasePermissionsIT {
                 .isFalse());
   }
 
+  /**
+   * Documents what the access path replaces: the database itself does not filter the readings, a
+   * query of core that reads sensor_reading without going through sensor_parameter sees all of
+   * them, even without a context.
+   */
   @Test
-  void should_return_nothing_through_the_view_without_a_context() {
+  void should_not_filter_sensor_reading_itself() {
+    int readable =
+        as(
+            coreUser,
+            corePwd,
+            db -> db.fetchSingle("SELECT count(*) FROM sensor_reading").get(0, int.class));
+
+    assertThat(readable).isPositive();
+  }
+
+  @Test
+  void should_return_nothing_through_the_parameter_without_a_context() {
     int visible =
         as(
             coreUser,
             corePwd,
-            db -> db.fetchSingle("SELECT count(*) FROM sensor_reading_secured").get(0, int.class));
+            db ->
+                db.fetchSingle(
+                        """
+                        SELECT count(*) FROM sensor_parameter sp
+                        JOIN sensor_reading r ON r.sensor_parameter_id = sp.id
+                        WHERE sp.deleted_at IS NULL
+                        """)
+                    .get(0, int.class));
 
     assertThat(visible).isZero();
   }
 
   @Test
-  void should_filter_the_view_exactly_like_the_policy_on_sensor_parameter() {
+  void should_show_through_the_parameter_exactly_the_readings_the_policy_allows() {
     Set<UUID> parametersWithReadings = parametersWithReadings();
 
-    Set<UUID> forAdmin = SecurityContextTestSupport.callAsAdmin(this::parametersVisibleInTheView);
+    Set<UUID> forAdmin =
+        SecurityContextTestSupport.callAsAdmin(this::parametersWithReadingsThroughTheParameter);
     assertThat(forAdmin)
         .isNotEmpty()
         .isEqualTo(
@@ -180,7 +204,7 @@ class DatabasePermissionsIT {
     SecurityContextTestSupport.runAsUser(
         List.of(SeedData.EXPERIMENT_ALPHA),
         () -> {
-          Set<UUID> forAlphaReader = parametersVisibleInTheView();
+          Set<UUID> forAlphaReader = parametersWithReadingsThroughTheParameter();
           assertThat(forAlphaReader)
               .isNotEmpty()
               .isEqualTo(intersection(parametersVisibleByPolicy(), parametersWithReadings));
@@ -201,7 +225,8 @@ class DatabasePermissionsIT {
                 INSERT INTO sensor_reading ("timestamp", das_key, raw_value, sensor_parameter_id)
                 VALUES (now(), 'permissions-it-unassigned', 1.0, NULL)
                 """));
-    assertThat(SecurityContextTestSupport.callAsAdmin(this::parametersVisibleInTheView))
+    assertThat(
+            SecurityContextTestSupport.callAsAdmin(this::parametersWithReadingsThroughTheParameter))
         .contains(PARAMETER_WITH_READINGS);
 
     asOwner(db ->
@@ -209,15 +234,16 @@ class DatabasePermissionsIT {
             "UPDATE sensor_parameter SET deleted_at = now() WHERE id = ?",
             PARAMETER_WITH_READINGS));
 
-    assertThat(SecurityContextTestSupport.callAsAdmin(this::parametersVisibleInTheView))
+    assertThat(
+            SecurityContextTestSupport.callAsAdmin(this::parametersWithReadingsThroughTheParameter))
         .doesNotContain(PARAMETER_WITH_READINGS)
         .doesNotContainNull();
     int unassignedVisible =
         SecurityContextTestSupport.callAsAdmin(() ->
             inTransaction(() ->
                 dsl.fetchCount(
-                    SENSOR_READING_SECURED,
-                    SENSOR_READING_SECURED.DAS_KEY.eq("permissions-it-unassigned"))));
+                    readingsThroughTheParameter()
+                        .and(SENSOR_READING.DAS_KEY.eq("permissions-it-unassigned")))));
     assertThat(unassignedVisible).isZero();
   }
 
@@ -242,11 +268,18 @@ class DatabasePermissionsIT {
                 .into(UUID.class)));
   }
 
-  private Set<UUID> parametersVisibleInTheView() {
+  /** The access path of core: readings only through a parameter that is not soft-deleted. */
+  private SelectConditionStep<Record1<UUID>> readingsThroughTheParameter() {
+    return dsl.select(SENSOR_READING.SENSOR_PARAMETER_ID)
+        .from(SENSOR_PARAMETER)
+        .join(SENSOR_READING)
+        .on(SENSOR_READING.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
+        .where(SENSOR_PARAMETER.DELETED_AT.isNull());
+  }
+
+  private Set<UUID> parametersWithReadingsThroughTheParameter() {
     return inTransaction(() ->
-        dsl.selectDistinct(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID)
-            .from(SENSOR_READING_SECURED)
-            .fetchSet(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID));
+        new HashSet<>(readingsThroughTheParameter().fetch(SENSOR_READING.SENSOR_PARAMETER_ID)));
   }
 
   private Set<UUID> parametersVisibleByPolicy() {

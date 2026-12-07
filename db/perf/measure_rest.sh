@@ -6,7 +6,6 @@
 # LOCAL ONLY. See db/perf/README.md.
 #
 # Usage: measure_rest.sh <container> <db> [runs]
-#   BARRIER=on     measures with security_barrier switched on (restored to off afterwards)
 #   CORE=http://localhost:8080  KEYCLOAK=http://localhost:8081/auth
 #   MAX_TIME=330   curl timeout per request in seconds
 #   ONLY=<regex>   measures only the requests whose name (as printed) matches, e.g. ONLY='^(page|export|sensor)'
@@ -14,15 +13,10 @@
 # Prints one line per request and caller: first run, median of the remaining runs, bytes, status.
 set -euo pipefail
 CONTAINER=$1; DB=$2; RUNS=${3:-5}
-BARRIER=${BARRIER:-off}; MAX_TIME=${MAX_TIME:-330}; ONLY=${ONLY:-}
+MAX_TIME=${MAX_TIME:-330}; ONLY=${ONLY:-}
 CORE=${CORE:-http://localhost:8080}; KEYCLOAK=${KEYCLOAK:-http://localhost:8081/auth}
 
 psql_su() { docker exec -i "$CONTAINER" psql -U user -d "$DB" -v ON_ERROR_STOP=1 -At "$@"; }
-
-if [ "$BARRIER" = on ]; then
-  psql_su -c "ALTER VIEW sensor_reading_secured SET (security_barrier = true)" > /dev/null
-  trap 'psql_su -c "ALTER VIEW sensor_reading_secured RESET (security_barrier)" > /dev/null' EXIT
-fi
 
 # A generated parameter of bob's experiment (Keycloak group "Experiment Beta/read", experiment
 # ...0302 of the seed): visible to bob and to admin-user.
@@ -51,7 +45,7 @@ run() { # name user path [curl -G --data-urlencode arguments ...]
   if [ -n "$ONLY" ] && ! [[ $name =~ $ONLY ]]; then return; fi
   local times=() bytes status out
   for r in $(seq 1 "$RUNS"); do
-    # A fresh token per request: a run with security_barrier can outlast the token's lifetime.
+    # A fresh token per request: a slow run can outlast the token's lifetime.
     local tok; tok=$(token "$user")
     out=$(curl -s -o /dev/null -G --max-time "$MAX_TIME" -H "Authorization: Bearer $tok" \
       -w '%{time_total} %{size_download} %{http_code}' "$CORE$path" "$@" || true)
@@ -68,7 +62,7 @@ run() { # name user path [curl -G --data-urlencode arguments ...]
     "$name" "${times[0]}" "$median" "$bytes" "$status"
 }
 
-echo "security_barrier=$BARRIER runs=$RUNS parameter=$PARAM_ID sensor=$SENSOR_ID newest=$NEWEST"
+echo "runs=$RUNS parameter=$PARAM_ID sensor=$SENSOR_ID newest=$NEWEST"
 for ctx in none one all; do
   case $ctx in
     none) user=basis-user ;;

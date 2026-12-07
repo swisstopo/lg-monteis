@@ -10,16 +10,14 @@ component "pipeline\n(DB-Rolle pipeline)" as PIPE
 
 rectangle "PostgreSQL 18 + TimescaleDB: Datenbank monteis, Schema public, Owner monteis" as DB {
   rectangle "Metadaten-Tabellen (mit RLS)\n----\nexperiments, sensors,\nexperiment_sensor, Dokumente …" as META
-  rectangle "View sensor_reading_secured\n----\nläuft mit den Rechten von monteis\nFilter: deleted_at IS NULL\nund can_access_sensor()\nohne security_barrier" as VIEW
   rectangle "sensor_parameter (mit RLS)\n----\ndeleted_at = Soft-Delete" as SP
   database "Hypertable sensor_reading\n(ohne RLS)\n----\nChunks nach timestamp,\nKompression und Continuous\nAggregates möglich" as HT
 }
 
 CORE -down-> META : CRUD,\ngefiltert durch RLS
-CORE -down-> VIEW : nur SELECT
+CORE -down-> SP : liest sichtbare Parameter\n(RLS, deleted_at IS NULL)
+CORE -down-> HT : nur SELECT, ungefiltert;\nnur über sensor_parameter_id\nsichtbarer Parameter
 PIPE -down-> HT : SELECT, INSERT,\nUPDATE, DELETE
-VIEW -down-> HT : liest
-VIEW -left-> SP : prüft Sichtbarkeit
 HT -left-> SP : FK sensor_parameter_id\nON DELETE SET NULL
 
 META -[hidden]down- SP
@@ -30,12 +28,13 @@ note left of CORE
   app.read_all_experiments, app.write_all_experiments,
   app.read_experiment_ids, app.write_experiment_ids;
   RLS-Policies und can_access_sensor() lesen sie.
-  <color:red>✗ kein Grant auf sensor_reading</color>
+  Messwerte nur über sichtbare Parameter,
+  geprüft durch SensorReadingAccessPathIT
+  <color:red>✗ kein Schreibrecht auf sensor_reading</color>
 end note
 
 note right of PIPE
   ohne Benutzerkontext
   <color:red>✗ kein Grant auf Metadaten</color>
-  <color:red>und auf den View</color>
 end note
 @enduml

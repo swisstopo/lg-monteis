@@ -60,15 +60,15 @@ from "public"."sensors"
                              "public"."sensor_parameter"."deleted_at" is null)
          left outer join "public"."formulas" on "public"."sensor_parameter"."formula_id" = "public"."formulas"."id"
          left outer join "public"."sensor_types" on "public"."sensor_parameter"."type_id" = "public"."sensor_types"."id"
-         left outer join lateral (select "public"."sensor_reading_secured"."timestamp",
-                                         "public"."sensor_reading_secured"."norm_value",
-                                         "public"."sensor_reading_secured"."raw_value",
-                                         "public"."sensor_reading_secured"."das_key",
-                                         "public"."sensor_reading_secured"."status"
-                                  from "public"."sensor_reading_secured"
-                                  where "public"."sensor_reading_secured"."sensor_parameter_id" =
+         left outer join lateral (select "public"."sensor_reading"."timestamp",
+                                         "public"."sensor_reading"."norm_value",
+                                         "public"."sensor_reading"."raw_value",
+                                         "public"."sensor_reading"."das_key",
+                                         "public"."sensor_reading"."status"
+                                  from "public"."sensor_reading"
+                                  where "public"."sensor_reading"."sensor_parameter_id" =
                                         "public"."sensor_parameter"."id"
-                                  order by "public"."sensor_reading_secured"."timestamp"
+                                  order by "public"."sensor_reading"."timestamp"
                                       desc fetch next 1 rows only) as "latest_readings" on true
 where "public"."sensors"."id" = cast(:'sensor_id' as uuid)
 order by "public"."sensor_parameter"."id" asc;

@@ -39,7 +39,7 @@ Es werden zwei Ablauf-Varianten unterschieden, abhängig davon, ob zusätzliche 
 ** Es werden *keine* Domänen-Objekte (`Entities`) verwendet.
 ** Das Repository nutzt die volle Stärke von jOOQ, um hochoptimierte SQL-Joins (z.B. über Sensoren, Experimente und Boreholes) auszuführen.
 ** Module, die dieses Pattern nutzen, verwenden den Suffix `QueryRepository` (statt `Repository`), um visuell zu signalisieren, dass hier kein Aggregate-Root zurückgegeben wird.
-** Die Sicherheitsfilterung (Row-Level-Security) erfolgt unabhängig von dieser Entscheidung immer auf Datenbankebene über native Postgres-RLS-Policies (siehe Abschnitt "Core-API Datenzugriff & Sicherheit"), nie im Service oder Repository. Das Weglassen des Service hat daher keinen Einfluss auf die Zugriffskontrolle.
+** Die Sicherheitsfilterung (Row-Level-Security) erfolgt unabhängig von dieser Entscheidung auf Datenbankebene über native Postgres-RLS-Policies (siehe Abschnitt "Core-API Datenzugriff & Sicherheit"), nie im Service. Einzige Ausnahme sind die Messwerte in `sensor_reading`: sie filtert die Zugriffsregel in den Abfragen der Repositories (siehe "Lesezugriff auf Messwerte"). Das Weglassen des Service hat daher keinen Einfluss auf die Zugriffskontrolle.
 
 ==== Zusammenfassung der Vorteile
 * *Performance:* Native SQL-Joins direkt in DTOs ohne den Overhead von Objekt-Instanziierungen im Java-Speicher.
@@ -70,7 +70,7 @@ Die Authorities benennen, was der Aufrufer darf und wie weit, nicht die Rolle; R
 - **Zentrale Berechtigungslogik (`MonteisJwtAuthenticationConverter`):** Der Converter entscheidet alle Implikationen einmal (`experiment:write` ergibt `experiment:read`, `:all` leert die ID-Listen); das `MonteisAuthenticationToken` trägt nur noch das Ergebnis: die Authorities sowie `readExperimentIds` und `writeExperimentIds`. Alle anderen prüfen genau eine Authority oder eine von zweien: die Filterchain mit dem Standard-`hasAuthority(...)`/`hasAnyAuthority(...)` von Spring Security, `GET /api/me` und der RLS-Sitzungskontext (`RlsConnectionProvider`) über das Token. Einzige Ausnahme sind die Schreibzugriffe auf ein Experiment: dort fragt `ExperimentWriteAuthorizationManager` das Token mit `canWriteExperiment(id)` nach der Experiment-ID aus dem Pfad. Ist keine oder eine fremde `Authentication` gebunden, setzt `RlsConnectionProvider` keinen Zugriff (*fail closed*); das ist die einzige Stelle, die das prüfen muss, weil `/api/me` nur authentifiziert erreichbar ist.
 
 - **Hybrides Durchsetzungsmodell (Filterchain plus RLS):** Berechtigungen werden an zwei Stellen durchgesetzt, siehe ADR in Kap. 9.
-** *Lesen und Experiment-Updates* entscheidet die Datenbank: `RlsConnectionProvider` liest bei jeder Connection-Beschaffung das gebundene Token und schreibt das Ergebnis transaktionslokal (`set_config(..., true)`) als vier Einstellungen auf die Verbindung: `app.read_all_experiments` (`true` bei `experiment:read:all`) und `app.write_all_experiments` (`true` bei `experiment:write:all`), beide gesetzt für Admins und den Systemkontext, `app.read_experiment_ids` (lesbare Experimente) und `app.write_experiment_ids` (bearbeitbare Experimente, immer eine Teilmenge der lesbaren). Ist ein Flag gesetzt, bleibt die zugehörige Liste leer. Die SQL-Funktionen lesen nur diese vier Einstellungen; welche Experimente bearbeitet werden dürfen, entscheidet die Policy `experiments_update ... WITH CHECK`. Fehlt eine Einstellung oder ist sie leer, gibt es keinen Zugriff (*fail closed*). Native RLS-Policies auf `sensors`/`experiments` sowie der View `sensor_reading_secured` für die Hypertable `sensor_reading` filtern Zeilen serverseitig — der jOOQ-Code selbst enthält keine Berechtigungslogik. Weil der Kontext transaktionslokal ist, muss jede RLS-relevante Repository-Methode innerhalb einer Spring-Transaktion laufen (`@Transactional(readOnly = true)`).
+** *Lesen und Experiment-Updates* entscheidet die Datenbank: `RlsConnectionProvider` liest bei jeder Connection-Beschaffung das gebundene Token und schreibt das Ergebnis transaktionslokal (`set_config(..., true)`) als vier Einstellungen auf die Verbindung: `app.read_all_experiments` (`true` bei `experiment:read:all`) und `app.write_all_experiments` (`true` bei `experiment:write:all`), beide gesetzt für Admins und den Systemkontext, `app.read_experiment_ids` (lesbare Experimente) und `app.write_experiment_ids` (bearbeitbare Experimente, immer eine Teilmenge der lesbaren). Ist ein Flag gesetzt, bleibt die zugehörige Liste leer. Die SQL-Funktionen lesen nur diese vier Einstellungen; welche Experimente bearbeitet werden dürfen, entscheidet die Policy `experiments_update ... WITH CHECK`. Fehlt eine Einstellung oder ist sie leer, gibt es keinen Zugriff (*fail closed*). Native RLS-Policies auf `sensors`/`experiments`/`sensor_parameter` filtern Zeilen serverseitig — der jOOQ-Code selbst enthält keine Berechtigungslogik. Die Hypertable `sensor_reading` trägt keine RLS: `core` liest Messwerte nur über die so gefilterten Sensor-Parameter (siehe "Lesezugriff auf Messwerte" unten). Weil der Kontext transaktionslokal ist, muss jede RLS-relevante Repository-Methode innerhalb einer Spring-Transaktion laufen (`@Transactional(readOnly = true)`).
 ** *Übrige Schreibzugriffe* sperrt die Filterchain (`SecurityConfig`). Die Regeln gelten in dieser Reihenfolge, die erste passende gewinnt: `ERROR`-Dispatches sind erlaubt, damit ein Fehler nicht ein zweites Mal autorisiert wird; öffentlich sind `/actuator/**`, `/swagger-ui/**` und `/v3/api-docs/**`; `/api/experiments/{id}/owner-candidates` erfordert `experiment:write:all`; `PUT /api/experiments/{id}`, `/api/experiments/{id}/recipients` und `/api/experiments/{id}/notifying-parameters` (alle Methoden, auch Lesen) und `POST`/`DELETE` von Experiment-Dokumenten erfordern `experiment:write:all` oder die Experiment-ID aus dem Pfad in den bearbeitbaren IDs (`ExperimentWriteAuthorizationManager`), dieselbe Regel prüfen nochmals `experiments_update` bzw. `experiment_documents_insert`/`_delete`; `POST`/`DELETE` von Sensor-Dokumenten erfordern `experiment:write` oder `experiment:write:all`, welcher Sensor erlaubt ist, die Insert- und Delete-Policy von `sensor_documents` mit der SQL-Funktion `can_write_an_experiment_of_sensor`; `POST /api/fulcrum-sync` erfordert nur Authentifizierung; `POST /api/sensors/fulcrum-refresh` erfordert ebenfalls `experiment:write` oder `experiment:write:all`, welche Sensoren aktualisiert werden, begrenzt nur RLS beim Lesen (Ausnahme in der ADR "Hybride Durchsetzung" in Kap. 9, die Werte kommen nur aus Fulcrum); `/api/closely-monitored/parameters` und `/api/closely-monitored/recipients` erfordern für alle Methoden `experiment:write:all`; jeder übrige `POST`/`PUT`/`PATCH`/`DELETE` (Experiment anlegen, Sensoren schreiben usw.) erfordert `experiment:write:all`; alles andere erfordert nur Authentifizierung. Ein Test (`EndpointCoverageTest`) prüft, dass jedes Controller-Mapping einer dieser Regeln explizit zugeordnet ist.
 
 - **Session und CSRF:** `core` nimmt heute nur Bearer-Token im `Authorization`-Header an, später kommen Cookies dazu. Die Filterchain behält deshalb die Standardwerte von Spring Security: Sessions nach Bedarf (`IF_REQUIRED`, bei 401 wird der Request in der `HttpSession` gespeichert) und CSRF-Schutz für alle schreibenden Requests. Requests mit Bearer-Token nimmt der Resource Server vom CSRF-Check aus, weil der Browser diesen Header nie automatisch mitschickt; geprüft werden nur Requests ohne Bearer-Token, also künftig die mit Cookie. Spring Security erzeugt keine Observations (`SecurityObservationSettings.noObservations()`), die Laufzeit eines Requests misst `http.server.requests` weiterhin. Das JWT prüft Spring Security mit dem lokal gecachten JWK-Set (`jwk-set-uri`, kein Discovery-Aufruf), ein Cache für decodierte Tokens ist bewusst nicht vorgesehen.
@@ -78,6 +78,24 @@ Die Authorities benennen, was der Aufrufer darf und wie weit, nicht die Rolle; R
 - **404/403-Semantik:** Ein Experiment, das nicht existiert oder das RLS ausblendet, ergibt beim Lesen und beim Update dieselbe Antwort 404 mit `ErrorDto` (`target: GLOBAL`, `messageKey: object.not-found`, leere `params`) — die Existenz wird also nicht verraten. Eine Ablehnung in der Filterchain (`MonteisAccessDeniedHandler`, WARN-Log mit Methode, Pfad und `sub`, ohne Token- oder Claim-Inhalte) und eine RLS-Ablehnung (SQLSTATE 42501) ergeben beide 403 mit `ErrorDto` (`target: GLOBAL`, `messageKey: access.denied`).
 
 - **Frontend-seitige Sichtbarkeit (rein kosmetisch):** Der Endpunkt `GET /api/me` (`CurrentUserController`) projiziert die Berechtigungen des Aufrufers als `CurrentUserDto` (`canWriteAllExperiments` = `experiment:write:all`, `writeExperimentIds` — leer bei `canWriteAllExperiments`). Das Angular-Frontend blendet darüber z. B. "Experiment erstellen/bearbeiten"-Buttons und das Sensor-Menü aus. Das ist ausschliesslich UX-Komfort — die eigentliche Durchsetzung bleibt vollständig serverseitig (siehe oben); ein Bypass dieser UI-Ausblendung führt zu keinem unautorisierten Zugriff.
+
+==== Lesezugriff auf Messwerte
+
+Die Hypertable `sensor_reading` trägt keine RLS (TimescaleDB lehnt sonst Kompression und Continuous Aggregates ab), und `core` darf sie ganz lesen. Welche Messwerte ein Aufrufer sieht, entscheidet deshalb nicht die Datenbank, sondern eine Regel für jede Abfrage von `core` auf Messwerte (ADR "Lesezugriff auf Messwerte nur über `sensor_parameter` statt gefiltertem View" in Kap. 9):
+
+* Die Abfrage beginnt bei `sensor_parameter`; die Policy `sensor_parameter_read` (`can_access_sensor`) lässt nur die sichtbaren Parameter durch.
+* Sie filtert `deleted_at IS NULL` selbst (die Policy kann es nicht, siehe "Soft-Delete von Sensor-Parametern").
+* Sie erreicht `sensor_reading` nur über `sensor_reading.sensor_parameter_id = sensor_parameter.id`, mit einem Inner Join oder als Nullable-Seite eines Outer Joins. Für den neuesten Messwert je Parameter steht `LatestReadingProjections.LATEST_READINGS` bereit (`LEFT JOIN LATERAL ... LIMIT 1`, liest über den Index `(sensor_parameter_id, timestamp)` genau einen Messwert).
+
+Messwerte ohne Parameter und Messwerte soft gelöschter Parameter werden so nie gelesen.
+
+`SensorReadingAccessPathIT` setzt die Regel im Build durch:
+
+* Er führt alle Lesepfade von `core` auf Messwerte aus, lässt jede dabei erzeugte Abfrage als `core` planen und schlägt fehl, wenn ein Scan von `sensor_reading` oder einem Chunk nicht über einen sichtbaren, nicht gelöschten Parameter erreicht wird. Geprüft wird der Plan, nicht der Java-Code.
+* Er schlägt fehl, wenn eine neue Klasse Messwerte liest oder eine Methode eine Abfrage auf Messwerte ausführt, die der IT nicht ausführt. Neue Lesepfade gehören deshalb in den IT.
+* Er schlägt fehl, wenn ein String-Literal im Code von `core` `sensor_reading` nennt: Plain SQL auf Messwerte ist nicht erlaubt.
+
+Eine Änderung an diesem IT selbst prüft nur das Review.
 
 === Experiment-Owner und Benutzerdaten aus Keycloak (MON-177)
 In der DB steht pro Owner nur die Keycloak-User-ID (`experiment_owner(experiment_id, user_id)`). Name und E-Mail holt `core` bei jeder Anzeige aus Keycloak, so landen keine Personendaten in unserer DB und es gibt nichts, das veralten kann.
@@ -593,7 +611,7 @@ Diese Entkopplung von Inbound-Key (volatil, DAS-spezifisch) und Persistenz-Refer
 
 ==== Soft-Delete von Sensor-Parametern
 
-Ein entfernter Sensor-Parameter wird nicht gelöscht, sondern bekommt `deleted_at = now()` und bleibt als Zeile bestehen. So behalten seine Messwerte einen gültigen Fremdschlüssel. `core` filtert ihn in allen Lesepfaden im Code (`deleted_at IS NULL`), der View `sensor_reading_secured` blendet seine Messwerte aus. Die Pipeline schreibt bis zum Folgeticket MON-265 weiter unter seiner ID. Wird unter demselben Alias ein neuer Parameter angelegt (der Unique-Index auf `(sensor_id, das_parameter_alias)` gilt nur für nicht gelöschte Parameter), übernimmt er über das Reprocessing die ganze Messreihe des DAS-Keys. Ein Wiederherstellen gibt es nicht. Hintergrund siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9.
+Ein entfernter Sensor-Parameter wird nicht gelöscht, sondern bekommt `deleted_at = now()` und bleibt als Zeile bestehen. So behalten seine Messwerte einen gültigen Fremdschlüssel. `core` filtert ihn in allen Lesepfaden im Code (`deleted_at IS NULL`); weil `core` Messwerte nur über nicht gelöschte Sensor-Parameter liest, sind auch seine Messwerte unsichtbar. Die Pipeline schreibt bis zum Folgeticket MON-265 weiter unter seiner ID. Wird unter demselben Alias ein neuer Parameter angelegt (der Unique-Index auf `(sensor_id, das_parameter_alias)` gilt nur für nicht gelöschte Parameter), übernimmt er über das Reprocessing die ganze Messreihe des DAS-Keys. Ein Wiederherstellen gibt es nicht. Hintergrund siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9.
 
 [plantuml, soft-delete-flow, format="svg"]
 ....
@@ -604,7 +622,7 @@ include::../images/soft-delete-flow.puml[]
 
 Das Schema der TimeScaleDB für die hochfrequenten Zeitreihendaten umfasst neben der Hypertable auch die Continuous Aggregates (Downsampling-Buckets) und die Retention-Policies für das Daten-Lebenszyklus-Management.
 
-NOTE: Die Hypertable trägt keine Row-Level Security, weil TimescaleDB Kompression und Continuous Aggregates auf einer Hypertable mit RLS ablehnt. `core` hat kein Recht auf `sensor_reading` und liest die Messwerte nur über den gefilterten View `sensor_reading_secured`. Jeder Continuous Aggregate erhält über die Default Privileges von `monteis` automatisch Rechte für `core`. Er braucht deshalb ein `REVOKE ALL ... FROM core` und einen eigenen gefilterten View, sonst liest `core` ihn ungefiltert. Kompression, Continuous Aggregates, Retention- und Refresh-Policies unten sind ein Konzept und noch nicht Teil von `db/schema/V1__baseline.sql`.
+NOTE: Die Hypertable trägt keine Row-Level Security, weil TimescaleDB Kompression und Continuous Aggregates auf einer Hypertable mit RLS ablehnt. `core` darf `sensor_reading` nur lesen und liest die Messwerte nur über sichtbare Sensor-Parameter (siehe "Lesezugriff auf Messwerte" unten). Jeder Continuous Aggregate erhält über die Default Privileges von `monteis` automatisch CRUD-Rechte für `core`. Er braucht deshalb `REVOKE ALL ... FROM core` und `GRANT SELECT ... TO core`, und seine Abfragen müssen dieselbe Zugriffsregel einhalten und in `SensorReadingAccessPathIT` aufgenommen werden. Kompression, Continuous Aggregates, Retention- und Refresh-Policies unten sind ein Konzept und noch nicht Teil von `db/schema/V1__baseline.sql`.
 
 [source,sql]
 ----
@@ -650,19 +668,10 @@ CREATE INDEX sensor_reading_sensor_parameter_time_idx
 -- Ohne Default-Index auf (timestamp DESC): der Primaerschluessel beginnt bereits mit timestamp.
 SELECT create_hypertable('sensor_reading', 'timestamp', create_default_indexes => FALSE);
 
--- 4. Lesezugriff fuer core: gefilterter View statt RLS auf der Hypertable
-CREATE VIEW sensor_reading_secured AS
-SELECT r."timestamp", r.das_key, r.raw_value, r.norm_value, r.version, r.status,
-       r.sensor_parameter_id
-FROM sensor_reading r
-WHERE r.sensor_parameter_id IN (SELECT sp.id
-                                FROM sensor_parameter sp
-                                WHERE sp.deleted_at IS NULL
-                                  AND can_access_sensor(sp.sensor_id));
-
+-- 4. Rechte: core liest nur (ohne Filter der Datenbank, Zugriff nur ueber
+--    sensor_parameter, siehe "Lesezugriff auf Messwerte"), pipeline schreibt
 REVOKE ALL ON sensor_reading FROM core;
-REVOKE ALL ON sensor_reading_secured FROM core;
-GRANT SELECT ON sensor_reading_secured TO core;
+GRANT SELECT ON sensor_reading TO core;
 GRANT SELECT, INSERT, UPDATE, DELETE ON sensor_reading TO pipeline;
 
 
@@ -885,7 +894,7 @@ Das Backend wird strikt in verschiedene Test-Ebenen unterteilt (Test-Pyramide), 
 * **Web-Schicht (Controller Tests):** Für die REST-Schnittstellen verwenden wir das Spring Boot Slice-Testing (`@WebMvcTest`) in Kombination mit `MockMvc`. Dadurch testen wir das korrekte HTTP-Routing, Input-Validierungen, HTTP-Statuscodes und die JSON-Serialisierung/-Deserialisierung. Die zugrundeliegende Business-Logik (Services) wird auf dieser Ebene via `@MockBean` gemockt, um den Application Context klein und performant zu halten.
 * **Business-Logik (Unit Tests):** Die eigentliche Fachlogik (Services, Mapper und Configurations) wird isoliert über klassische Unit-Tests mit **JUnit 5** und **Mockito** getestet. Externe Systemgrenzen und die Datenbank (Persistenzschicht) werden auf dieser Ebene konsequent gemockt.
 * **Persistenzschicht (Integration Tests):** Die Persistenzschicht (jOOQ-Repositories) wird von den normalen Unit-Tests ausgeschlossen. Stattdessen nutzen wir **Spring Boot Testcontainers**, um die echten Datenbanken als isolierte Docker-Container hochzufahren.
-** **Eine Datenbank:** Die Testcontainers fahren eine einzige TimescaleDB-Instanz (`timescale/timescaledb:latest-pg18`) mit dem Init-Skript `docker/dataset-init/init.sql` hoch, das die Rollen `monteis`, `core` und `pipeline` anlegt. Die Tests laufen als `core` bzw. `pipeline`, nicht als Superuser. `DatabasePermissionsIT` prüft die Rechte beider Rollen und dass der View `sensor_reading_secured` dieselben Sensor-Parameter freigibt wie die Policy `sensor_parameter_read`.
+** **Eine Datenbank:** Die Testcontainers fahren eine einzige TimescaleDB-Instanz (`timescale/timescaledb:latest-pg18`) mit dem Init-Skript `docker/dataset-init/init.sql` hoch, das die Rollen `monteis`, `core` und `pipeline` anlegt. Die Tests laufen als `core` bzw. `pipeline`, nicht als Superuser. `DatabasePermissionsIT` prüft die Rechte beider Rollen und dass der Zugriff über `sensor_parameter` genau die Messwerte freigibt, die die Policy `sensor_parameter_read` erlaubt. `SensorReadingAccessPathIT` prüft die Pläne aller Abfragen von `core` auf `sensor_reading` (siehe "Lesezugriff auf Messwerte").
 ** **Testdaten-Management:** Flyway baut das Schema aus `db/schema` auf. Core-Tests bekommen zusätzlich die Seed-Daten aus `db/seed`, Pipeline-Tests nur das Schema. In AWS läuft nur `db/schema`.
 
 ==== End-to-End Testing (E2E)

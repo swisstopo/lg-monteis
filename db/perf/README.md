@@ -23,24 +23,23 @@ docker cp db/perf/generate_readings.sql timescale-db:/tmp/
 docker exec timescale-db psql -U user -d monteis -v params=500 -v days=10 -v rows=20000000 -f /tmp/generate_readings.sql
 ```
 
-## Measure the overview query
-
-`measure_overview.sh` runs the current and the previous form of the overview query with `EXPLAIN (ANALYZE, BUFFERS)` for a caller without visible readings, with one experiment and with all experiments, and prints the first and the median execution time. `SET ROLE` does not apply role settings, so `jit = off` of the role `core` has to be passed explicitly:
-
-```shell
-EXTRA="SET LOCAL jit = off;" db/perf/measure_overview.sh timescale-db monteis /tmp/explain-overview 5
-```
-
 ## Measure all read paths
 
-`measure_read_paths.sh` measures the read paths of `core` on `sensor_reading_secured` that the webapp uses, for the same three callers: the measurement table (first page with the default sort, first page sorted by newest measurement in both directions, filter "newest measurement before today" as page and row count, trend of the last 4 days), the CSV export of the measurement table, the sensor detail and the chart (10 days as the webapp proposes, the whole range, `das_key` of the newest reading). The unfiltered row count reads no readings and is not measured. "Now" is the newest reading plus one second, so the generated data looks like live operation. The SQL in `read-paths/` is the SQL jOOQ generates, taken from the log of the ITs (`-Dlogging.level.org.jooq.tools.LoggerListener=DEBUG`), with the values replaced by psql variables; the filtered and the export queries are built from the same parts, with the condition and select list `core` adds. When a query in `core` changes, take its SQL from the log again.
+`measure_read_paths.sh` measures the read paths of `core` on `sensor_reading` that the webapp uses, for a caller without visible readings, with one experiment and with all experiments: the measurement table (first page with the default sort, first page sorted by newest measurement in both directions, filter "newest measurement before today" as page and row count, trend of the last 4 days), the CSV export of the measurement table, the sensor detail and the chart (10 days as the webapp proposes, the whole range, the parameter with the `das_key` of its newest reading). The unfiltered row count reads no readings and is not measured. `core` reads `sensor_reading` only through `sensor_parameter` (see "Sensor readings: read access" in `db/schema/V1__baseline.sql`), and so do the queries here. "Now" is the newest reading plus one second, so the generated data looks like live operation. The SQL in `read-paths/` is the SQL jOOQ generates, taken from the log of the ITs (`-Dlogging.level.org.jooq.tools.LoggerListener=DEBUG`), with the values replaced by psql variables; the filtered and the export queries are built from the same parts, with the condition and select list `core` adds. When a query in `core` changes, take its SQL from the log again.
 
 ```shell
 COLD=1 db/perf/measure_read_paths.sh timescale-db monteis /tmp/explain-read-paths 5
-BARRIER=on COLD=1 db/perf/measure_read_paths.sh timescale-db monteis /tmp/explain-read-paths-barrier 5
 ```
 
-`COLD=1` restarts the database before the first run of every query, which empties PostgreSQL's buffer cache but not the page cache of the operating system. `BARRIER=on` switches `security_barrier` on for the measurement and resets it afterwards.
+`COLD=1` restarts the database before the first run of every query, which empties PostgreSQL's buffer cache but not the page cache of the operating system.
+
+## Measure the first page of the measurement table
+
+`measure_find_paged.sh` measures `MeasurementQueryRepository.findPaged` for the first page (100 rows, default sort, no filter) without the trend: the page query and the unfiltered row count, as `core` sends them, for the same three callers. Unlike `measure_read_paths.sh` it times the real execution with psql (`\timing`, planning included) instead of `EXPLAIN ANALYZE`.
+
+```shell
+db/perf/measure_find_paged.sh timescale-db monteis 5
+```
 
 ## Clean up
 

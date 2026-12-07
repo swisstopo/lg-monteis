@@ -3,7 +3,8 @@ package ch.swisstopo.monteis.core.infrastructure.security;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.ExperimentOrganisation.EXPERIMENT_ORGANISATION;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.ExperimentOwner.EXPERIMENT_OWNER;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.Experiments.EXPERIMENTS;
-import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorParameter.SENSOR_PARAMETER;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading.SENSOR_READING;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.Sensors.SENSORS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -265,10 +266,14 @@ class RowLevelSecurityIT {
   }
 
   private Set<String> fetchVisibleSensorCodes() {
-    // core reads readings only through the view, so this is exactly what core can see
-    return dsl.selectDistinct(SENSOR_READING_SECURED.DAS_KEY)
-        .from(SENSOR_READING_SECURED)
-        .fetchSet(SENSOR_READING_SECURED.DAS_KEY);
+    // core reads readings only through sensor_parameter (see "Sensor readings: read access" in
+    // db/schema/V1__baseline.sql), so this is exactly what core can see
+    return dsl.selectDistinct(SENSOR_READING.DAS_KEY)
+        .from(SENSOR_PARAMETER)
+        .join(SENSOR_READING)
+        .on(SENSOR_READING.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
+        .where(SENSOR_PARAMETER.DELETED_AT.isNull())
+        .fetchSet(SENSOR_READING.DAS_KEY);
   }
 
   // seed: alice is the only owner, of Alpha

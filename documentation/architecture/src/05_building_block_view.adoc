@@ -93,7 +93,7 @@ Um Datenintegrität und das Single-Point-of-Truth-Prinzip zu wahren, gelten für
 
 **Architektonische Besonderheit (eine Datenbank für Zeitreihen und Metadaten):** Sensordaten und Metadaten liegen in derselben PostgreSQL-Datenbank `monteis` mit der Erweiterung TimescaleDB, in einem einzigen Schema. Die Messwerte stehen in der Hypertable `sensor_reading`, die Metadaten in gewöhnlichen Tabellen. `sensor_reading.sensor_parameter_id` ist ein Fremdschlüssel auf `sensor_parameter` (`ON DELETE SET NULL`). Backend und Pipeline greifen mit je einem Connection Pool und einer eigenen DB-Rolle auf dieselbe Datenbank zu (siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9).
 
-Die Durchsetzung der Datenintegrität und strikter Zugriffsverbote erfolgt nicht im Applikationscode, sondern direkt auf Datenbankebene. Hierfür werden spezifische Datenbank-Rollen (DB-Roles) und restriktive Privilegien (Grants) konfiguriert. Eine Ausnahme ist dokumentiert: Der View `sensor_reading_secured` läuft ohne `security_barrier`; gegen den damit möglichen Seitenkanal schützt zusätzlich der Code von `core`, abgesichert durch `SensorReadingSecuredLeakproofIT` (siehe ADR "Eine Datenbank für Metadaten und Zeitreihen" in Kap. 9).
+Die Durchsetzung der Datenintegrität und strikter Zugriffsverbote erfolgt nicht im Applikationscode, sondern direkt auf Datenbankebene. Hierfür werden spezifische Datenbank-Rollen (DB-Roles) und restriktive Privilegien (Grants) konfiguriert. Eine Ausnahme ist dokumentiert: Die Messwerte in `sensor_reading` filtert nicht die Datenbank, sondern die Zugriffsregel in den Abfragen von `core` (nur über sichtbare Sensor-Parameter), abgesichert durch `SensorReadingAccessPathIT` (siehe ADR "Lesezugriff auf Messwerte nur über `sensor_parameter` statt gefiltertem View" in Kap. 9).
 
 [plantuml, db-structure, format="svg"]
 ....
@@ -107,7 +107,7 @@ include::../images/db-structure.puml[]
 | **PostgreSQL `monteis`:** Hypertable `sensor_reading` (Zeitreihen)
 | **Pipeline-Worker (Rolle `pipeline`):** Exklusives Schreibrecht für Sensordaten (`SELECT, INSERT, UPDATE, DELETE` nur auf `sensor_reading`). +
 **Flyway (Rolle `monteis`):** Owner der Datenbank; DDL-Schema-Migrationen über das Migration-Image, ausserhalb der Applikationen.
-| **Spring Boot Backend (Rolle `core`):** Hat kein Recht auf `sensor_reading` und damit auf keinen ihrer Chunks. Liest die Zeitreihen ausschliesslich über den View `sensor_reading_secured`, der nur die Messwerte der für den Aufrufer sichtbaren Sensor-Parameter liefert.
+| **Spring Boot Backend (Rolle `core`):** Darf `sensor_reading` und ihre Chunks nur lesen (`SELECT`), ohne Filter durch die Datenbank. Liest die Zeitreihen ausschliesslich über die für den Aufrufer sichtbaren Sensor-Parameter: jede Abfrage beginnt bei `sensor_parameter` (RLS), filtert `deleted_at IS NULL` und erreicht die Messwerte über `sensor_parameter_id`.
 
 | **PostgreSQL `monteis`:** Metadaten-Tabellen und JaVers-Audit (`jv_*`)
 | **Spring Boot Backend (Rolle `core`):** Einziger Writer für System- und Sensorkonfigurationen zur Laufzeit. +
@@ -126,4 +126,4 @@ include::../images/db-structure.puml[]
 | **Administratoren:** Exklusiver Lesezugriff, rein für die Notfall-Wiederherstellung (Disaster Recovery) von Originaldaten.
 |===
 
-Obwohl sämtliche Lesezugriffe des Backends auf PostgreSQL über dieselbe DB-Rolle (`core`) laufen, filtert eine zusätzliche Row-Level-Security-Schicht diese Zugriffe transparent pro Aufrufer nach Experiment-Zugehörigkeit — Admins sehen alles, reguläre Nutzer nur ihre eigenen Experimente. Für die Messwerte übernimmt der View `sensor_reading_secured` diese Filterung, weil die Hypertable keine RLS trägt. Details dazu in Kap. 8 ("Core-API Datenzugriff & Sicherheit") und in der Migration `db/schema/V1__baseline.sql`.
+Obwohl sämtliche Lesezugriffe des Backends auf PostgreSQL über dieselbe DB-Rolle (`core`) laufen, filtert eine zusätzliche Row-Level-Security-Schicht diese Zugriffe transparent pro Aufrufer nach Experiment-Zugehörigkeit — Admins sehen alles, reguläre Nutzer nur ihre eigenen Experimente. Die Hypertable der Messwerte trägt keine RLS; `core` liest Messwerte nur über die durch RLS gefilterten Sensor-Parameter, und `SensorReadingAccessPathIT` prüft jede dieser Abfragen. Details dazu in Kap. 8 ("Core-API Datenzugriff & Sicherheit") und in der Migration `db/schema/V1__baseline.sql`.

@@ -8,8 +8,8 @@
 
 -- The schemas of TimescaleDB (_timescaledb_internal and others) keep their
 -- default USAGE for PUBLIC: every role needs them, revoking it breaks all queries.
--- Chunks are protected by the grants instead: core has none on sensor_reading
--- (see V1__baseline.sql).
+-- Chunks are protected by the grants instead: core may only read sensor_reading
+-- and pipeline nothing else (see V1__baseline.sql).
 CREATE EXTENSION IF NOT EXISTS timescaledb;
 
 -- Owner of the database and of schema public (owned by pg_database_owner since
@@ -23,7 +23,7 @@ CREATE ROLE core WITH LOGIN ENCRYPTED PASSWORD 'pwd_core';
 CREATE ROLE pipeline WITH LOGIN ENCRYPTED PASSWORD 'pwd_pipeline';
 
 -- No JIT for core: its queries are short, but the planner overestimates some of
--- them (LATERAL over sensor_reading_secured) and then spends more than a second
+-- them (LATERAL over sensor_reading) and then spends more than a second
 -- compiling a query that runs in a few milliseconds (db-migration.md, A4.9).
 -- Applies to every new connection of core.
 ALTER ROLE core SET jit = off;
@@ -31,8 +31,7 @@ ALTER ROLE core SET jit = off;
 GRANT USAGE ON SCHEMA public TO core, pipeline;
 
 -- core reads and writes every table monteis creates; V1__baseline.sql takes
--- sensor_reading away from core again and grants only the view
--- sensor_reading_secured. pipeline gets no default privileges, only the explicit
+-- sensor_reading away from core again and grants only SELECT on it. pipeline gets no default privileges, only the explicit
 -- grants on sensor_reading from the baseline.
 ALTER DEFAULT PRIVILEGES FOR ROLE monteis IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO core;

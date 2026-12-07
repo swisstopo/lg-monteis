@@ -247,7 +247,8 @@ package "Hypertable (TimescaleDB)" <<Database>> {
       //Schema. sensor_parameter_id wird der Pipeline via Kafka//
       //Config-Objekt mitgeteilt, ist NULL bis zum Backfill und//
       //ist ein FK auf Sensor_Parameter.id (ON DELETE SET NULL).//
-      //core liest nur ueber den View sensor_reading_secured.//
+      //core liest nur ueber sichtbare Sensor_Parameter (Join auf//
+      //sensor_parameter_id, deleted_at IS NULL), ohne RLS.//
     }
 }
 

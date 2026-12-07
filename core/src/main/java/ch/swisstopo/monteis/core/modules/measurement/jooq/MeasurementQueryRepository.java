@@ -1,7 +1,7 @@
 package ch.swisstopo.monteis.core.modules.measurement.jooq;
 
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.*;
-import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading.SENSOR_READING;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.DAS_KEY;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.LATEST_READINGS;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.TIMED_OUT;
@@ -64,10 +64,10 @@ public class MeasurementQueryRepository implements MeasurementQuery {
           Map.entry("sensorName", SENSORS.NAME),
           Map.entry(
               "newestMeasurement",
-              Objects.requireNonNull(LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP))),
+              Objects.requireNonNull(LATEST_READINGS.field(SENSOR_READING.TIMESTAMP))),
           Map.entry(
               "measureValue",
-              Objects.requireNonNull(LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE))),
+              Objects.requireNonNull(LATEST_READINGS.field(SENSOR_READING.NORM_VALUE))),
           Map.entry("unit", SENSOR_PARAMETER.UNIT),
           Map.entry("sensorType", SENSOR_TYPES.NAME),
           Map.entry("coordinates.x", SENSORS.X),
@@ -134,16 +134,22 @@ public class MeasurementQueryRepository implements MeasurementQuery {
   public Optional<ChartDataResponseDto> findChartData(
       UUID id, OffsetDateTime from, OffsetDateTime to) {
 
+    // the das_key of the newest reading comes with the parameter: LATEST_READINGS is correlated to
+    // the parameter row, so it is read only for a parameter the caller can see
+    Field<String> latestDasKey = LATEST_READINGS.field(SENSOR_READING.DAS_KEY);
     var parameterInfo =
         dsl.select(
                 SENSOR_PARAMETER.ID,
                 SENSOR_PARAMETER.NAME,
                 SENSOR_PARAMETER.DAS_PARAMETER_ALIAS,
                 SENSOR_PARAMETER.UNIT,
-                SENSORS.NAME)
+                SENSORS.NAME,
+                latestDasKey)
             .from(SENSOR_PARAMETER)
             .join(SENSORS)
             .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
+            .leftJoin(LATEST_READINGS)
+            .on(trueCondition())
             .where(SENSOR_PARAMETER.ID.eq(id))
             .and(SENSOR_PARAMETER.DELETED_AT.isNull())
             .fetchOne();
@@ -152,27 +158,24 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       return Optional.empty();
     }
 
+    // readings only through the parameter: RLS on sensor_parameter decides what the caller sees
+    // (see "Sensor readings: read access" in db/schema/V1__baseline.sql)
     List<ChartPointDto> points =
-        dsl.select(SENSOR_READING_SECURED.TIMESTAMP, SENSOR_READING_SECURED.NORM_VALUE)
-            .from(SENSOR_READING_SECURED)
-            // sensor_reading_secured links via sensor_parameter.id /
-            // sensor_reading.sensor_parameter_id
-            // (both UUID, globally unique) - see db/schema/V1__baseline.sql.
-            .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(id))
-            .and(SENSOR_READING_SECURED.TIMESTAMP.between(from, to))
-            .orderBy(SENSOR_READING_SECURED.TIMESTAMP.asc())
+        dsl.select(SENSOR_READING.TIMESTAMP, SENSOR_READING.NORM_VALUE)
+            .from(SENSOR_PARAMETER)
+            .join(SENSOR_READING)
+            .on(SENSOR_READING.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
+            .where(SENSOR_PARAMETER.ID.eq(id))
+            .and(SENSOR_PARAMETER.DELETED_AT.isNull())
+            .and(SENSOR_READING.TIMESTAMP.between(from, to))
+            .orderBy(SENSOR_READING.TIMESTAMP.asc())
             .fetch(mapping(ChartPointDto::new));
 
     String combinedName =
         parameterInfo.get(SENSORS.NAME) + " - " + parameterInfo.get(SENSOR_PARAMETER.NAME);
 
     String dasKey =
-        dsl.select(SENSOR_READING_SECURED.DAS_KEY)
-            .from(SENSOR_READING_SECURED)
-            .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(id))
-            .orderBy(SENSOR_READING_SECURED.TIMESTAMP.desc())
-            .limit(1)
-            .fetchOptional(SENSOR_READING_SECURED.DAS_KEY)
+        Optional.ofNullable(parameterInfo.get(latestDasKey))
             .orElseGet(() -> parameterInfo.get(SENSOR_PARAMETER.DAS_PARAMETER_ALIAS));
 
     return Optional.of(
@@ -199,9 +202,9 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                 EXPERIMENTS.NAME,
                 SENSORS.NAME,
                 SENSOR_PARAMETER.NAME,
-                LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP),
-                LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE),
-                LATEST_READINGS.field(SENSOR_READING_SECURED.STATUS),
+                LATEST_READINGS.field(SENSOR_READING.TIMESTAMP),
+                LATEST_READINGS.field(SENSOR_READING.NORM_VALUE),
+                LATEST_READINGS.field(SENSOR_READING.STATUS),
                 SENSOR_PARAMETER.UNIT,
                 SENSOR_TYPES.NAME,
                 SENSORS.X,
@@ -298,19 +301,21 @@ public class MeasurementQueryRepository implements MeasurementQuery {
     OffsetDateTime trendFrom = OffsetDateTime.now(clock).minusDays(4);
 
     return dsl.select(
-            SENSOR_READING_SECURED.SENSOR_PARAMETER_ID,
-            SENSOR_READING_SECURED.TIMESTAMP,
-            SENSOR_READING_SECURED.NORM_VALUE)
-        .from(SENSOR_READING_SECURED)
-        .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.in(parameterIds))
-        .and(SENSOR_READING_SECURED.TIMESTAMP.ge(trendFrom))
-        .orderBy(SENSOR_READING_SECURED.TIMESTAMP.asc())
+            SENSOR_READING.SENSOR_PARAMETER_ID, SENSOR_READING.TIMESTAMP, SENSOR_READING.NORM_VALUE)
+        // readings only through the parameter, even for the ids of a page that was just read
+        // (see "Sensor readings: read access" in db/schema/V1__baseline.sql)
+        .from(SENSOR_PARAMETER)
+        .join(SENSOR_READING)
+        .on(SENSOR_READING.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
+        .where(SENSOR_PARAMETER.ID.in(parameterIds))
+        .and(SENSOR_PARAMETER.DELETED_AT.isNull())
+        .and(SENSOR_READING.TIMESTAMP.ge(trendFrom))
+        .orderBy(SENSOR_READING.TIMESTAMP.asc())
         .fetchGroups(
-            SENSOR_READING_SECURED.SENSOR_PARAMETER_ID,
+            SENSOR_READING.SENSOR_PARAMETER_ID,
             r ->
                 new ChartPointDto(
-                    r.get(SENSOR_READING_SECURED.TIMESTAMP),
-                    r.get(SENSOR_READING_SECURED.NORM_VALUE)));
+                    r.get(SENSOR_READING.TIMESTAMP), r.get(SENSOR_READING.NORM_VALUE)));
   }
 
   // Mirrors MeasurementResponseDto minus "trend", which is fetched and merged separately by

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Measures the read paths of core on sensor_reading_secured (MON-250: T6) as role core with an
-# RLS context, for the read paths the webapp uses: measurement table (first page, sorted by newest
-# measurement in both directions, filtered on newest measurement with its row count, trend), CSV
-# export, sensor detail and chart (10 days as the webapp proposes, whole range, das_key). The SQL
+# Measures the read paths of core on sensor_reading (MON-250: T6) as role core with an RLS context,
+# for the read paths the webapp uses: measurement table (first page, sorted by newest measurement
+# in both directions, filtered on newest measurement with its row count, trend), CSV export,
+# sensor detail and chart (10 days as the webapp proposes, whole range, the parameter with the
+# das_key of its newest reading). core reads sensor_reading only through sensor_parameter. The SQL
 # in read-paths/ is the SQL jOOQ generates, taken from the IT log, with the values replaced by
 # psql variables. The unfiltered row count reads no readings and is not measured.
 # LOCAL ONLY. See db/perf/README.md.
 #
 # Usage: measure_read_paths.sh <container> <db> <outdir> [runs]
-#   BARRIER=on     measures with security_barrier switched on (restored to off afterwards)
 #   COLD=1         restarts the database before the first run of every query (empties
 #                  shared_buffers; the operating system's page cache stays)
 #   TIMEOUT=300s   statement_timeout per query
@@ -18,7 +18,7 @@
 # The full EXPLAIN (ANALYZE, BUFFERS) output of every run is written to <outdir>.
 set -euo pipefail
 CONTAINER=$1; DB=$2; OUT=$3; RUNS=${4:-5}
-BARRIER=${BARRIER:-off}; COLD=${COLD:-0}; TIMEOUT=${TIMEOUT:-300s}; ONLY=${ONLY:-}
+COLD=${COLD:-0}; TIMEOUT=${TIMEOUT:-300s}; ONLY=${ONLY:-}
 DIR=$(cd "$(dirname "$0")" && pwd)/read-paths
 mkdir -p "$OUT"
 
@@ -27,11 +27,6 @@ psql_su() { docker exec -i "$CONTAINER" psql -U user -d "$DB" -v ON_ERROR_STOP=1
 wait_ready() {
   until docker exec "$CONTAINER" pg_isready -U user -d "$DB" -q; do sleep 1; done
 }
-
-if [ "$BARRIER" = on ]; then
-  psql_su -c "ALTER VIEW sensor_reading_secured SET (security_barrier = true)" > /dev/null
-  trap 'psql_su -c "ALTER VIEW sensor_reading_secured RESET (security_barrier)" > /dev/null' EXIT
-fi
 
 ONE_EXPERIMENT=$(psql_su -c "SELECT id FROM experiments WHERE name = 'bulk-experiment-1'")
 # A parameter of that experiment: visible with one experiment and with all experiments.
@@ -94,7 +89,7 @@ SQL
   printf '%-34s first=%10s ms  median=%10s ms  rows=%s\n' "$name" "${times[0]}" "$median" "${rows:-?}"
 }
 
-echo "security_barrier=$BARRIER cold=$COLD runs=$RUNS parameter=$PARAM_ID now=$NOW"
+echo "cold=$COLD runs=$RUNS parameter=$PARAM_ID now=$NOW"
 for ctx in none one all; do
   case $ctx in
     none) all=false; ids='';              page_ids=$ids_one ;;
@@ -111,5 +106,5 @@ for ctx in none one all; do
   run "sensor-detail-$ctx"            sensor_detail.sql            "$all" "$ids" "$page_ids"
   run "chart-10d-$ctx"                chart.sql                    "$all" "$ids" "$page_ids" "$NOW_10D"
   run "chart-all-$ctx"                chart.sql                    "$all" "$ids" "$page_ids" "$OLDEST"
-  run "chart-das-key-$ctx"            chart_das_key.sql            "$all" "$ids" "$page_ids"
+  run "chart-parameter-$ctx"          chart_parameter.sql          "$all" "$ids" "$page_ids"
 done

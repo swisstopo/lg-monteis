@@ -48,7 +48,7 @@ Configuration as Code: Richtlinien sind versioniert und auditierbar direkt im Re
 | 17.07.2026
 
 | Status
-| entschieden; für die Messwerte teilweise abgelöst durch "ADR: Eine Datenbank für Metadaten und Zeitreihen, gefilterter View statt RLS auf der Hypertable" (MON-250): keine FDW-Tabelle mehr, der View `sensor_reading_secured` liegt auf der lokalen Hypertable und hat kein `security_barrier`, die Rolle heisst `core` statt `core_app`. RLS auf den Metadaten-Tabellen und `RlsConnectionProvider` gelten unverändert.
+| entschieden; für die Messwerte abgelöst (MON-250), zuerst durch "ADR: Eine Datenbank für Metadaten und Zeitreihen, gefilterter View statt RLS auf der Hypertable", dann durch "ADR: Lesezugriff auf Messwerte nur über `sensor_parameter` statt gefiltertem View": die Messwerte filtert nicht mehr die Datenbank, sondern die Zugriffsregel in den Abfragen von `core`, abgesichert durch `SensorReadingAccessPathIT`; die Rolle heisst `core` statt `core_app`. RLS auf den Metadaten-Tabellen und `RlsConnectionProvider` gelten unverändert.
 
 | Kontext & Problem
 | Ein früheres Konzept sah einen jOOQ-seitigen `VisitListener`/`RecordListener` vor, der Queries abfängt und Berechtigungen im Code prüft. Nachteile: jeder neue Query-Pfad müsste ihn korrekt durchlaufen, die per Foreign Data Wrapper eingebundene TimescaleDB-Tabelle unterstützt ohnehin keine native RLS, und Berechtigungslogik im Code ist schwerer zu auditieren als deklarative DB-Policies.
@@ -432,7 +432,7 @@ Schlägt die Query fehl, bleibt alles wie es ist und der letzte erfolgreiche Syn
 | 01.12.2026
 
 | Status
-| entschieden (MON-250), bestätigt durch die Messung auf 3 Monaten Daten (siehe Tabelle nach dieser ADR).
+| entschieden (MON-250), bestätigt durch die Messung auf 3 Monaten Daten (siehe Tabelle nach dieser ADR); für den Lesezugriff auf die Messwerte abgelöst durch "ADR: Lesezugriff auf Messwerte nur über `sensor_parameter` statt gefiltertem View" (07.12.2026). Der View `sensor_reading_secured` und alles zu `security_barrier` gelten nicht mehr; die übrigen Teile (eine Datenbank, Rollen, Fremdschlüssel, Soft-Delete, Umstellung) gelten unverändert.
 
 | Kontext & Problem
 | Bisher lagen die Metadaten (PostgreSQL mit RLS) und die Messwerte (TimescaleDB) in zwei Datenbanken. `core` las die Messwerte über `postgres_fdw`: die Foreign Table `raw_sensor_reading` und darauf den View `sensor_reading_secured`. Die FDW war beim Lesen der Zeitreihen der Engpass: damit Bedingungen auf Zeit und IDs die entfernte Tabelle erreichten, schrieb `core` sie als Literale ins SQL (`DSL.inline`), und die Messwerte mussten über die Verbindung zwischen den Datenbanken übertragen werden. Zwischen `sensor_reading.sensor_parameter_id` und `sensor_parameter` gab es keinen Fremdschlüssel, eine falsche ID fiel der Datenbank nicht auf. Ausserdem hatte die Rolle `core_app` über die Default Privileges `SELECT` auf die Foreign Table und konnte den View umgehen. Betrieb und Tests brauchten zwei Datenbanken, zwei Flyway-Läufe und die FDW-Verbindung dazwischen.
@@ -534,3 +534,61 @@ Was bleibt: Der Schutz gegen den Seitenkanal liegt nicht mehr allein in der Date
 |===
 
 Aufbau: lokal 180,5 Mio. Messwerte (500 Parameter über 90 Tage), erzeugt mit `db/perf/generate_readings.sql`; gemessen mit `db/perf/measure_read_paths.sh` und den SQL-Abfragen, die jOOQ erzeugt, als Rolle `core` mit `jit = off`, Seitengrösse 100, Median der Läufe 2–5. Gemessen sind die Lesepfade, die die Webapp nutzt; „jetzt" ist der neueste Messwert. Mit `security_barrier` wurde vor dem ersten Lauf jeder Abfrage die Datenbank neu gestartet; „> 300 s" heisst Abbruch durch `statement_timeout`. Für einen Benutzer ohne sichtbare Messwerte liefern Messwerttabelle, Export und Sensordetail 0 Zeilen in höchstens 13 ms; den Chart fragt die App für ihn nicht ab, weil schon die Policy auf `sensor_parameter` den Parameter verbirgt. Mit `security_barrier` braucht jeder Pfad, der den neuesten Messwert je Parameter liest, zwischen 1 s (Sensordetail) und über 300 s. Sortierung nach neuestem Messwert, Filter darauf und Export lesen den neuesten Messwert jedes sichtbaren Parameters; ihre Zeit wächst mit der Anzahl Parameter, nicht mit der Anzahl Messwerte. Trend und Chart über 3 Monate sind wegen der Datenmenge langsam (rund 0,9 bis 1,35 Mio. bzw. 360 000 Rohwerte), nicht wegen des Views: direkt auf `sensor_reading` brauchen sie gleich lang. Die Messung erfasst nur die Arbeit der Datenbank; beim Trend kommen rund 100 MB JSON pro Seite der Messwerttabelle dazu. Trend und Chart über lange Zeiträume werden in einem eigenen Ticket verdichtet (Downsampling, siehe Kapitel 6, Szenario 5).
+
+[cols="2,5", options="header"]
+|===
+| Kriterium | Beschreibung
+
+| Titel
+| ADR: Lesezugriff auf Messwerte nur über `sensor_parameter` statt gefiltertem View
+
+| Datum
+| 07.12.2026
+
+| Status
+| entschieden (MON-250); löst den View `sensor_reading_secured` aus "ADR: Eine Datenbank für Metadaten und Zeitreihen, gefilterter View statt RLS auf der Hypertable" ab.
+
+| Kontext & Problem
+| Die Hypertable `sensor_reading` trägt keine RLS (TimescaleDB lehnt sonst Kompression und Continuous Aggregates ab). Bisher las `core` die Messwerte nur über den View `sensor_reading_secured`, der mit Owner-Rechten lief und selbst nach `can_access_sensor` und `deleted_at IS NULL` filterte. Das hatte drei Kosten:
+
+* Ohne `security_barrier` (sonst bis über 300 s je Lesepfad) durfte PostgreSQL Bedingungen des Aufrufers vor dem Filter des Views auswerten. Abfragen von `core` durften auf dem View deshalb nur leakproof vergleichen, abgesichert durch einen eigenen Test.
+* Die Leseregel stand zweimal, in der Policy `sensor_parameter_read` und im View, und jede neue Spalte von `sensor_reading` verlangte, den View neu anzulegen; jeder künftige Continuous Aggregate hätte einen eigenen gefilterten View gebraucht.
+* Der View kostete auf der ersten Seite der Messwerttabelle rund 8 ms (siehe Begründung).
+
+Alle Lesepfade von `core` gingen ohnehin schon von `sensor_parameter` aus und erreichten die Messwerte über `sensor_parameter_id` (z. B. `LATERAL ... LIMIT 1` für den neuesten Messwert).
+
+| Entscheidung
+| Der View entfällt. `core` erhält `SELECT` (nur lesen) auf `sensor_reading` und damit auf die Chunks. Die Datenbank filtert die Messwerte nicht mehr. `core` liest Messwerte ausschliesslich über die Sensor-Parameter, die es sehen darf: jede Abfrage beginnt bei `sensor_parameter` (Policy `sensor_parameter_read` mit `can_access_sensor`), filtert `deleted_at IS NULL` und erreicht `sensor_reading` nur über `sensor_reading.sensor_parameter_id = sensor_parameter.id` (in der Regel über `LatestReadingProjections.LATEST_READINGS`). Messwerte ohne Parameter und Messwerte soft gelöschter Parameter werden so nie gelesen.
+
+Die Regel wird im Build durchgesetzt, durch `SensorReadingAccessPathIT`:
+
+* *Plan-Prüfung:* Der IT zeichnet die SQL aller Lesepfade von `core` auf `sensor_reading` auf, lässt jede Abfrage als `core` planen und schlägt fehl, wenn ein Scan von `sensor_reading` oder einem Chunk nicht unter einem Join (inner, semi, oder die Messwerte auf der Nullable-Seite eines Outer Joins wie bei `LEFT JOIN LATERAL`) mit einem Scan von `sensor_parameter` liegt, der den Policy-Filter und `deleted_at IS NULL` trägt und über `sensor_parameter_id` (oder dieselbe konstante ID auf beiden Seiten) mit den Messwerten verbunden ist. Geprüft wird der Plan, nicht der Java-Code.
+* *Vollständigkeit:* Der IT schlägt fehl, wenn eine Klasse von `core` Messwerte liest, die nicht auf seiner Liste steht, und wenn eine Methode von `core` eine Abfrage auf Messwerte ausführt (auch über `LATEST_READINGS` oder eine Hilfsmethode), die der IT nicht ausführt.
+* *Kein Plain SQL:* Der IT schlägt fehl, wenn ein String-Literal im Code von `core` `sensor_reading` nennt. Messwerte werden nur über die generierten jOOQ-Klassen gelesen, die die beiden Prüfungen oben sehen.
+
+| Begründung
+| **Kein Seitenkanal-Problem mehr:** Ohne View gibt es keinen Filter, vor dem eine Bedingung des Aufrufers ausgewertet werden könnte. Die Einschränkung auf leakproof Bedingungen und der zugehörige Test entfallen.
+
+**Eine Stelle für die Leseregel:** Sie steht nur noch in der Policy `sensor_parameter_read`; der Vergleich von View und Policy entfällt, eine neue Spalte von `sensor_reading` braucht keinen neuen View.
+
+**Continuous Aggregates einfacher:** Jeder künftige Aggregate braucht nur `REVOKE ALL` und `GRANT SELECT` für `core` und dieselbe Zugriffsregel, keinen eigenen gefilterten View.
+
+**Etwas schneller:** Erste Seite der Messwerttabelle (100 Zeilen, Standardsortierung, ohne Trend) auf 180 Mio. Messwerten, Rolle `core` mit `jit = off`, Median aus 7 Läufen, gemessen im Client inklusive Planung: über den View 54 ms (ein Experiment) bzw. 53 ms (alle Experimente), direkt 47 ms bzw. 45 ms. Je etwa die Hälfte entfällt auf die Planung (rund 5 ms weniger ohne den zusätzlichen Join des Views) und auf die Ausführung (rund 5 ms weniger ohne die Prüfung des Parameters je Zeile).
+
+| Konsequenzen
+| **Die Datenbank schützt die Messwerte nicht mehr.** Mit dem View hätte die Datenbank auch eine fehlerhafte Abfrage von `core` gefiltert. Jetzt sieht eine Abfrage, die die Zugriffsregel verletzt, alle Messwerte aller Experimente, auch solche ohne Parameter und solche soft gelöschter Parameter. Die Sicherheit beruht auf den Prüfungen im Build und auf dem Review. Gegen eine kompromittierte Applikation `core` schützte schon vorher nichts, weil `core` den Berechtigungskontext selbst setzt; betroffen sind Programmierfehler.
+
+**Was die Prüfungen nicht abdecken:** eine Änderung an `SensorReadingAccessPathIT` selbst (Liste der Klassen, Lesepfade, Regeln der Plan-Prüfung), Abfragen von Hand mit den Zugangsdaten von `core`, und Pläne, die auf grossen Datenmengen anders ausfallen als auf den Seed-Daten der Tests (die Semantik bleibt gleich, weil ein Inner Join die sichtbare Parameter-Zeile braucht, bewiesen ist es aber nur für die geprüften Pläne). Änderungen am IT brauchen deshalb ein Review; empfohlen ist ein `CODEOWNERS`-Eintrag für die jOOQ-Pakete und den IT.
+
+**Rechte:** `DatabasePermissionsIT` prüft, dass `core` `sensor_reading` und die Chunks nur lesen kann, und hält fest, dass die Tabelle selbst ungefiltert ist.
+
+**Soft-Delete:** Den Filter `deleted_at IS NULL` muss jede Abfrage auf Messwerte selbst setzen; die Plan-Prüfung verlangt ihn.
+
+**Neue Lesepfade:** Wer Messwerte liest, beginnt bei `sensor_parameter` oder nutzt `LATEST_READINGS` und nimmt die neue Abfrage in den IT auf; sonst schlägt der Build fehl.
+
+| Verworfene Alternativen
+| *View `sensor_reading_secured` beibehalten:* schützt auch gegen ungeprüften Code, kostet aber die Einschränkung auf leakproof Bedingungen, die doppelte Leseregel, einen View je Continuous Aggregate und rund 8 ms je Seite. +
+*View mit `security_barrier`:* keine Seitenkanäle, aber jeder Lesepfad, der den neuesten Messwert liest, braucht 1 s bis über 300 s (siehe Messung oben). +
+*Funktionen mit `SECURITY DEFINER` (z. B. `latest_reading(param_id)`, `readings(param_id, from, to)`):* die Datenbank würde weiterhin filtern und ohne Seitenkanal, aber Sortieren und Filtern der Messwerttabelle über jOOQ müssten um Funktionsaufrufe herum gebaut werden, und die Leseregel stünde wieder an zwei Stellen. +
+*RLS direkt auf `sensor_reading`:* TimescaleDB lehnt dann Kompression und Continuous Aggregates ab.
+|===
