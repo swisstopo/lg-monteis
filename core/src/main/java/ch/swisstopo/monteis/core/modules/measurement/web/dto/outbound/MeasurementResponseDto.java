@@ -31,7 +31,7 @@ public record MeasurementResponseDto(
     String comment,
     List<ChartPointDto> trend,
     // the latest reading against the alarm limits
-    MeasurementStatus measurementStatus,
+    MeasurementStatus alarmStatus,
     // the latest reading against the special alarm limits
     MeasurementStatus specialAlarmStatus,
     // the latest reading against the sensor range

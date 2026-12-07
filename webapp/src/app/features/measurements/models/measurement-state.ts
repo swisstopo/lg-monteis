@@ -1,7 +1,7 @@
 import { MeasurementResponseDto } from '@core/generated';
 
-type MeasurementStatus = MeasurementResponseDto.MeasurementStatusEnum;
-const { TooLow, TooHigh } = MeasurementResponseDto.MeasurementStatusEnum;
+type MeasurementStatus = MeasurementResponseDto.AlarmStatusEnum;
+const { TooLow, TooHigh } = MeasurementResponseDto.AlarmStatusEnum;
 
 export type MeasurementRowState = 'alarm' | 'timeout' | 'exceeds-range' | 'ok';
 
@@ -10,7 +10,7 @@ const isOutside = (status?: MeasurementStatus): boolean => status === TooLow || 
 export const measurementStateClass = (status?: MeasurementStatus): string =>
   isOutside(status) ? 'measurement-state-alarm' : '';
 
-export const isAlarm = (row: MeasurementResponseDto): boolean => isOutside(row.measurementStatus);
+export const isAlarm = (row: MeasurementResponseDto): boolean => isOutside(row.alarmStatus);
 
 export const isSpecialAlarm = (row: MeasurementResponseDto): boolean =>
   isOutside(row.specialAlarmStatus);

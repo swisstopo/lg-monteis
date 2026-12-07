@@ -309,7 +309,7 @@ class MeasurementControllerTest {
         .andExpect(jsonPath("$.rows[0].specialAlarmLimits.upper").value(150.0))
         .andExpect(jsonPath("$.rows[0].rangeLimits.lower").value(-100.0))
         .andExpect(jsonPath("$.rows[0].rangeLimits.upper").value(200.0))
-        .andExpect(jsonPath("$.rows[0].measurementStatus").value("CORRECT"))
+        .andExpect(jsonPath("$.rows[0].alarmStatus").value("CORRECT"))
         .andExpect(jsonPath("$.rows[0].specialAlarmStatus").value("TOO_HIGH"))
         .andExpect(jsonPath("$.rows[0].rangeStatus").value("CORRECT"))
         .andExpect(jsonPath("$.rows[0].timeoutStatus").value(true))

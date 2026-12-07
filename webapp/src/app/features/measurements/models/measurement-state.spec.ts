@@ -16,7 +16,7 @@ function row(overrides: Partial<MeasurementResponseDto> = {}): MeasurementRespon
   return {
     notificationActive: true,
     closelyMonitored: true,
-    measurementStatus: CORRECT,
+    alarmStatus: CORRECT,
     specialAlarmStatus: CORRECT,
     rangeStatus: CORRECT,
     timeoutStatus: false,
@@ -42,14 +42,14 @@ describe('measurementRowState', () => {
   });
 
   describe('alarm limits', () => {
-    it.each([TOO_LOW, TOO_HIGH] as const)('is alarm for %s', (measurementStatus) => {
-      expect(measurementRowState(row({ measurementStatus }))).toBe('alarm');
+    it.each([TOO_LOW, TOO_HIGH] as const)('is alarm for %s', (alarmStatus) => {
+      expect(measurementRowState(row({ alarmStatus }))).toBe('alarm');
     });
 
     it('is alarm while notifications are off', () => {
-      expect(
-        measurementRowState(row({ measurementStatus: TOO_HIGH, notificationActive: false })),
-      ).toBe('alarm');
+      expect(measurementRowState(row({ alarmStatus: TOO_HIGH, notificationActive: false }))).toBe(
+        'alarm',
+      );
     });
   });
 
@@ -102,9 +102,7 @@ describe('measurementRowState', () => {
   describe('priority', () => {
     it('shows alarm over timeout and exceeds-range', () => {
       expect(
-        measurementRowState(
-          row({ measurementStatus: TOO_HIGH, ...OVERDUE, rangeStatus: TOO_HIGH }),
-        ),
+        measurementRowState(row({ alarmStatus: TOO_HIGH, ...OVERDUE, rangeStatus: TOO_HIGH })),
       ).toBe('alarm');
     });
 
@@ -116,7 +114,7 @@ describe('measurementRowState', () => {
 
 describe('measurementRowClass', () => {
   it.each([
-    [row({ measurementStatus: TOO_HIGH }), 'measurement-row-alarm'],
+    [row({ alarmStatus: TOO_HIGH }), 'measurement-row-alarm'],
     [row(OVERDUE), 'measurement-row-timeout'],
     [row({ rangeStatus: TOO_LOW }), 'measurement-row-exceeds-range'],
     [row(), undefined],

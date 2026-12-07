@@ -24,7 +24,7 @@ function measurement(dasKey: string, overrides: Record<string, unknown>) {
     active: true,
     comment: null,
     trend: [],
-    measurementStatus: 'CORRECT',
+    alarmStatus: 'CORRECT',
     specialAlarmStatus: 'CORRECT',
     rangeStatus: 'CORRECT',
     timeoutStatus: false,
@@ -36,7 +36,7 @@ const CASES = [
   {
     dasKey: 'E2E__ALARM__value',
     why: 'above the alarm limits',
-    overrides: { measurementStatus: 'TOO_HIGH' },
+    overrides: { alarmStatus: 'TOO_HIGH' },
     rowClass: 'measurement-row-alarm',
     color: COLORS.alarm,
   },
