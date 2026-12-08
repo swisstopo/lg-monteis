@@ -183,7 +183,7 @@ describe('FulcrumDocumentTable', () => {
     await vi.waitFor(async () => {
       await fixture.whenStable();
       expect(
-        (fixture.nativeElement as HTMLElement).querySelector('app-inline-error'),
+        (fixture.nativeElement as HTMLElement).querySelector('app-inline-message'),
       ).not.toBeNull();
     });
   });

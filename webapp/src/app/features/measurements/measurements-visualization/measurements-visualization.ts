@@ -9,7 +9,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkbenchView } from '@scion/workbench';
 import { Giro3d } from '@ui/giro3d/giro3d';
 import { TilesFetch } from '@ui/giro3d/tiles-fetch-plugin';
-import { InlineError } from '@ui/inline-error/inline-error';
+import { InlineMessage } from '@ui/inline-message/inline-message';
 
 /**
  * The scene shows every sensor at once, but `getSensors` is paged and returns one row per sensor
@@ -18,7 +18,7 @@ import { InlineError } from '@ui/inline-error/inline-error';
 const SENSOR_ROW_LIMIT = 500;
 
 @Component({
-  imports: [Giro3d, InlineError, TranslatePipe],
+  imports: [Giro3d, InlineMessage, TranslatePipe],
   selector: 'app-measurements-visualization',
   styleUrl: './measurements-visualization.scss',
   templateUrl: './measurements-visualization.html',

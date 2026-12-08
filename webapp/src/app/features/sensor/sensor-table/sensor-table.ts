@@ -11,7 +11,7 @@ import { SensorService } from '@features/sensor/services/sensor.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkbenchView } from '@scion/workbench';
 import { FormDialogService } from '@ui/dialog/form-dialog.service';
-import { InlineError } from '@ui/inline-error/inline-error';
+import { InlineMessage } from '@ui/inline-message/inline-message';
 import { TableHeader } from '@ui/table-header/table-header';
 import { createCsvDownload } from '@ui/table/csv-download';
 import { createPagedDatasource } from '@ui/table/paged-datasource.factory';
@@ -23,7 +23,15 @@ const MAX_NAMED_SENSORS = 10;
 
 @Component({
   selector: 'app-sensor-table',
-  imports: [Table, TableHeader, TranslatePipe, MatIcon, MatButton, MatProgressSpinner, InlineError],
+  imports: [
+    Table,
+    TableHeader,
+    TranslatePipe,
+    MatIcon,
+    MatButton,
+    MatProgressSpinner,
+    InlineMessage,
+  ],
   templateUrl: './sensor-table.html',
   styleUrl: './sensor-table.scss',
   providers: [DatePipe],

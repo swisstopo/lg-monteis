@@ -32,7 +32,7 @@ import { MeasurementsService } from '@features/measurements/services/measurement
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkbenchView } from '@scion/workbench';
 import { ChartComponent, ChartOptions, ChartRangeEvent, createTimeChartOptions } from '@ui/chart';
-import { InlineError } from '@ui/inline-error/inline-error';
+import { InlineMessage } from '@ui/inline-message/inline-message';
 import { createCsvDownload } from '@ui/table/csv-download';
 import { createPagedDatasource } from '@ui/table/paged-datasource.factory';
 import Table from '@ui/table/table';
@@ -87,7 +87,7 @@ function combineDateAndTime(date: Date | null, time: Date | null): Date | null {
     MatTimepickerToggle,
     FormField,
     MatError,
-    InlineError,
+    InlineMessage,
     MatProgressSpinner,
   ],
   providers: [DatePipe],
