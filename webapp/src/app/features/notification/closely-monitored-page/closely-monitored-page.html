@@ -1,0 +1,20 @@
+<app-side-panel-layout [heading]="'notification.closelyMonitored.title' | translate">
+  @if (parameters.error()) {
+    <app-inline-message
+      [message]="'notification.closelyMonitored.error' | translate"
+    ></app-inline-message>
+  } @else if (parameters.hasValue() && parameters.value().length === 0) {
+    <p class="empty-state" data-testid="empty-state">
+      {{ 'notification.closelyMonitored.empty' | translate }}
+    </p>
+  } @else {
+    <app-table
+      [columns]="columns"
+      [rows]="parameters.value()"
+      [gridOptions]="gridOptions"
+      [getRowId]="getRowId"
+    >
+    </app-table>
+  }
+  <app-recipients-section sidePanel [source]="recipientsSource"></app-recipients-section>
+</app-side-panel-layout>

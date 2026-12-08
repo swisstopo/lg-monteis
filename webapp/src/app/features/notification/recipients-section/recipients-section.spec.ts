@@ -5,6 +5,7 @@ import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatChipHarness } from '@angular/material/chips/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import {
+  CloselyMonitoredRecipientControllerService,
   DirectoryUserDto,
   RecipientControllerService,
   RecipientsResponseDto,
@@ -13,7 +14,11 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecipientsSection } from './recipients-section';
-import { experimentRecipients } from './recipients-source';
+import {
+  closelyMonitoredRecipients,
+  experimentRecipients,
+  RecipientsSource,
+} from './recipients-source';
 
 const PI_ANNA: DirectoryUserDto = {
   id: 'anna',
@@ -42,27 +47,36 @@ describe('RecipientsSection', () => {
     findRecipientsOf: ReturnType<typeof vi.fn>;
     replaceRecipientsOf: ReturnType<typeof vi.fn>;
   };
+  let closelyMonitoredApi: {
+    findCloselyMonitoredRecipients: ReturnType<typeof vi.fn>;
+    replaceCloselyMonitoredRecipients: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(() => {
     recipientApi = {
       findRecipientsOf: vi.fn(() => of(recipients(false, PI_ANNA))),
       replaceRecipientsOf: vi.fn(() => of(recipients(true))),
     };
+    closelyMonitoredApi = {
+      findCloselyMonitoredRecipients: vi.fn(() => of(recipients(true).candidates)),
+      replaceCloselyMonitoredRecipients: vi.fn(() => of(recipients(true).candidates)),
+    };
   });
 
-  async function render(): Promise<SectionView> {
+  async function render(
+    sourceOf: () => RecipientsSource = () =>
+      experimentRecipients(TestBed.inject(RecipientControllerService), 'x'),
+  ): Promise<SectionView> {
     TestBed.configureTestingModule({
       imports: [RecipientsSection],
       providers: [
         provideTranslateService(),
         { provide: RecipientControllerService, useValue: recipientApi },
+        { provide: CloselyMonitoredRecipientControllerService, useValue: closelyMonitoredApi },
       ],
     });
     const fixture = TestBed.createComponent(RecipientsSection);
-    fixture.componentRef.setInput(
-      'source',
-      experimentRecipients(TestBed.inject(RecipientControllerService), 'x'),
-    );
+    fixture.componentRef.setInput('source', sourceOf());
     await fixture.whenStable();
     return new SectionView(fixture);
   }
@@ -193,6 +207,27 @@ describe('RecipientsSection', () => {
 
     expect(section.error()).toBeUndefined();
     expect(await section.canEdit()).toBe(false);
+  });
+
+  it('edits a source that answers with a plain list of candidates', async () => {
+    closelyMonitoredApi.findCloselyMonitoredRecipients.mockReturnValue(
+      of(recipients(true, READER_CARL).candidates),
+    );
+    closelyMonitoredApi.replaceCloselyMonitoredRecipients.mockReturnValue(
+      of(recipients(true, READER_CARL, PI_BEN).candidates),
+    );
+    const section = await render(() =>
+      closelyMonitoredRecipients(TestBed.inject(CloselyMonitoredRecipientControllerService)),
+    );
+    expect(await section.chips()).toEqual(['Carl Christen']);
+
+    await section.addCandidate('Ben Berger');
+    await section.save();
+
+    expect(closelyMonitoredApi.replaceCloselyMonitoredRecipients).toHaveBeenCalledWith({
+      userIds: ['carl', 'ben'],
+    });
+    expect(recipientApi.replaceRecipientsOf).not.toHaveBeenCalled();
   });
 
   it('tells a keycloak that refuses the lookup apart from one that is down', async () => {
