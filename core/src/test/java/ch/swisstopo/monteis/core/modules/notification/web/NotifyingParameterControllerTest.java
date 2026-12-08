@@ -16,9 +16,13 @@ import ch.swisstopo.monteis.core.itconfig.ControllerTest;
 import ch.swisstopo.monteis.core.itconfig.PrivilegeLevel;
 import ch.swisstopo.monteis.core.modules.experiment.domain.Experiment;
 import ch.swisstopo.monteis.core.modules.experiment.domain.ExperimentRepository;
-import ch.swisstopo.monteis.core.modules.notification.query.NotifyingParameterQuery;
+import ch.swisstopo.monteis.core.modules.notification.query.MonitoredParameterQuery;
 import ch.swisstopo.monteis.core.modules.notification.service.NotifyingParameterService;
-import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.NotifyingParameterResponseDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.MonitoredParameterResponseDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.MonitoredParameterResponseDto.LatestReadingDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.MonitoredParameterResponseDto.MonitoredParameterRefDto;
+import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
+import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.MainExperimentRefDto;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -38,36 +42,41 @@ class NotifyingParameterControllerTest {
 
   private static final String NOTIFYING_PARAMETERS = "/api/experiments/{id}/notifying-parameters";
 
-  private static final NotifyingParameterResponseDto TEMPERATURE =
-      new NotifyingParameterResponseDto(
-          UUID.fromString("00000000-0000-7000-8000-000000000401"),
+  private static final MonitoredParameterResponseDto TEMPERATURE =
+      new MonitoredParameterResponseDto(
+          UUID.fromString("00000000-0000-7000-8000-000000000201"),
           "monteis-001",
-          "Temperature Param",
+          true,
+          new MainExperimentRefDto(ASSIGNED_EXPERIMENT, "Mont Terri Alpha"),
           "SOL_EXPERTS__TEMP-1__temperature",
-          "KELVIN",
-          OffsetDateTime.of(2026, 11, 16, 8, 30, 0, 0, ZoneOffset.UTC),
-          12.5,
-          true,
-          false,
-          MeasurementStatus.TOO_LOW);
+          new MonitoredParameterRefDto(
+              UUID.fromString("00000000-0000-7000-8000-000000000401"),
+              "Temperature Param",
+              false,
+              Unit.KELVIN),
+          new LatestReadingDto(
+              OffsetDateTime.of(2026, 11, 16, 8, 30, 0, 0, ZoneOffset.UTC),
+              12.5,
+              MeasurementStatus.TOO_LOW));
 
-  private static final NotifyingParameterResponseDto WITHOUT_READING =
-      new NotifyingParameterResponseDto(
-          UUID.fromString("00000000-0000-7000-8000-000000000402"),
+  private static final MonitoredParameterResponseDto WITHOUT_READING =
+      new MonitoredParameterResponseDto(
+          UUID.fromString("00000000-0000-7000-8000-000000000202"),
           "monteis-002",
-          "Pressure Param",
+          true,
+          null,
           "SOL_EXPERTS__PRESS-1&2__pressure",
-          "KILOGRAM",
-          null,
-          null,
-          true,
-          true,
+          new MonitoredParameterRefDto(
+              UUID.fromString("00000000-0000-7000-8000-000000000402"),
+              "Pressure Param",
+              true,
+              Unit.KILOGRAM),
           null);
 
   @Autowired private MockMvc mockMvc;
 
   @MockitoBean private ExperimentRepository experimentRepository;
-  @MockitoBean private NotifyingParameterQuery query;
+  @MockitoBean private MonitoredParameterQuery query;
 
   @ParameterizedTest
   @EnumSource(
@@ -86,20 +95,20 @@ class NotifyingParameterControllerTest {
                 .with(authentication(level.authentication())))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.length()").value(2))
-        .andExpect(
-            jsonPath("$[0].sensorParameterId").value(TEMPERATURE.sensorParameterId().toString()))
-        .andExpect(jsonPath("$[0].sensorName").value("monteis-001"))
-        .andExpect(jsonPath("$[0].sensorParameterName").value("Temperature Param"))
+        .andExpect(jsonPath("$[0].sensorId").value(TEMPERATURE.sensorId().toString()))
+        .andExpect(jsonPath("$[0].name").value("monteis-001"))
+        .andExpect(jsonPath("$[0].active").value(true))
+        .andExpect(jsonPath("$[0].mainExperiment.name").value("Mont Terri Alpha"))
         .andExpect(jsonPath("$[0].dasKey").value("SOL_EXPERTS__TEMP-1__temperature"))
-        .andExpect(jsonPath("$[0].unit").value("KELVIN"))
-        .andExpect(jsonPath("$[0].latestReadingTimestamp").value("2026-11-16T08:30:00Z"))
-        .andExpect(jsonPath("$[0].latestReadingValue").value(12.5))
-        .andExpect(jsonPath("$[0].sensorActive").value(true))
-        .andExpect(jsonPath("$[0].sensorParameterActive").value(false))
-        .andExpect(jsonPath("$[0].measurementStatus").value("TOO_LOW"))
-        .andExpect(jsonPath("$[1].latestReadingTimestamp").doesNotExist())
-        .andExpect(jsonPath("$[1].latestReadingValue").doesNotExist())
-        .andExpect(jsonPath("$[1].measurementStatus").doesNotExist());
+        .andExpect(jsonPath("$[0].parameter.id").value(TEMPERATURE.parameter().id().toString()))
+        .andExpect(jsonPath("$[0].parameter.name").value("Temperature Param"))
+        .andExpect(jsonPath("$[0].parameter.active").value(false))
+        .andExpect(jsonPath("$[0].parameter.unit").value("KELVIN"))
+        .andExpect(jsonPath("$[0].latestReading.timestamp").value("2026-11-16T08:30:00Z"))
+        .andExpect(jsonPath("$[0].latestReading.value").value(12.5))
+        .andExpect(jsonPath("$[0].latestReading.status").value("TOO_LOW"))
+        .andExpect(jsonPath("$[1].mainExperiment").doesNotExist())
+        .andExpect(jsonPath("$[1].latestReading").doesNotExist());
   }
 
   @ParameterizedTest

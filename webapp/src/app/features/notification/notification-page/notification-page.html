@@ -1,5 +1,4 @@
-<h2 class="notification-page_title">{{ 'notification.parameters.title' | translate }}</h2>
-<div class="notification-page_parameters">
+<app-side-panel-layout [heading]="'notification.parameters.title' | translate">
   @if (loadFailed()) {
     <app-inline-message
       [message]="'notification.parameters.error' | translate"
@@ -19,8 +18,5 @@
       </app-table>
     }
   }
-</div>
-<app-recipients-section
-  class="notification-page_recipients"
-  [experimentId]="experimentId()"
-></app-recipients-section>
+  <app-recipients-section sidePanel [source]="recipientsSource()"></app-recipients-section>
+</app-side-panel-layout>
