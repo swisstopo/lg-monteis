@@ -28,7 +28,8 @@ async function openMonitoringPage(page: Page, path: string): Promise<void> {
 /** Opens the Monitoring menu and returns its `Closely monitored` entry. */
 export async function openCloselyMonitoredMenuEntry(page: Page): Promise<Locator> {
   await page.getByTitle('Monitoring').click();
-  return page.getByTestId('monitoring-menu-closely-monitored-entry');
+  // host spans the menu width, link only its text: a click on the host's center misses the link
+  return page.getByTestId('monitoring-menu-closely-monitored-entry').getByRole('link');
 }
 
 /** Replaces the global list of Closely monitored recipients. */
