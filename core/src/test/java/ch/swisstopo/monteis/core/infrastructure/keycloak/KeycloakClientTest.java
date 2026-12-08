@@ -9,6 +9,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -24,6 +25,7 @@ class KeycloakClientTest {
 
   private static final String ADMIN_URI = "http://keycloak/admin/realms/monteis";
   private static final String MEMBERS_URI = ADMIN_URI + "/groups/rw/members?max=-1";
+  private static final String ADMIN_GROUP_URI = ADMIN_URI + "/group-by-path/Monteis%20Admin";
   private static final String SEARCH_URI =
       ADMIN_URI + "/groups?q=write_experiment_ids:exp-1&briefRepresentation=false";
 
@@ -68,6 +70,35 @@ class KeycloakClientTest {
 
     assertEquals(150, client.groupMembers("rw").size());
     keycloak.verify();
+  }
+
+  @Test
+  void should_find_a_group_by_its_path() {
+    keycloak
+        .expect(once(), requestTo(ADMIN_GROUP_URI))
+        .andRespond(json("{\"id\":\"admins\",\"path\":\"/Monteis Admin\"}"));
+
+    assertEquals(
+        Optional.of("admins"), client.findGroupByPath("/Monteis Admin").map(KeycloakGroup::id));
+  }
+
+  @Test
+  void should_find_no_group_for_an_unknown_path() {
+    keycloak
+        .expect(once(), requestTo(ADMIN_GROUP_URI))
+        .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+    assertEquals(Optional.empty(), client.findGroupByPath("/Monteis Admin"));
+  }
+
+  @Test
+  void should_report_a_denial_of_the_group_lookup_as_access_denied() {
+    keycloak
+        .expect(once(), requestTo(ADMIN_GROUP_URI))
+        .andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+    assertThrows(
+        KeycloakAccessDeniedException.class, () -> client.findGroupByPath("/Monteis Admin"));
   }
 
   @Test

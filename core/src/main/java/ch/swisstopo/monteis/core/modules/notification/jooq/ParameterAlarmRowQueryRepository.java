@@ -76,6 +76,11 @@ public class ParameterAlarmRowQueryRepository implements ParameterAlarmRowQuery 
             .and(SENSOR_PARAMETER.NOTIFICATION_ACTIVE.isTrue()));
   }
 
+  @Override
+  public List<ParameterAlarmRowResponseDto> findCloselyMonitoredParameters() {
+    return find(parameterAlarmRows(), SENSOR_PARAMETER.CLOSELY_MONITORED.isTrue());
+  }
+
   private List<ParameterAlarmRowResponseDto> find(Table<?> from, Condition condition) {
     return dsl.select(PARAMETER_ALARM_ROW)
         .from(from)

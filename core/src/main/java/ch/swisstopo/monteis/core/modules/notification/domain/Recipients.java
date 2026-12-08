@@ -14,22 +14,15 @@ public record Recipients(List<RecipientCandidate> candidates, boolean saved) {
 
   public static Recipients pisUntilSaved(ExperimentMembers members) {
     List<UUID> piIds = members.pis().stream().map(DirectoryUser::id).toList();
-    return new Recipients(candidatesSelecting(members, piIds), false);
+    return new Recipients(RecipientCandidate.selecting(candidatesOf(members), piIds), false);
   }
 
   public static Recipients savedAmong(ExperimentMembers members, Collection<UUID> savedIds) {
-    return new Recipients(candidatesSelecting(members, savedIds), true);
+    return new Recipients(RecipientCandidate.selecting(candidatesOf(members), savedIds), true);
   }
 
   // group members only: admins get access by role, not group
   public static List<DirectoryUser> candidatesOf(ExperimentMembers members) {
     return members.all();
-  }
-
-  private static List<RecipientCandidate> candidatesSelecting(
-      ExperimentMembers members, Collection<UUID> selectedIds) {
-    return candidatesOf(members).stream()
-        .map(user -> new RecipientCandidate(user, selectedIds.contains(user.id())))
-        .toList();
   }
 }

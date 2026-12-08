@@ -2,6 +2,7 @@ package ch.swisstopo.monteis.core.modules.notification.service;
 
 import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.idsOutside;
 import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.rejectUsersOutside;
+import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.union;
 
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUser;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.ExperimentMembers;
@@ -12,8 +13,6 @@ import ch.swisstopo.monteis.core.modules.notification.domain.Recipients;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -59,9 +58,5 @@ public class RecipientService {
             .orElse(Set.of());
     recipientRepository.replaceRecipientsOf(experimentId, union(userIds, hiddenIds));
     return Recipients.savedAmong(members, userIds);
-  }
-
-  private static Set<UUID> union(Set<UUID> first, Set<UUID> second) {
-    return Stream.concat(first.stream(), second.stream()).collect(Collectors.toUnmodifiableSet());
   }
 }

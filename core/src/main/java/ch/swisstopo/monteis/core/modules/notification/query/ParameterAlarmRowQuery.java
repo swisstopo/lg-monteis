@@ -7,4 +7,6 @@ import java.util.UUID;
 public interface ParameterAlarmRowQuery {
 
   List<ParameterAlarmRowResponseDto> findNotifyingParametersOf(UUID experimentId);
+
+  List<ParameterAlarmRowResponseDto> findCloselyMonitoredParameters();
 }

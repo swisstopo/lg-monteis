@@ -21,6 +21,7 @@ import { ToastService } from '@core/notifications/toast.service';
 import { userDirectoryErrorKey } from '@core/user-directory/user-directory-error';
 import { UserNamePipe, UserOptionPipe } from '@core/user-directory/user-name';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { InlineMessage } from '@ui/inline-message/inline-message';
 import { firstValueFrom } from 'rxjs';
 import { RecipientsSource } from './recipients-source';
 
@@ -36,6 +37,7 @@ const SECTION_ERROR_STATUSES = [
 @Component({
   selector: 'app-recipients-section',
   imports: [
+    InlineMessage,
     MatButtonModule,
     MatChipsModule,
     MatFormFieldModule,

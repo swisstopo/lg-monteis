@@ -2,6 +2,7 @@ package ch.swisstopo.monteis.core.modules.notification.jooq;
 
 import static ch.swisstopo.monteis.core.itconfig.SecurityContextTestSupport.callAs;
 import static ch.swisstopo.monteis.core.itconfig.SecurityContextTestSupport.callAsAdmin;
+import static ch.swisstopo.monteis.core.itconfig.SecurityContextTestSupport.runAsAdmin;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.EXPERIMENT_SENSOR;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSORS;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
@@ -16,6 +17,7 @@ import ch.swisstopo.monteis.core.itconfig.SeedData;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.MainExperimentRefDto;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.jooq.DSLContext;
@@ -34,6 +36,7 @@ class ParameterAlarmRowQueryRepositoryIT {
   private static final UUID DISP_2_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000403");
   private static final UUID ADMIN_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000405");
   private static final UUID PRESS_SENSOR = UUID.fromString("00000000-0000-7000-8000-000000000202");
+  private static final String ALPHA_NAME = "Mont Terri Alpha";
   private static final UUID ADMIN_SENSOR = UUID.fromString("00000000-0000-7000-8000-000000000205");
 
   @Autowired private ParameterAlarmRowQueryRepository repository;
@@ -229,6 +232,144 @@ class ParameterAlarmRowQueryRepositoryIT {
         .containsExactly(TEMP_1_PARAM, PRESS_PARAM);
   }
 
+  @Test
+  @Transactional
+  void should_list_only_the_closely_monitored_parameters() {
+    // given
+    runAsAdmin(() -> {
+      unmarkEveryCloselyMonitored();
+      markCloselyMonitored(DISP_2_PARAM);
+    });
+
+    // when
+    List<UUID> ids = callAsAdmin(() -> idsOf(repository.findCloselyMonitoredParameters()));
+
+    // then
+    assertThat(ids).containsExactly(DISP_2_PARAM);
+  }
+
+  @Test
+  @Transactional
+  void should_leave_out_a_notification_active_parameter_that_is_not_closely_monitored() {
+    // given
+    runAsAdmin(() -> {
+      unmarkEveryCloselyMonitored();
+      markCloselyMonitored(TEMP_1_PARAM);
+      dsl.update(SENSOR_PARAMETER)
+          .set(SENSOR_PARAMETER.NOTIFICATION_ACTIVE, true)
+          .where(SENSOR_PARAMETER.ID.eq(PRESS_PARAM))
+          .execute();
+    });
+
+    // when
+    List<UUID> ids = callAsAdmin(() -> idsOf(repository.findCloselyMonitoredParameters()));
+
+    // then
+    assertThat(ids).containsExactly(TEMP_1_PARAM);
+  }
+
+  @Test
+  @Transactional
+  void should_carry_the_main_experiment_and_the_latest_reading() {
+    // given
+    runAsAdmin(() -> markCloselyMonitored(TEMP_1_PARAM));
+    OffsetDateTime newest =
+        callAsAdmin(() ->
+            dsl.select(SENSOR_READING_SECURED.TIMESTAMP)
+                .from(SENSOR_READING_SECURED)
+                .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(TEMP_1_PARAM))
+                .orderBy(SENSOR_READING_SECURED.TIMESTAMP.desc())
+                .limit(1)
+                .fetchSingle(SENSOR_READING_SECURED.TIMESTAMP));
+
+    // when
+    ParameterAlarmRowResponseDto temperature =
+        callAsAdmin(() -> findCloselyMonitored(TEMP_1_PARAM));
+
+    // then
+    assertThat(temperature.name()).isEqualTo("monteis-001");
+    assertThat(temperature.parameter().name()).isEqualTo("Temperature Param");
+    assertThat(temperature.dasKey()).isEqualTo("SOL_EXPERTS__TEMP-1__temperature");
+    assertThat(temperature.latestReading().timestamp()).isEqualTo(newest);
+    assertThat(temperature.active()).isTrue();
+    assertThat(temperature.parameter().active()).isTrue();
+    assertThat(temperature.mainExperiment().id()).isEqualTo(SeedData.EXPERIMENT_ALPHA);
+    assertThat(temperature.mainExperiment().name()).isEqualTo(ALPHA_NAME);
+  }
+
+  @Test
+  @Transactional
+  void should_list_a_parameter_linked_to_several_experiments_once() {
+    // given
+    runAsAdmin(() -> markCloselyMonitored(PRESS_PARAM));
+
+    // when
+    List<UUID> ids = callAsAdmin(() -> idsOf(repository.findCloselyMonitoredParameters()));
+
+    // then
+    assertThat(ids).containsOnlyOnce(PRESS_PARAM);
+  }
+
+  @Test
+  @Transactional
+  void should_leave_the_main_experiment_empty_for_a_sensor_without_one() {
+    // given
+    runAsAdmin(() -> markCloselyMonitored(ADMIN_PARAM));
+
+    // when
+    ParameterAlarmRowResponseDto admin = callAsAdmin(() -> findCloselyMonitored(ADMIN_PARAM));
+
+    // then
+    assertThat(admin.name()).isEqualTo("ADMIN");
+    assertThat(admin.mainExperiment()).isNull();
+    assertThat(admin.latestReading()).isNotNull();
+  }
+
+  @Test
+  @Transactional
+  void should_leave_the_latest_timestamp_empty_for_a_parameter_without_a_reading() {
+    // given
+    UUID bulkParam =
+        callAsAdmin(() ->
+            dsl.select(SENSOR_PARAMETER.ID)
+                .from(SENSOR_PARAMETER)
+                .join(SENSORS)
+                .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
+                .where(SENSORS.NAME.eq("bulk-sensor-2"))
+                .fetchSingle(SENSOR_PARAMETER.ID));
+    runAsAdmin(() -> markCloselyMonitored(bulkParam));
+
+    // when
+    ParameterAlarmRowResponseDto bulk = callAsAdmin(() -> findCloselyMonitored(bulkParam));
+
+    // then
+    assertThat(bulk.dasKey()).isEqualTo("SOL_EXPERTS__BULK-2__BULK-P1");
+    assertThat(bulk.latestReading()).isNull();
+    assertThat(bulk.mainExperiment().name()).isEqualTo(ALPHA_NAME);
+  }
+
+  @Test
+  @Transactional
+  void should_list_an_inactive_parameter_with_its_active_flag() {
+    // given
+    runAsAdmin(() -> {
+      markCloselyMonitored(TEMP_1_PARAM);
+      dsl.update(SENSOR_PARAMETER)
+          .set(SENSOR_PARAMETER.ACTIVE, false)
+          .where(SENSOR_PARAMETER.ID.eq(TEMP_1_PARAM))
+          .execute();
+    });
+
+    // when
+    ParameterAlarmRowResponseDto temperature =
+        callAsAdmin(() -> findCloselyMonitored(TEMP_1_PARAM));
+
+    // then
+    assertThat(temperature.active()).isTrue();
+    assertThat(temperature.parameter().active()).isFalse();
+  }
+
+  // the bulk sensors have no readings and are not Notification active in the seed
   private int switchOnEveryParameterOf(UUID experimentId) {
     return dsl.update(SENSOR_PARAMETER)
         .set(SENSOR_PARAMETER.NOTIFICATION_ACTIVE, true)
@@ -249,5 +390,26 @@ class ParameterAlarmRowQueryRepositoryIT {
 
   private static List<UUID> idsOf(List<ParameterAlarmRowResponseDto> parameters) {
     return parameters.stream().map(parameter -> parameter.parameter().id()).toList();
+  }
+
+  private void unmarkEveryCloselyMonitored() {
+    dsl.update(SENSOR_PARAMETER).set(SENSOR_PARAMETER.CLOSELY_MONITORED, false).execute();
+  }
+
+  // check constraint: closely monitored => special alarm limits
+  private void markCloselyMonitored(UUID sensorParameterId) {
+    dsl.update(SENSOR_PARAMETER)
+        .set(SENSOR_PARAMETER.CLOSELY_MONITORED, true)
+        .set(SENSOR_PARAMETER.LOWER_SPECIAL_ALARM_LIMIT, -10.0)
+        .set(SENSOR_PARAMETER.UPPER_SPECIAL_ALARM_LIMIT, 10.0)
+        .where(SENSOR_PARAMETER.ID.eq(sensorParameterId))
+        .execute();
+  }
+
+  private ParameterAlarmRowResponseDto findCloselyMonitored(UUID sensorParameterId) {
+    return repository.findCloselyMonitoredParameters().stream()
+        .filter(parameter -> parameter.parameter().id().equals(sensorParameterId))
+        .findFirst()
+        .orElseThrow();
   }
 }
