@@ -7,6 +7,7 @@ import ch.swisstopo.monteis.core.infrastructure.jooq.PagedRequestJooqTranslator;
 import ch.swisstopo.monteis.core.infrastructure.query.PagedRequest;
 import ch.swisstopo.monteis.core.infrastructure.query.PagedResult;
 import ch.swisstopo.monteis.core.modules.sensor.query.SensorParameterRowQueryRepository;
+import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.MainExperimentRefDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.outbound.SensorParameterResponseDto;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.outbound.SensorParameterRowResponseDto;
 import java.util.ArrayList;
@@ -123,11 +124,10 @@ public class JooqSensorParameterRowQueryRepository implements SensorParameterRow
 
   private SensorParameterRowResponseDto toRow(Record r) {
     UUID experimentId = r.get(EXPERIMENTS.ID);
-    SensorParameterRowResponseDto.MainExperimentRefDto mainExperiment =
+    MainExperimentRefDto mainExperiment =
         experimentId == null
             ? null
-            : new SensorParameterRowResponseDto.MainExperimentRefDto(
-                experimentId, r.get(EXPERIMENTS.NAME));
+            : new MainExperimentRefDto(experimentId, r.get(EXPERIMENTS.NAME));
 
     SensorParameterResponseDto parameter =
         r.get(SENSOR_PARAMETER.ID) == null ? null : SensorRecordProjections.toParameter(r);
