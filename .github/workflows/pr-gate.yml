@@ -23,11 +23,10 @@ env:
   CORE_APP_META_DB_USER: ${{ vars.CORE_APP_META_DB_USER }}
   CORE_APP_META_DB_PWD: ${{ vars.CORE_APP_META_DB_PWD }}
 
-  # Docker Image Versions
-  TEST_CONTAINER_IMAGE: ${{ vars.TEST_CONTAINER_IMAGE }}
-  TIMESCALE_DB_IMAGE: ${{ vars.TIMESCALE_DB_IMAGE }}
-  POSTGRES_DB_IMAGE: ${{ vars.POSTGRES_DB_IMAGE }}
-  KAFKA_IMAGE: ${{ vars.KAFKA_IMAGE }}
+  # same list as sonar-main-scan.yml => one shared cache entry, repo cache is at its 10 GB limit
+  CACHED_DOCKER_IMAGES: >-
+    ${{ vars.TEST_CONTAINER_IMAGE }} ${{ vars.TIMESCALE_DB_IMAGE }}
+    ${{ vars.POSTGRES_DB_IMAGE }} ${{ vars.KAFKA_IMAGE }}
 
 permissions: read-all
 
@@ -70,12 +69,11 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
 
-      - parallel:
-        - name: Setup Node and pnpm Environment
-          uses: ./.github/actions/setup-node-pnpm
+      - name: Setup Node and pnpm Environment
+        uses: ./.github/actions/setup-node-pnpm
 
-        - name: Setup Java Environment
-          uses: ./.github/actions/setup-java-maven
+      - name: Setup Java Environment
+        uses: ./.github/actions/setup-java-maven
 
       # Resolve mvn dependencies once globally
       - name: Download Maven Dependencies
@@ -209,32 +207,30 @@ jobs:
             webapp/frontend-sbom.json
           key: ${{ runner.os }}-sboms-${{ hashFiles('**/pom.xml', '**/pnpm-lock.yaml') }}
 
-      - parallel:
-        - name: Setup Java Environment (Hits Cache)
-          if: steps.sbom-cache.outputs.cache-hit != 'true'
-          uses: ./.github/actions/setup-java-maven
+      - name: Setup Java Environment (Hits Cache)
+        if: steps.sbom-cache.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup-java-maven
 
-        - name: Setup Node Environment (Hits Cache)
-          if: steps.sbom-cache.outputs.cache-hit != 'true'
-          uses: ./.github/actions/setup-node-pnpm
+      - name: Setup Node Environment (Hits Cache)
+        if: steps.sbom-cache.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup-node-pnpm
 
-        - name: Install Anchore Grant License Scanner
-          run: curl -sSfL https://get.anchore.io/grant | sudo sh -s -- -b /usr/local/bin
+      - name: Install Anchore Grant License Scanner
+        run: curl -sSfL https://get.anchore.io/grant | sudo sh -s -- -b /usr/local/bin
 
-      - parallel:
-        - name: Generate Backend SBOM (Maven)
-          if: steps.sbom-cache.outputs.cache-hit != 'true'
-          run: mvn org.cyclonedx:cyclonedx-maven-plugin:2.8.0:makeAggregateBom -DoutputFormat=json -DoutputName=backend-sbom
+      - name: Generate Backend SBOM (Maven)
+        if: steps.sbom-cache.outputs.cache-hit != 'true'
+        run: mvn org.cyclonedx:cyclonedx-maven-plugin:2.8.0:makeAggregateBom -DoutputFormat=json -DoutputName=backend-sbom
 
-        - name: Generate Frontend SBOM
-          if: steps.sbom-cache.outputs.cache-hit != 'true'
-          uses: anchore/sbom-action@v0
-          env:
-            SYFT_JAVASCRIPT_SEARCH_REMOTE_LICENSES: "true"
-          with:
-            path: webapp/
-            format: spdx-json
-            output-file: webapp/frontend-sbom.json
+      - name: Generate Frontend SBOM
+        if: steps.sbom-cache.outputs.cache-hit != 'true'
+        uses: anchore/sbom-action@v0
+        env:
+          SYFT_JAVASCRIPT_SEARCH_REMOTE_LICENSES: "true"
+        with:
+          path: webapp/
+          format: spdx-json
+          output-file: webapp/frontend-sbom.json
 
       - name: Upload SBOM Artifacts
         uses: actions/upload-artifact@v7
@@ -264,28 +260,10 @@ jobs:
       - name: Setup Java Environment (Hits Cache)
         uses: ./.github/actions/setup-java-maven
 
-      - name: Warm up actions/cache download
-        uses: actions/cache/restore@v6
+      - name: Load Docker Images
+        uses: ./.github/actions/global-docker-cache
         with:
-          path: /tmp/.warmup
-          key: warmup-noop
-          lookup-only: true
-
-      - parallel:
-          - name: Load Postgres Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.POSTGRES_DB_IMAGE }}
-
-          - name: Load Test Containers Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.TEST_CONTAINER_IMAGE }}
-
-          - name: Load TimeScaleDB Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.TIMESCALE_DB_IMAGE }}
+          images: ${{ env.CACHED_DOCKER_IMAGES }}
 
       - name: Generate Sources
         run: mvn -T 2C install -DskipTests
@@ -322,32 +300,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Warm up actions/cache download
-        uses: actions/cache/restore@v6
+      - name: Setup Java Environment (Hits Cache)
+        uses: ./.github/actions/setup-java-maven
+
+      - name: Setup Node Environment (Hits Cache)
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Load Docker Images
+        uses: ./.github/actions/global-docker-cache
         with:
-          path: /tmp/.warmup
-          key: warmup-noop
-          lookup-only: true
-
-      - parallel:
-        - name: Setup Java Environment (Hits Cache)
-          uses: ./.github/actions/setup-java-maven
-
-        - name: Setup Node Environment (Hits Cache)
-          uses: ./.github/actions/setup-node-pnpm
-
-        - name: Load Postgres Docker Cache
-          uses: ./.github/actions/global-docker-cache
-          with:
-            image: ${{ env.POSTGRES_DB_IMAGE }}
-        - name: Load Test Containers Docker Cache
-          uses: ./.github/actions/global-docker-cache
-          with:
-            image: ${{ env.TEST_CONTAINER_IMAGE }}
-        - name: Load TimeScaleDB Docker Cache
-          uses: ./.github/actions/global-docker-cache
-          with:
-            image: ${{ env.TIMESCALE_DB_IMAGE }}
+          images: ${{ env.CACHED_DOCKER_IMAGES }}
 
       - name: Generate Sources
         run: mvn -T 2C install -DskipTests -Dopenapi.codegen.skip=false
@@ -375,12 +337,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - parallel:
-        - name: Setup Java Environment (Hits Cache)
-          uses: ./.github/actions/setup-java-maven
+      - name: Setup Java Environment (Hits Cache)
+        uses: ./.github/actions/setup-java-maven
 
-        - name: Setup Node Environment (Hits Cache)
-          uses: ./.github/actions/setup-node-pnpm
+      - name: Setup Node Environment (Hits Cache)
+        uses: ./.github/actions/setup-node-pnpm
 
       # Warm the browser + apt-.deb caches once, before the matrix fans out.
       # run-e2e-tests legs `needs:` this job, so they start after the caches are
@@ -440,39 +401,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Warm up actions/cache download
-        uses: actions/cache/restore@v6
+      - name: Setup Java Environment (Hits Cache)
+        uses: ./.github/actions/setup-java-maven
+
+      - name: Setup Node Environment (Hits Cache)
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Load Docker Images
+        uses: ./.github/actions/global-docker-cache
         with:
-          path: /tmp/.warmup
-          key: warmup-noop
-          lookup-only: true
-
-      - parallel:
-          - name: Setup Java Environment (Hits Cache)
-            uses: ./.github/actions/setup-java-maven
-
-          - name: Setup Node Environment (Hits Cache)
-            uses: ./.github/actions/setup-node-pnpm
-
-          - name: Load Test Containers Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.TEST_CONTAINER_IMAGE }}
-
-          - name: Load TimeScaleDB Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.TIMESCALE_DB_IMAGE }}
-
-          - name: Load Postgres Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.POSTGRES_DB_IMAGE }}
-
-          - name: Load Kafka Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.KAFKA_IMAGE }}
+          images: ${{ env.CACHED_DOCKER_IMAGES }}
 
       - name: Download e2e build context
         uses: actions/download-artifact@v8
@@ -503,36 +441,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Warm up actions/cache download
-        uses: actions/cache/restore@v6
+      - name: Setup Java Environment (Hits Cache)
+        uses: ./.github/actions/setup-java-maven
+
+      - name: Download Build and Coverage Artifacts
+        uses: actions/download-artifact@v8
         with:
-          path: /tmp/.warmup
-          key: warmup-noop
-          lookup-only: true
+          name: backend-coverage-reports
 
-      - parallel:
-          - name: Setup Java Environment (Hits Cache)
-            uses: ./.github/actions/setup-java-maven
-
-          - name: Download Build and Coverage Artifacts
-            uses: actions/download-artifact@v8
-            with:
-              name: backend-coverage-reports
-
-          - name: Load Test Containers Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.TEST_CONTAINER_IMAGE }}
-
-          - name: Load TimeScaleDB Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.TIMESCALE_DB_IMAGE }}
-
-          - name: Load Postgres Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.POSTGRES_DB_IMAGE }}
+      - name: Load Docker Images
+        uses: ./.github/actions/global-docker-cache
+        with:
+          images: ${{ env.CACHED_DOCKER_IMAGES }}
 
       - name: Sonar Maven Scan
         uses: ./.github/actions/sonarqube-maven-scan

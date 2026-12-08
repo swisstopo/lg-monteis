@@ -1,35 +1,51 @@
-name: 'Dynamic Docker Pull Cache'
-description: 'Caches a dynamically requested Docker image globally'
+name: 'Docker Image Cache'
+description: 'Loads Docker images from one global cache entry, pulling and caching them on a miss'
 
+# one step for all images: composite actions in a `parallel:` group break the runner's state handling
 inputs:
-  image:
-    description: 'The Docker image to cache and load'
+  images:
+    description: 'The Docker images to cache and load, separated by spaces or newlines'
     required: true
 
 runs:
   using: "composite"
   steps:
-    - name: Sanitize Image Name
+    - name: Compute Cache Key
       id: vars
       shell: bash
-      run: echo "dir_name=$(echo '${{ inputs.image }}' | tr '/:' '-')" >> "$GITHUB_OUTPUT"
+      env:
+        IMAGES: ${{ inputs.images }}
+      run: |
+        sorted=$(tr -s ' \n' '\n' <<<"$IMAGES" | grep . | sort -u)
+        echo "key=docker-images-$(sha256sum <<<"$sorted" | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
     - name: Access Global Cache
-      id: global-cache
       uses: actions/cache@v6
       with:
-        path: /tmp/docker-cache/${{ steps.vars.outputs.dir_name }}
-        key: docker-cache-${{ steps.vars.outputs.dir_name }}
+        path: /tmp/docker-cache
+        key: ${{ steps.vars.outputs.key }}
 
-    - name: Load from Global Cache
-      if: steps.global-cache.outputs.cache-hit == 'true'
+    - name: Load Images
       shell: bash
-      run: docker load -i /tmp/docker-cache/${{ steps.vars.outputs.dir_name }}/image.tar || true
-
-    - name: Pull and Upload to Global Cache
-      if: steps.global-cache.outputs.cache-hit != 'true'
-      shell: bash
+      env:
+        IMAGES: ${{ inputs.images }}
       run: |
-        mkdir -p /tmp/docker-cache/${{ steps.vars.outputs.dir_name }}
-        docker pull ${{ inputs.image }}
-        docker save ${{ inputs.image }} -o /tmp/docker-cache/${{ steps.vars.outputs.dir_name }}/image.tar
+        mkdir -p /tmp/docker-cache
+        load() {
+          local tar="/tmp/docker-cache/$(tr '/:' '--' <<<"$1").tar"
+          if [[ -f $tar ]] && docker load -i "$tar"; then
+            return
+          fi
+          echo "::notice::$1 not loaded from the cache, pulling it"
+          docker pull "$1" && docker save "$1" -o "$tar"
+        }
+        pids=()
+        for image in $IMAGES; do
+          load "$image" &
+          pids+=($!)
+        done
+        status=0
+        for pid in "${pids[@]}"; do
+          wait "$pid" || status=1
+        done
+        exit $status

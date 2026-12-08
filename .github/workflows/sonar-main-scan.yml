@@ -12,9 +12,10 @@ permissions:
   contents: read
 
 env:
-  TEST_CONTAINER_IMAGE: ${{ vars.TEST_CONTAINER_IMAGE }}
-  TIMESCALE_DB_IMAGE: ${{ vars.TIMESCALE_DB_IMAGE }}
-  POSTGRES_DB_IMAGE: ${{ vars.POSTGRES_DB_IMAGE }}
+  # incl. Kafka, unused here: same list as pr-gate.yml => one shared cache entry
+  CACHED_DOCKER_IMAGES: >-
+    ${{ vars.TEST_CONTAINER_IMAGE }} ${{ vars.TIMESCALE_DB_IMAGE }}
+    ${{ vars.POSTGRES_DB_IMAGE }} ${{ vars.KAFKA_IMAGE }}
   JAVA_VERSION: ${{ vars.JAVA_VERSION }}
   JAVA_DISTRIBUTION: ${{ vars.JAVA_DISTRIBUTION }}
 
@@ -30,31 +31,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Warm up actions/cache download
-        uses: actions/cache/restore@v6
+      - name: Setup Java Environment (Hits Cache)
+        uses: ./.github/actions/setup-java-maven
+
+      - name: Load Docker Images
+        uses: ./.github/actions/global-docker-cache
         with:
-          path: /tmp/.warmup
-          key: warmup-noop
-          lookup-only: true
-
-      - parallel:
-          - name: Setup Java Environment (Hits Cache)
-            uses: ./.github/actions/setup-java-maven
-
-          - name: Load Test Containers Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.TEST_CONTAINER_IMAGE }}
-
-          - name: Load TimeScaleDB Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.TIMESCALE_DB_IMAGE }}
-
-          - name: Load Postgres Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.POSTGRES_DB_IMAGE }}
+          images: ${{ env.CACHED_DOCKER_IMAGES }}
 
       - name: Sonar Maven Scan
         uses: ./.github/actions/sonarqube-maven-scan
