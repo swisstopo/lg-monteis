@@ -13,6 +13,12 @@ inputs:
   image-ref:
     description: 'Image name:tag to build into the local Docker daemon'
     required: true
+  prebuilt:
+    description: >-
+      'true' to build the image from the Build Backend job output (download-backend-build)
+      instead of compiling and packaging here
+    required: false
+    default: 'false'
 
 runs:
   using: 'composite'
@@ -20,13 +26,19 @@ runs:
     - name: Setup Java Environment (Hits Cache)
       uses: ./.github/actions/setup-java-maven
 
+    - name: Download Backend Build
+      if: inputs.prebuilt == 'true'
+      uses: ./.github/actions/download-backend-build
+
     - name: Compile internal dependencies
+      if: inputs.prebuilt != 'true'
       shell: bash
       run: mvn -T 2C install -DskipTests -Dopenapi.codegen.skip=false
 
     - name: Build Spring Boot image (buildpacks)
       shell: bash
       run: >-
-        mvn -pl ${{ inputs.service }} spring-boot:build-image
+        mvn -pl ${{ inputs.service }}
+        spring-boot:${{ inputs.prebuilt == 'true' && 'build-image-no-fork' || 'build-image' }}
         -Dspring-boot.build-image.imageName=${{ inputs.image-ref }}
         -DskipTests

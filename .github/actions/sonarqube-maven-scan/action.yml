@@ -12,6 +12,10 @@ inputs:
     description: 'Whether to fail the job if the Sonar Quality Gate fails. Set to false for branch analysis where no gate should apply (e.g. main).'
     required: false
     default: 'true'
+  compile:
+    description: "'false' when the classes are already there, e.g. from download-backend-build"
+    required: false
+    default: 'true'
 
 runs:
   using: "composite"
@@ -19,7 +23,7 @@ runs:
     - name: Build and analyze
       shell: bash
       run: |
-        mvn compile sonar:sonar \
+        mvn ${{ inputs.compile == 'true' && 'compile' || '' }} sonar:sonar \
         -DskipTests \
         -Dsonar.token=${{ inputs.sonar_token }} \
         -Dsonar.host.url=${{ inputs.sonar_host_url }}

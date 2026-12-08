@@ -1,0 +1,21 @@
+name: 'Download Backend Build'
+description: >-
+  Restores the output of the Build Backend job: the module target folders and the installed
+  ch.swisstopo.monteis artifacts in the local Maven repository. Run after setup-java-maven,
+  so its cache restore cannot overwrite them.
+
+runs:
+  using: "composite"
+  steps:
+    - name: Download Backend Build Artifact
+      uses: actions/download-artifact@v8
+      with:
+        name: backend-build
+        path: ${{ runner.temp }}/backend-build
+
+    - name: Unpack Backend Build
+      shell: bash
+      run: |
+        tar --zstd -xf "$RUNNER_TEMP/backend-build/target.tar.zst"
+        mkdir -p ~/.m2/repository
+        tar --zstd -xf "$RUNNER_TEMP/backend-build/m2.tar.zst" -C ~/.m2/repository

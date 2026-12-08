@@ -79,6 +79,40 @@ jobs:
       - name: Download Maven Dependencies
         run: mvn dependency:go-offline
 
+  # single backend compile of the gate: later jobs reuse its output via download-backend-build
+  build-backend:
+    name: Build Backend
+    needs: warmup-caches
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Java Environment (Hits Cache)
+        uses: ./.github/actions/setup-java-maven
+
+      # jOOQ codegen => Testcontainers databases
+      - name: Load Docker Images
+        uses: ./.github/actions/global-docker-cache
+        with:
+          images: ${{ env.CACHED_DOCKER_IMAGES }}
+
+      - name: Build
+        run: mvn -T 2C install -DskipTests -Dopenapi.codegen.skip=false
+
+      - name: Pack Build Output
+        run: |
+          mkdir -p "$RUNNER_TEMP/backend-build"
+          tar --zstd -cf "$RUNNER_TEMP/backend-build/target.tar.zst" contracts/target core/target pipeline/target
+          tar --zstd -cf "$RUNNER_TEMP/backend-build/m2.tar.zst" -C ~/.m2/repository ch/swisstopo/monteis
+
+      - name: Upload Build Output
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-build
+          path: ${{ runner.temp }}/backend-build
+          retention-days: 1
+          compression-level: 0
+
   verify-fulcrum-spec:
     name: Fulcrum Spec In Sync
     runs-on: ubuntu-26.04
@@ -113,7 +147,7 @@ jobs:
 
   security-scan-os-layer-pre-release:
     name: Trivy Security Scan OS Layer (Pre-Release)
-    needs: warmup-caches
+    needs: build-backend
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -129,6 +163,7 @@ jobs:
         with:
           service: ${{ matrix.service }}
           image-ref: 'local-scan/${{ matrix.service }}:${{ github.sha }}'
+          prebuilt: 'true'
 
       - name: Trivy image scan (OS layer)
         uses: ./.github/actions/trivy-image-scan
@@ -252,7 +287,7 @@ jobs:
   # noinspection YAMLSchemaValidation
   run-backend-tests:
     name: Backend Tests
-    needs: warmup-caches
+    needs: build-backend
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -260,34 +295,34 @@ jobs:
       - name: Setup Java Environment (Hits Cache)
         uses: ./.github/actions/setup-java-maven
 
+      - name: Download Backend Build
+        uses: ./.github/actions/download-backend-build
+
       - name: Load Docker Images
         uses: ./.github/actions/global-docker-cache
         with:
           images: ${{ env.CACHED_DOCKER_IMAGES }}
 
-      - name: Generate Sources
-        run: mvn -T 2C install -DskipTests
+      # goals, not phases: lifecycle runs recompile, parallel ones broke each other's target
       - parallel:
           - name: Run Core Unit Tests
-            run: mvn -T 2C test jacoco:report -pl core -Djooq.codegen.skip=true
+            run: mvn jacoco:prepare-agent surefire:test jacoco:report -pl core
 
           - name: Run Core Integration Tests
-            run: mvn -T 2C test-compile jacoco:prepare-agent-integration failsafe:integration-test jacoco:report-integration failsafe:verify -pl core -Djooq.codegen.skip=true
+            run: mvn jacoco:prepare-agent-integration failsafe:integration-test jacoco:report-integration failsafe:verify -pl core
 
           - name: Run Pipeline Unit Tests
-            run: mvn -T 2C test jacoco:report -pl pipeline -Djooq.codegen.skip=true
+            run: mvn jacoco:prepare-agent surefire:test jacoco:report -pl pipeline
 
           - name: Run Pipeline Integration Tests
-            run: mvn -T 2C test-compile jacoco:prepare-agent-integration failsafe:integration-test jacoco:report-integration failsafe:verify -pl pipeline -Djooq.codegen.skip=true
+            run: mvn jacoco:prepare-agent-integration failsafe:integration-test jacoco:report-integration failsafe:verify -pl pipeline
 
-      - name: Upload Build and Coverage Artifacts
+      - name: Upload Coverage Reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: backend-coverage-reports
           path: |
-            **/target/classes/**
-            **/target/test-classes/**
             **/target/site/jacoco/jacoco.xml
             **/target/site/jacoco-it/jacoco.xml
           retention-days: 1
@@ -295,24 +330,20 @@ jobs:
   # noinspection YAMLSchemaValidation
   run-frontend-unit-tests:
     name: Webapp Unit Tests
-    needs: warmup-caches
+    needs: build-backend
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
 
+      # openapi-generator-cli runs on Java
       - name: Setup Java Environment (Hits Cache)
         uses: ./.github/actions/setup-java-maven
 
       - name: Setup Node Environment (Hits Cache)
         uses: ./.github/actions/setup-node-pnpm
 
-      - name: Load Docker Images
-        uses: ./.github/actions/global-docker-cache
-        with:
-          images: ${{ env.CACHED_DOCKER_IMAGES }}
-
-      - name: Generate Sources
-        run: mvn -T 2C install -DskipTests -Dopenapi.codegen.skip=false
+      - name: Download Backend Build
+        uses: ./.github/actions/download-backend-build
 
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
@@ -330,7 +361,7 @@ jobs:
   prepare-e2e-tests:
     name: Prepare E2E test file to run
     if: contains(github.event.pull_request.labels.*.name, 'e2e-tests')
-    needs: warmup-caches
+    needs: build-backend
     runs-on: ubuntu-26.04
     outputs:
       file_list: ${{ steps.generate-file-list.outputs.file_list }}
@@ -353,8 +384,8 @@ jobs:
           browsers: 'chromium firefox webkit'
           with-deps: 'true'
 
-      - name: Generate Sources
-        run: mvn -T 2C install -DskipTests -Dopenapi.codegen.skip=false
+      - name: Download Backend Build
+        uses: ./.github/actions/download-backend-build
 
       - name: Generate API
         working-directory: webapp
@@ -365,11 +396,7 @@ jobs:
         with:
           name: e2e-build-context
           retention-days: 1
-          path: |
-            **/target/classes/**
-            **/target/test-classes/**
-            core/target/openapi/openapi.json
-            webapp/src/app/core/generated/**
+          path: webapp/src/app/core/generated
 
       - name: Install jq (JSON processor)
         run: sudo apt-get update && sudo apt-get install -y jq
@@ -412,10 +439,14 @@ jobs:
         with:
           images: ${{ env.CACHED_DOCKER_IMAGES }}
 
+      - name: Download Backend Build
+        uses: ./.github/actions/download-backend-build
+
       - name: Download e2e build context
         uses: actions/download-artifact@v8
         with:
           name: e2e-build-context
+          path: webapp/src/app/core/generated
 
       - name: Setup Playwright (Chromium Firefox WebKit)
         uses: ./.github/actions/setup-playwright
@@ -429,6 +460,7 @@ jobs:
           # Surfaces webServer (core/webapp) stdout+stderr in the Action log — the html
           # reporter otherwise swallows it, hiding the real cause of webServer startup failures.
           DEBUG: pw:webserver
+          E2E_BACKEND_PREBUILT: 'true'
         run: pnpm run e2e:headless ${{ matrix.file }}
 
   # noinspection YAMLSchemaValidation
@@ -444,18 +476,17 @@ jobs:
       - name: Setup Java Environment (Hits Cache)
         uses: ./.github/actions/setup-java-maven
 
-      - name: Download Build and Coverage Artifacts
+      - name: Download Backend Build
+        uses: ./.github/actions/download-backend-build
+
+      - name: Download Coverage Reports
         uses: actions/download-artifact@v8
         with:
           name: backend-coverage-reports
-
-      - name: Load Docker Images
-        uses: ./.github/actions/global-docker-cache
-        with:
-          images: ${{ env.CACHED_DOCKER_IMAGES }}
 
       - name: Sonar Maven Scan
         uses: ./.github/actions/sonarqube-maven-scan
         with:
           sonar_token: ${{ secrets.SONAR_TOKEN }}
           sonar_host_url: ${{ vars.SONAR_HOST_URL }}
+          compile: 'false'
