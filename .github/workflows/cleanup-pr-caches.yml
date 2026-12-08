@@ -1,0 +1,26 @@
+name: Cleanup PR Caches
+
+# pull_request_target, not pull_request: dependabot and fork PRs get a read-only token there,
+# safe here since no PR code is checked out
+on:
+  pull_request_target:
+    types: [ closed ]
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    name: Delete the PR's caches
+    runs-on: ubuntu-26.04
+    steps:
+      # PR caches count against the repo's 10 GB until evicted, PRs can still restore main's caches
+      - name: Delete caches of the PR's merge ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF: refs/pull/${{ github.event.pull_request.number }}/merge
+        run: |
+          gh cache list --ref "$REF" --limit 100 --json id --jq '.[].id' | while read -r id; do
+            gh cache delete "$id"
+          done
