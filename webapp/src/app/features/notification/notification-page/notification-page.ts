@@ -18,7 +18,7 @@ import { skipGlobalErrorToast } from '@core/http/http-context';
 import { RecipientsSection } from '@features/notification/recipients-section/recipients-section';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkbenchView } from '@scion/workbench';
-import { InlineError } from '@ui/inline-error/inline-error';
+import { InlineMessage } from '@ui/inline-message/inline-message';
 import Table from '@ui/table/table';
 import { GridOptions } from 'ag-grid-community';
 import { firstValueFrom } from 'rxjs';
@@ -26,7 +26,7 @@ import { createColumns } from './columns';
 
 @Component({
   selector: 'app-notification-page',
-  imports: [Table, TranslatePipe, InlineError, RecipientsSection],
+  imports: [Table, TranslatePipe, InlineMessage, RecipientsSection],
   providers: [DatePipe],
   templateUrl: './notification-page.html',
   styleUrl: './notification-page.scss',

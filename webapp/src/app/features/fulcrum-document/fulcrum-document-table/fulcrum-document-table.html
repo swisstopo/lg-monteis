@@ -27,7 +27,7 @@
     </button>
   </app-table-header>
   @if (documents.error()) {
-    <app-inline-error [message]="'fulcrumDocument.error.load' | translate"></app-inline-error>
+    <app-inline-message [message]="'fulcrumDocument.error.load' | translate"></app-inline-message>
   } @else {
     <app-table
       class="custom-grid"

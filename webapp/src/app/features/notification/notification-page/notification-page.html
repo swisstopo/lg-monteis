@@ -1,7 +1,9 @@
 <h2 class="notification-page_title">{{ 'notification.parameters.title' | translate }}</h2>
 <div class="notification-page_parameters">
   @if (loadFailed()) {
-    <app-inline-error [message]="'notification.parameters.error' | translate"></app-inline-error>
+    <app-inline-message
+      [message]="'notification.parameters.error' | translate"
+    ></app-inline-message>
   } @else if (!parameters.error()) {
     @if (parameters.hasValue() && parameters.value().length === 0) {
       <p class="empty-state" data-testid="empty-state">

@@ -1,0 +1,55 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.inline-message {
+  display: flex;
+  align-items: center;
+}
+
+.inline-message_text {
+  margin: 0;
+}
+
+// error replaces a whole view, warning is a banner next to the content
+:host(.error) {
+  .inline-message {
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+    padding: 2rem;
+    height: 100%;
+    text-align: center;
+  }
+
+  .inline-message_icon {
+    --mat-icon-color: var(--mat-sys-error);
+    font-size: 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .inline-message_text {
+    font: var(--mat-sys-body-large);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+:host(.warning) {
+  .inline-message {
+    gap: 1rem;
+    padding: 1rem;
+    background-color: var(--app-warning-container);
+    color: var(--app-on-warning-container);
+  }
+
+  .inline-message_icon {
+    --mat-icon-color: var(--app-on-warning-container);
+    flex: none;
+  }
+
+  .inline-message_text {
+    font: var(--mat-sys-body-large);
+  }
+}

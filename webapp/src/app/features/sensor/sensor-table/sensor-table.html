@@ -56,7 +56,7 @@
     </button>
   </app-table-header>
   @if (loadError()) {
-    <app-inline-error [message]="'sensor.error.connection' | translate"></app-inline-error>
+    <app-inline-message [message]="'sensor.error.connection' | translate"></app-inline-message>
   } @else {
     <app-table
       class="custom-grid"

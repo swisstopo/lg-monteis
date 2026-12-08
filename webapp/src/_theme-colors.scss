@@ -182,6 +182,8 @@ $success-palette: map.get($_palettes, success);
 $warning-palette: map.get($_palettes, warning);
 
 :root {
+  --app-warning-container: #{map.get($warning-palette, 50)};
+  --app-on-warning-container: #{map.get($warning-palette, 100)};
   --chart-series-1: light-dark(#{map.get($primary-palette, 40)}, #{map.get($primary-palette, 80)});
   --chart-series-2: light-dark(#{map.get($success-palette, 40)}, #{map.get($success-palette, 80)});
   --chart-series-3: light-dark(#{map.get($warning-palette, 40)}, #{map.get($warning-palette, 80)});

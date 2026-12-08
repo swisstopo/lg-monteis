@@ -16,7 +16,7 @@ import { FulcrumDocumentService } from '@features/fulcrum-document/services/fulc
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkbenchView } from '@scion/workbench';
 import { FileDownloadService } from '@ui/file-download/file-download.service';
-import { InlineError } from '@ui/inline-error/inline-error';
+import { InlineMessage } from '@ui/inline-message/inline-message';
 import { TableHeader } from '@ui/table-header/table-header';
 import Table from '@ui/table/table';
 import { GridOptions } from 'ag-grid-community';
@@ -25,7 +25,7 @@ import { matchesSearch } from './search';
 
 @Component({
   selector: 'app-fulcrum-document-table',
-  imports: [TableHeader, TranslatePipe, Table, InlineError, FulcrumSync, MatButton, MatIcon],
+  imports: [TableHeader, TranslatePipe, Table, InlineMessage, FulcrumSync, MatButton, MatIcon],
   templateUrl: './fulcrum-document-table.html',
   styleUrl: './fulcrum-document-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
