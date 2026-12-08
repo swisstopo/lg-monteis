@@ -13,6 +13,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecipientsSection } from './recipients-section';
+import { experimentRecipients } from './recipients-source';
 
 const PI_ANNA: DirectoryUserDto = {
   id: 'anna',
@@ -58,7 +59,10 @@ describe('RecipientsSection', () => {
       ],
     });
     const fixture = TestBed.createComponent(RecipientsSection);
-    fixture.componentRef.setInput('experimentId', 'x');
+    fixture.componentRef.setInput(
+      'source',
+      experimentRecipients(TestBed.inject(RecipientControllerService), 'x'),
+    );
     await fixture.whenStable();
     return new SectionView(fixture);
   }

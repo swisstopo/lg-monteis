@@ -9,15 +9,15 @@
   box-sizing: border-box;
 }
 
-.notification-page_title {
+.side-panel-layout_heading {
   flex-basis: 100%;
 }
 
-.notification-page_parameters {
+.side-panel-layout_main {
   flex: 1 1 30rem;
   min-width: 0;
 }
 
-.notification-page_recipients {
+.side-panel-layout_side {
   flex: 0 0 20rem;
 }

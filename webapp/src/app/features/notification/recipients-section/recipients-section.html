@@ -32,7 +32,7 @@
     }
     @if (selected().length === 0) {
       <p class="recipients-section_empty" data-testid="no-recipients">
-        {{ 'notification.recipients.empty' | translate }}
+        {{ source().emptyKey | translate }}
       </p>
     }
     <button

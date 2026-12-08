@@ -14,7 +14,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
-import { DirectoryUserDto, RecipientControllerService } from '@core/generated';
+import { DirectoryUserDto } from '@core/generated';
 import { toErrorDtos } from '@core/http/api-error.model';
 import { skipGlobalErrorToast } from '@core/http/http-context';
 import { ToastService } from '@core/notifications/toast.service';
@@ -22,6 +22,7 @@ import { userDirectoryErrorKey } from '@core/user-directory/user-directory-error
 import { UserNamePipe, UserOptionPipe } from '@core/user-directory/user-name';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
+import { RecipientsSource } from './recipients-source';
 
 const USER_IDS_FIELD = 'userIds';
 
@@ -49,21 +50,16 @@ const SECTION_ERROR_STATUSES = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RecipientsSection {
-  private readonly recipientApi = inject(RecipientControllerService);
   private readonly toastService = inject(ToastService);
   private readonly translateService = inject(TranslateService);
 
-  readonly experimentId = input.required<string>();
+  readonly source = input.required<RecipientsSource>();
 
   // the section shows these itself, the global toast the others
   protected readonly recipients = resource({
-    params: () => this.experimentId(),
-    loader: ({ params: experimentId }) =>
-      firstValueFrom(
-        this.recipientApi.findRecipientsOf(experimentId, 'body', false, {
-          context: skipGlobalErrorToast(...SECTION_ERROR_STATUSES),
-        }),
-      ),
+    params: () => this.source(),
+    loader: ({ params: source }) =>
+      firstValueFrom(source.load(skipGlobalErrorToast(...SECTION_ERROR_STATUSES))),
   });
 
   protected readonly errorKey = computed(() => {
@@ -77,7 +73,7 @@ export class RecipientsSection {
     this.recipients.hasValue()
       ? this.recipients
           .value()
-          .candidates.filter((candidate) => candidate.selected)
+          .filter((candidate) => candidate.selected)
           .map((candidate) => candidate.user)
       : [],
   );
@@ -87,7 +83,7 @@ export class RecipientsSection {
     const selectedIds = new Set(this.selected().map((recipient) => recipient.id));
     return this.recipients
       .value()
-      .candidates.map((candidate) => candidate.user)
+      .map((candidate) => candidate.user)
       .filter((user) => !selectedIds.has(user.id));
   });
 
@@ -109,9 +105,7 @@ export class RecipientsSection {
     this.saveError.set(undefined);
     try {
       const stored = await firstValueFrom(
-        this.recipientApi.replaceRecipientsOf(this.experimentId(), {
-          userIds: this.selected().map((recipient) => recipient.id),
-        }),
+        this.source().save(this.selected().map((recipient) => recipient.id)),
       );
       this.recipients.set(stored);
       this.toastService.success(
