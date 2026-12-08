@@ -1,5 +1,9 @@
 import { HttpContext } from '@angular/common/http';
-import { RecipientCandidateDto, RecipientControllerService } from '@core/generated';
+import {
+  CloselyMonitoredRecipientControllerService,
+  RecipientCandidateDto,
+  RecipientControllerService,
+} from '@core/generated';
 import { map, Observable } from 'rxjs';
 
 export interface RecipientsSource {
@@ -20,5 +24,15 @@ export function experimentRecipients(
         .pipe(map(({ candidates }) => candidates)),
     save: (userIds) =>
       api.replaceRecipientsOf(experimentId, { userIds }).pipe(map(({ candidates }) => candidates)),
+  };
+}
+
+export function closelyMonitoredRecipients(
+  api: CloselyMonitoredRecipientControllerService,
+): RecipientsSource {
+  return {
+    emptyKey: 'notification.closelyMonitored.recipients.empty',
+    load: (context) => api.findCloselyMonitoredRecipients('body', false, { context }),
+    save: (userIds) => api.replaceCloselyMonitoredRecipients({ userIds }),
   };
 }

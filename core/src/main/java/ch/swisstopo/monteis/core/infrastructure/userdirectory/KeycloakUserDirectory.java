@@ -28,6 +28,8 @@ class KeycloakUserDirectory implements UserDirectory {
 
   static final String READ_EXPERIMENT_IDS = "read_experiment_ids";
   static final String WRITE_EXPERIMENT_IDS = "write_experiment_ids";
+  // not the role-users endpoint: misses users who get the admin role through the group
+  static final String MONTEIS_ADMIN_GROUP = "/Monteis Admin";
 
   private static final String NO_REQUESTING_USER = "no requesting user to ask Keycloak with";
   private static final Logger log = LoggerFactory.getLogger(KeycloakUserDirectory.class);
@@ -39,6 +41,7 @@ class KeycloakUserDirectory implements UserDirectory {
   private final KeycloakClient keycloak;
   private final CurrentUserProvider currentUser;
   private final Cache<GroupsKey, List<DirectoryUser>> cache;
+  private final Cache<UUID, List<DirectoryUser>> monteisAdminsByRequestingUser;
 
   KeycloakUserDirectory(
       KeycloakClient keycloak,
@@ -47,6 +50,11 @@ class KeycloakUserDirectory implements UserDirectory {
     this.keycloak = keycloak;
     this.currentUser = currentUser;
     this.cache =
+        Caffeine.newBuilder()
+            .expireAfterWrite(properties.cacheTtl())
+            .maximumSize(properties.cacheMaxSize())
+            .build();
+    this.monteisAdminsByRequestingUser =
         Caffeine.newBuilder()
             .expireAfterWrite(properties.cacheTtl())
             .maximumSize(properties.cacheMaxSize())
@@ -132,6 +140,21 @@ class KeycloakUserDirectory implements UserDirectory {
     return cache.get(
         new GroupsKey(key, attributeName),
         k -> enabledMembersOf(findGroupsWith(attributeName, key.experimentId())));
+  }
+
+  @Override
+  public List<DirectoryUser> findMonteisAdmins() {
+    UUID requestingUserId =
+        currentUser
+            .currentSubject()
+            .orElseThrow(() -> new UserDirectoryUnavailableException(NO_REQUESTING_USER));
+    // loader throws on failure => caffeine caches answers only
+    return monteisAdminsByRequestingUser.get(
+        requestingUserId,
+        k ->
+            enabledMembersOf(
+                askKeycloak(() -> keycloak.findGroupByPath(MONTEIS_ADMIN_GROUP)).stream()
+                    .toList()));
   }
 
   private static List<DirectoryUser> usersOutside(

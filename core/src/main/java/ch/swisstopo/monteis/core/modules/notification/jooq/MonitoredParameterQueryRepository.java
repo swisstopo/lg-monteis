@@ -76,6 +76,11 @@ public class MonitoredParameterQueryRepository implements MonitoredParameterQuer
             .and(SENSOR_PARAMETER.NOTIFICATION_ACTIVE.isTrue()));
   }
 
+  @Override
+  public List<MonitoredParameterResponseDto> findCloselyMonitoredParameters() {
+    return find(monitoredParameters(), SENSOR_PARAMETER.CLOSELY_MONITORED.isTrue());
+  }
+
   private List<MonitoredParameterResponseDto> find(Table<?> from, Condition condition) {
     return dsl.select(MONITORED_PARAMETER)
         .from(from)

@@ -63,6 +63,8 @@ public class SecurityConfig {
                 .access(experimentWrite)
                 .requestMatchers(ApiPaths.EXPERIMENT_RECIPIENTS)
                 .access(experimentWrite)
+                .requestMatchers(ApiPaths.CLOSELY_MONITORED + "/**")
+                .hasAuthority(EXPERIMENT_WRITE_ALL)
                 .requestMatchers(HttpMethod.POST, ApiPaths.EXPERIMENT_DOCUMENTS)
                 .access(experimentWrite)
                 .requestMatchers(HttpMethod.DELETE, ApiPaths.EXPERIMENT_DOCUMENT)

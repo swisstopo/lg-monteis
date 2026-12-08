@@ -7,4 +7,6 @@ import java.util.UUID;
 public interface MonitoredParameterQuery {
 
   List<MonitoredParameterResponseDto> findNotifyingParametersOf(UUID experimentId);
+
+  List<MonitoredParameterResponseDto> findCloselyMonitoredParameters();
 }
