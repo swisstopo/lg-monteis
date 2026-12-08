@@ -17,7 +17,7 @@ import Instance from '@giro3d/giro3d/core/Instance.js';
 import { CoordinateSystem } from '@giro3d/giro3d/core/geographic/CoordinateSystem.js';
 import Tiles3D from '@giro3d/giro3d/entities/Tiles3D.js';
 import { TranslatePipe } from '@ngx-translate/core';
-import { InlineError } from '@ui/inline-error/inline-error';
+import { InlineMessage } from '@ui/inline-message/inline-message';
 import {
   AmbientLight,
   Color,
@@ -128,7 +128,7 @@ function createInfoDiv() {
 }
 
 @Component({
-  imports: [TranslatePipe, MatProgressSpinner, MatTooltipModule, InlineError],
+  imports: [TranslatePipe, MatProgressSpinner, MatTooltipModule, InlineMessage],
   selector: 'app-giro3d',
   styleUrl: './giro3d.scss',
   templateUrl: './giro3d.html',

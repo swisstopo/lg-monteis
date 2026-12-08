@@ -1,5 +1,7 @@
 @if (error()) {
-  <app-inline-error [message]="'measurements-visualization.error' | translate"></app-inline-error>
+  <app-inline-message
+    [message]="'measurements-visualization.error' | translate"
+  ></app-inline-message>
 } @else {
   <app-giro3d [tilesetUrl]="tilesetUrl" [sensors]="sensors()" [fetch]="fetchTiles"></app-giro3d>
 }

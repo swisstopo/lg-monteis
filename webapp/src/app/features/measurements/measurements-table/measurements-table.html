@@ -96,9 +96,9 @@
   </div>
 
   @if (loadError()) {
-    <app-inline-error
+    <app-inline-message
       [message]="'measurements-table.error.connection' | translate"
-    ></app-inline-error>
+    ></app-inline-message>
   } @else {
     <app-table
       appUrlFilter

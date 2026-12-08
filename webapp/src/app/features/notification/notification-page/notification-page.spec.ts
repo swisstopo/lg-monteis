@@ -125,14 +125,14 @@ describe('NotificationPage', () => {
     const page = await renderAnswering(unknownExperiment());
 
     await vi.waitFor(() => expect(view.title).toBe('Notifications'));
-    expect(page.hasInlineError()).toBe(false);
+    expect(page.hasInlineMessage()).toBe(false);
     expect(page.hasTable()).toBe(false);
   });
 
   it('shows an inline error when the parameters cannot be loaded', async () => {
     const page = await renderAnswering(throwError(() => new HttpErrorResponse({ status: 500 })));
 
-    await vi.waitFor(() => expect(page.hasInlineError()).toBe(true));
+    await vi.waitFor(() => expect(page.hasInlineMessage()).toBe(true));
   });
 
   it('names a row by sensor and parameter, or by the DAS key without a parameter name', async () => {
@@ -452,8 +452,8 @@ class PageView {
     return this.element.querySelector('.ag-header-row-filter') !== null;
   }
 
-  hasInlineError(): boolean {
-    return this.element.querySelector('app-inline-error') !== null;
+  hasInlineMessage(): boolean {
+    return this.element.querySelector('app-inline-message') !== null;
   }
 
   recipientChips(): string[] {
