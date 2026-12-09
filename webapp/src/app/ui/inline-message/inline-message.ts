@@ -5,7 +5,12 @@ export type InlineMessageSeverity = 'error' | 'warning';
 
 const ICONS: Record<InlineMessageSeverity, string> = {
   error: 'error_outline',
-  warning: 'error',
+  warning: 'warning',
+};
+
+const ROLES: Record<InlineMessageSeverity, 'alert' | 'status'> = {
+  error: 'alert',
+  warning: 'status',
 };
 
 @Component({
@@ -21,5 +26,5 @@ export class InlineMessage {
   readonly severity = input<InlineMessageSeverity>('error');
 
   protected readonly icon = computed(() => ICONS[this.severity()]);
-  protected readonly role = computed(() => (this.severity() === 'error' ? 'alert' : 'status'));
+  protected readonly role = computed(() => ROLES[this.severity()]);
 }
