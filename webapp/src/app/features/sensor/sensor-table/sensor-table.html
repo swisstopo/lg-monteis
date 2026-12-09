@@ -4,20 +4,6 @@
     (searchAction)="onSearch($event)"
   >
     <button
-      read-action
-      matButton="text"
-      [disabled]="csvDownload.downloading()"
-      (click)="csvDownload.download()"
-    >
-      @if (csvDownload.downloading()) {
-        <mat-spinner diameter="16"></mat-spinner>
-      } @else {
-        <mat-icon fontIcon="download"></mat-icon>
-      }
-      {{ 'sensor.tableHeader.download' | translate }}
-    </button>
-
-    <button
       conditional-write-action
       matButton="text"
       [disabled]="refreshing()"
@@ -33,6 +19,20 @@
       } @else {
         {{ 'sensor.tableHeader.refreshAll' | translate }}
       }
+    </button>
+
+    <button
+      read-action
+      matButton="text"
+      [disabled]="csvDownload.downloading()"
+      (click)="csvDownload.download()"
+    >
+      @if (csvDownload.downloading()) {
+        <mat-spinner diameter="16"></mat-spinner>
+      } @else {
+        <mat-icon fontIcon="download"></mat-icon>
+      }
+      {{ 'sensor.tableHeader.download' | translate }}
     </button>
 
     <button write-action matButton="tonal" (click)="onCreate()">
