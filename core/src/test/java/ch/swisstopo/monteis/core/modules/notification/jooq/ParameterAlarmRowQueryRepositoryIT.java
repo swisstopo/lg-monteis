@@ -15,6 +15,7 @@ import ch.swisstopo.monteis.core.itconfig.PrivilegeLevel;
 import ch.swisstopo.monteis.core.itconfig.SeedData;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
+import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.MainExperimentRefDto;
 import java.util.List;
 import java.util.UUID;
 import org.jooq.DSLContext;
@@ -31,7 +32,9 @@ class ParameterAlarmRowQueryRepositoryIT {
   private static final UUID TEMP_1_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000401");
   private static final UUID PRESS_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000402");
   private static final UUID DISP_2_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000403");
+  private static final UUID ADMIN_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000405");
   private static final UUID PRESS_SENSOR = UUID.fromString("00000000-0000-7000-8000-000000000202");
+  private static final UUID ADMIN_SENSOR = UUID.fromString("00000000-0000-7000-8000-000000000205");
 
   @Autowired private ParameterAlarmRowQueryRepository repository;
   @Autowired private DSLContext dsl;
@@ -175,6 +178,41 @@ class ParameterAlarmRowQueryRepositoryIT {
     assertThat(pressure.sensorId()).isEqualTo(PRESS_SENSOR);
     assertThat(pressure.active()).isFalse();
     assertThat(pressure.parameter().active()).isTrue();
+  }
+
+  @Test
+  void should_carry_the_main_experiment_of_the_sensor() {
+    // when
+    ParameterAlarmRowResponseDto temperature =
+        callAsAdmin(() -> findIn(SeedData.EXPERIMENT_ALPHA, TEMP_1_PARAM));
+
+    // then
+    assertThat(temperature.mainExperiment())
+        .isEqualTo(new MainExperimentRefDto(SeedData.EXPERIMENT_ALPHA, "Mont Terri Alpha"));
+  }
+
+  @Test
+  @Transactional
+  void should_carry_no_main_experiment_for_a_sensor_without_one() {
+    // given
+    callAsAdmin(() -> {
+      dsl.insertInto(EXPERIMENT_SENSOR)
+          .set(EXPERIMENT_SENSOR.EXPERIMENT_ID, SeedData.EXPERIMENT_GAMMA)
+          .set(EXPERIMENT_SENSOR.SENSOR_ID, ADMIN_SENSOR)
+          .execute();
+      return dsl.update(SENSOR_PARAMETER)
+          .set(SENSOR_PARAMETER.NOTIFICATION_ACTIVE, true)
+          .where(SENSOR_PARAMETER.ID.eq(ADMIN_PARAM))
+          .execute();
+    });
+
+    // when
+    ParameterAlarmRowResponseDto admin =
+        callAsAdmin(() -> findIn(SeedData.EXPERIMENT_GAMMA, ADMIN_PARAM));
+
+    // then
+    assertThat(admin.name()).isEqualTo("ADMIN");
+    assertThat(admin.mainExperiment()).isNull();
   }
 
   @Test
