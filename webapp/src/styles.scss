@@ -16,12 +16,23 @@
       --sci-color-accent: var(--mat-sys-primary),
       --sci-workbench-activity-item-border-radius: 0,
       --sci-workbench-tab-border-radius: 0,
+      --sci-workbench-tab-font-weight: 500,
       --sci-workbench-tab-text-color: var(--mat-sys-on-surface),
       --sci-workbench-tab-text-color-active: var(--mat-sys-on-surface),
       --sci-workbench-part-active-tab-text-color-active: var(--mat-sys-on-surface),
       --sci-workbench-activity-bar-padding: 0.75rem 0.5rem,
       --sci-workbench-activity-item-padding: 6px 10px,
       --sci-workbench-activity-item-gap: 0.75rem,
+      --sci-workbench-part-bar-background-color: var(--mat-sys-surface-container),
+      --sci-workbench-part-bar-padding-top: 1rem,
+      --sci-workbench-part-bar-padding-inline: 1.75rem,
+      --sci-workbench-tab-height: 2.75rem,
+      --sci-workbench-tab-min-width: 11rem,
+      --sci-workbench-tab-max-width: none,
+      --sci-workbench-tab-border-radius: 0,
+      --sci-workbench-tab-border-color: var(--mat-sys-outline-variant),
+      --sci-workbench-tab-font-size: var(--app-font-tab-size),
+      --sci-workbench-tab-font-weight: var(--app-font-tab-weight),
       --sci-workbench-part-peripheral-bar-background-color: var(--mat-sys-primary-container),
       --sci-workbench-activity-item-background-color-active: var(--mat-sys-primary-container),
       --sci-workbench-activity-item-background-color-focus: var(--mat-sys-primary-container),
@@ -46,9 +57,10 @@
       --sci-color-gray-800: var(--mat-sys-on-surface),
       --sci-color-gray-900: var(--mat-sys-on-surface),
       --sci-color-accent: var(--mat-sys-primary),
+      --sci-workbench-activity-item-border-radius: 16px,
       --sci-workbench-activity-item-border-radius: 0,
       --sci-workbench-tab-border-radius: 0,
-      // MON-182 Tab-Bar text like the Nav-Button: medium weight, text color also when focused
+      --sci-workbench-tab-font-weight: 500,
       --sci-workbench-tab-text-color: var(--mat-sys-on-surface),
       --sci-workbench-tab-text-color-active: var(--mat-sys-on-surface),
       --sci-workbench-part-active-tab-text-color-active: var(--mat-sys-on-surface),
@@ -65,6 +77,16 @@
       --sci-workbench-tab-font-family: var(--mat-sys-title-medium-font),
       --sci-workbench-tab-font-size: var(--mat-sys-title-medium-size),
       --sci-workbench-tab-font-weight: var(--mat-sys-title-medium-weight),
+      --sci-workbench-part-bar-background-color: var(--mat-sys-surface-container),
+      --sci-workbench-part-bar-padding-top: 1rem,
+      --sci-workbench-part-bar-padding-inline: 1.75rem,
+      --sci-workbench-tab-height: 2.75rem,
+      --sci-workbench-tab-min-width: 11rem,
+      --sci-workbench-tab-max-width: none,
+      --sci-workbench-tab-border-radius: 0,
+      --sci-workbench-tab-border-color: var(--mat-sys-outline-variant),
+      --sci-workbench-tab-font-size: var(--app-font-tab-size),
+      --sci-workbench-tab-font-weight: var(--app-font-tab-weight),
     ),
   )
 );
@@ -218,10 +240,10 @@ body {
       text-ripple-color: color-mix(in srgb, var(--mat-sys-secondary) 12%, transparent),
       text-hover-state-layer-opacity: 0,
       text-disabled-label-text-color: color-mix(
-          in srgb,
-          var(--mat-sys-secondary) #{$styleguide-disabled-opacity * 100%},
-          transparent
-        ),
+        in srgb,
+        var(--mat-sys-secondary) #{$styleguide-disabled-opacity},
+        transparent
+      ),
       protected-label-text-font: var(--mat-sys-title-medium-font),
       protected-label-text-size: var(--mat-sys-title-medium-size),
       protected-label-text-tracking: var(--mat-sys-title-medium-tracking),
@@ -396,7 +418,7 @@ h3 {
   z-index: 1;
   background: white;
   padding: 0.25rem;
-  border-radius: var(--sci-workbench-tab-border-radius);
+  border-radius: var(--sci-corner-small);
   white-space: pre-line;
   max-width: 10rem;
   margin-left: 0.3rem;
