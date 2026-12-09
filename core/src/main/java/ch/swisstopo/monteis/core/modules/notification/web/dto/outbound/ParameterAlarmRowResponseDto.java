@@ -11,8 +11,8 @@ import org.jspecify.annotations.Nullable;
 // field paths match SensorParameterRowResponseDto: same name => same meaning on every sensor page
 public record ParameterAlarmRowResponseDto(
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID sensorId,
-    String name,
-    boolean active,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String name,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean active,
     @Nullable MainExperimentRefDto mainExperiment,
     @Nullable String dasKey,
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ParameterAlarmRowParameterDto parameter,
@@ -21,8 +21,8 @@ public record ParameterAlarmRowResponseDto(
   public record ParameterAlarmRowParameterDto(
       @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
       @Nullable String name,
-      boolean active,
-      Unit unit) {}
+      @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean active,
+      @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Unit unit) {}
 
   public record ParameterAlarmRowLatestReadingDto(
       @Schema(requiredMode = Schema.RequiredMode.REQUIRED) OffsetDateTime timestamp,

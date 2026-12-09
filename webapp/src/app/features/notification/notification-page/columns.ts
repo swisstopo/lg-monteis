@@ -6,7 +6,7 @@ import {
   sensorParameterColumn,
   showMeasurementsColumn,
 } from '@features/notification/sensor-parameter-columns/sensor-parameter-columns';
-import { getUnitMetadata, Unit } from '@features/sensor/models/sensor.model';
+import { getUnitMetadata } from '@features/sensor/models/sensor.model';
 import { TranslateService } from '@ngx-translate/core';
 import { timestampComparator } from '@ui/table/comparators';
 import { TableColumn } from '@ui/table/table.types';
@@ -22,7 +22,7 @@ export function createColumns(datePipe: DatePipe): TableColumn<ParameterAlarmRow
     if (!reading || reading.value == null) return '-';
     const timestamp = datePipe.transform(reading.timestamp, 'medium');
     const value = reading.value.toFixed(2);
-    const unit = unitMetadata[row.parameter.unit as Unit]?.symbol() ?? row.parameter.unit ?? '';
+    const unit = unitMetadata[row.parameter.unit].symbol();
     return `${timestamp} ${value} ${unit}`.trim();
   };
 
