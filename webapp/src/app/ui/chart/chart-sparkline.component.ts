@@ -157,7 +157,7 @@ export class ChartSparklineComponent {
     el.style.zIndex = '10000';
     el.style.padding = '4px 8px';
     el.style.borderRadius = '4px';
-    el.style.fontSize = '12px';
+    el.style.font = 'var(--mat-sys-body-small)';
     el.style.whiteSpace = 'nowrap';
     el.style.opacity = '0';
     el.style.transition = 'opacity 0.1s ease';

@@ -45,6 +45,10 @@
 @use 'sass:map';
 @use '@angular/material' as mat;
 @use 'theme-colors' as theme;
+@use 'typography';
+@use '@fontsource/roboto/400' as roboto-400;
+@use '@fontsource/roboto/500' as roboto-500;
+@use '@fontsource/roboto/700' as roboto-700;
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded');
 
 // MON-180 styleguide (Figma "Styling Farben")
@@ -65,7 +69,7 @@ html {
         primary: theme.$primary-palette,
         tertiary: theme.$tertiary-palette,
       ),
-      typography: Roboto,
+      typography: typography.$font-family,
       density: 0,
     )
   );
@@ -100,6 +104,7 @@ body {
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
+  letter-spacing: var(--mat-sys-body-medium-tracking);
 
   // Reset the user agent margin.
   margin: 0;
@@ -120,6 +125,19 @@ body {
   --app-measurement-alarm-color: #{$styleguide-red};
   --app-measurement-exceeds-range-color: #{$styleguide-orange};
   --app-measurement-timeout-color: #{$styleguide-violet};
+
+  @include typography.tokens();
+
+  // MON-181: dialog titles are MONT_h1, Material's default is headline-small
+  @include mat.dialog-overrides(
+    (
+      subhead-font: var(--mat-sys-title-large-font),
+      subhead-line-height: var(--mat-sys-title-large-line-height),
+      subhead-size: var(--mat-sys-title-large-size),
+      subhead-tracking: var(--mat-sys-title-large-tracking),
+      subhead-weight: var(--mat-sys-title-large-weight),
+    )
+  );
 
   @include mat.form-field-overrides(
     (
@@ -153,12 +171,28 @@ body {
 
 .navigation-button {
   --mat-button-text-with-icon-horizontal-padding: 12px;
+
+  // MONT_Navigation, Material's button label is label-large
+  @include mat.button-overrides(
+    (
+      text-label-text-font: var(--mat-sys-title-medium-font),
+      text-label-text-size: var(--mat-sys-title-medium-size),
+      text-label-text-tracking: var(--mat-sys-title-medium-tracking),
+      text-label-text-weight: var(--mat-sys-title-medium-weight),
+    )
+  );
 }
 
 h2 {
   margin-bottom: 20px;
-  font-weight: 500;
+  font: var(--mat-sys-title-large);
+  letter-spacing: var(--mat-sys-title-large-tracking);
   color: var(--mat-sys-on-surface);
+}
+
+h3 {
+  font: var(--mat-sys-title-medium);
+  letter-spacing: var(--mat-sys-title-medium-tracking);
 }
 
 .snackbar-success,
