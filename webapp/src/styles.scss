@@ -183,6 +183,12 @@ body {
   );
 }
 
+// MONT_Titel, a view's title
+h1 {
+  font: var(--mat-sys-headline-small);
+  letter-spacing: var(--mat-sys-headline-small-tracking);
+}
+
 h2 {
   margin-bottom: 20px;
   font: var(--mat-sys-title-large);
