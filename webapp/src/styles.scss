@@ -55,6 +55,7 @@ $styleguide-light-background: #f4f4f4;
 $styleguide-red: #c20009;
 $styleguide-orange: #b26200;
 $styleguide-green: #288703;
+$styleguide-violet: #803adb;
 
 html {
   height: 100%;
@@ -118,7 +119,7 @@ body {
   // They have to be global since they are applied by ag-grid which only uses global styles
   --app-measurement-alarm-color: #{$styleguide-red};
   --app-measurement-exceeds-range-color: #{$styleguide-orange};
-  --app-measurement-timeout-color: #803adb;
+  --app-measurement-timeout-color: #{$styleguide-violet};
 
   @include mat.form-field-overrides(
     (
