@@ -47,6 +47,7 @@ public final class LatestReadingProjections {
               DSL.inline("__"),
               SENSOR_PARAMETER.DAS_PARAMETER_ALIAS));
 
+  // top-level select fields only: in row(), where and orderBy use DAS_KEY_VALUE
   public static final Field<String> DAS_KEY = DAS_KEY_VALUE.as("das_key");
 
   // The newest reading is older than the parameter's timeout (in seconds). The timestamp
