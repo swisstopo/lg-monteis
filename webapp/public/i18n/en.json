@@ -285,8 +285,8 @@
     "tableHeader": {
       "search": "Search",
       "download": "Download",
-      "refreshSelected": "Refresh selected from Fulcrum",
-      "refreshAll": "Refresh all from Fulcrum",
+      "refreshSelected": "Refresh selected",
+      "refreshAll": "Refresh all",
       "create": "Create Sensor",
       "edit": "Edit Sensor",
       "view": "View"
