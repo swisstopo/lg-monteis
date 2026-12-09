@@ -17,7 +17,7 @@
     "e2e:report": "playwright show-report"
   },
   "private": true,
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.27.0",
   "dependencies": {
     "@angular/animations": "^22.3.2",
     "@angular/cdk": "^22.3.2",
@@ -60,7 +60,7 @@
     "@types/three": "^0.187.0",
     "@vitest/browser-playwright": "^5.1.2",
     "angular-eslint": "22.8.0",
-    "corepack": "^0.36.0",
+    "corepack": "^0.37.0",
     "eslint": "^10.16.0",
     "jsdom": "^31.0.1",
     "playwright": "^1.65.2",
