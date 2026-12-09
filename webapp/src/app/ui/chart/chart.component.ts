@@ -230,7 +230,7 @@ export class ChartComponent {
       display: true,
       text: this.title(),
       color: this.palette().textColor,
-      font: { size: 18, weight: 'bold' },
+      font: { size: 20, weight: 500 },
     };
     this.exporting = true;
     this.instance.update('none');

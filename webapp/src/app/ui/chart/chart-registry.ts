@@ -38,5 +38,10 @@ export function registerChartJs(): void {
     SubTitle,
     zoomPlugin,
   );
+  // MON-181: canvas does not inherit CSS fonts
+  Chart.defaults.font.family = 'Roboto';
+  Chart.defaults.font.size = 12;
+  Chart.defaults.font.weight = 400;
+  Chart.defaults.plugins.tooltip.titleFont = { weight: 400 };
   registered = true;
 }

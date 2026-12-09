@@ -18,6 +18,9 @@
       --sci-workbench-activity-bar-padding: 0.75rem 0.5rem,
       --sci-workbench-activity-item-padding: 6px 10px,
       --sci-workbench-activity-item-gap: 0.75rem,
+      --sci-workbench-tab-font-family: var(--mat-sys-title-medium-font),
+      --sci-workbench-tab-font-size: var(--mat-sys-title-medium-size),
+      --sci-workbench-tab-font-weight: var(--mat-sys-title-medium-weight),
     ),
     dark: (
       color-scheme: dark,
@@ -38,6 +41,9 @@
       --sci-workbench-activity-bar-padding: 0.75rem 0.5rem,
       --sci-workbench-activity-item-padding: 6px 10px,
       --sci-workbench-activity-item-gap: 0.75rem,
+      --sci-workbench-tab-font-family: var(--mat-sys-title-medium-font),
+      --sci-workbench-tab-font-size: var(--mat-sys-title-medium-size),
+      --sci-workbench-tab-font-weight: var(--mat-sys-title-medium-weight),
     ),
   )
 );
@@ -159,6 +165,59 @@ body {
       text-container-shape: 0px,
       protected-container-shape: 0px,
       tonal-container-shape: 0px,
+      // MON-181: label-large 14/500 is no styleguide pair
+      filled-label-text-font: var(--mat-sys-title-medium-font),
+      filled-label-text-size: var(--mat-sys-title-medium-size),
+      filled-label-text-tracking: var(--mat-sys-title-medium-tracking),
+      filled-label-text-weight: var(--mat-sys-title-medium-weight),
+      outlined-label-text-font: var(--mat-sys-title-medium-font),
+      outlined-label-text-size: var(--mat-sys-title-medium-size),
+      outlined-label-text-tracking: var(--mat-sys-title-medium-tracking),
+      outlined-label-text-weight: var(--mat-sys-title-medium-weight),
+      text-label-text-font: var(--mat-sys-title-medium-font),
+      text-label-text-size: var(--mat-sys-title-medium-size),
+      text-label-text-tracking: var(--mat-sys-title-medium-tracking),
+      text-label-text-weight: var(--mat-sys-title-medium-weight),
+      protected-label-text-font: var(--mat-sys-title-medium-font),
+      protected-label-text-size: var(--mat-sys-title-medium-size),
+      protected-label-text-tracking: var(--mat-sys-title-medium-tracking),
+      protected-label-text-weight: var(--mat-sys-title-medium-weight),
+      tonal-label-text-font: var(--mat-sys-title-medium-font),
+      tonal-label-text-size: var(--mat-sys-title-medium-size),
+      tonal-label-text-tracking: var(--mat-sys-title-medium-tracking),
+      tonal-label-text-weight: var(--mat-sys-title-medium-weight),
+    )
+  );
+
+  @include mat.menu-overrides(
+    (
+      item-label-text-font: var(--mat-sys-body-large-font),
+      item-label-text-line-height: var(--mat-sys-body-large-line-height),
+      item-label-text-size: var(--mat-sys-body-large-size),
+      item-label-text-tracking: var(--mat-sys-body-large-tracking),
+      item-label-text-weight: var(--mat-sys-body-large-weight),
+    )
+  );
+
+  @include mat.chips-overrides(
+    (
+      label-text-font: var(--app-font-table-cell-font),
+      label-text-line-height: var(--app-font-table-cell-line-height),
+      label-text-size: var(--app-font-table-cell-size),
+      label-text-tracking: var(--app-font-table-cell-tracking),
+      label-text-weight: var(--app-font-table-cell-weight),
+    )
+  );
+
+  // MON-181: calendar grid is a table, weekdays its column headers
+  @include mat.datepicker-overrides(
+    (
+      calendar-body-label-text-size: var(--app-font-table-header-size),
+      calendar-body-label-text-weight: var(--app-font-table-header-weight),
+      calendar-header-text-size: var(--app-font-table-header-size),
+      calendar-header-text-weight: var(--app-font-table-header-weight),
+      calendar-period-button-text-size: var(--app-font-table-header-size),
+      calendar-period-button-text-weight: var(--app-font-table-header-weight),
     )
   );
 
@@ -183,10 +242,9 @@ body {
   );
 }
 
-// MONT_Titel, a view's title
 h1 {
-  font: var(--mat-sys-headline-small);
-  letter-spacing: var(--mat-sys-headline-small-tracking);
+  font: var(--mat-sys-title-large);
+  letter-spacing: var(--mat-sys-title-large-tracking);
 }
 
 h2 {
