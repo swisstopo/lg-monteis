@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { inject } from '@angular/core';
-import { MonitoredParameterResponseDto } from '@core/generated';
+import { ParameterAlarmRowResponseDto } from '@core/generated';
 import { measurementStateClass } from '@features/measurements/models/measurement-state';
 import {
   sensorParameterColumn,
@@ -11,13 +11,13 @@ import { TranslateService } from '@ngx-translate/core';
 import { timestampComparator } from '@ui/table/comparators';
 import { TableColumn } from '@ui/table/table.types';
 
-export function createColumns(datePipe: DatePipe): TableColumn<MonitoredParameterResponseDto>[] {
+export function createColumns(datePipe: DatePipe): TableColumn<ParameterAlarmRowResponseDto>[] {
   const translateService = inject(TranslateService);
   const unitMetadata = getUnitMetadata();
   const header = (key: string) =>
     translateService.translate(`notification.parameters.column.${key}`)();
 
-  const formatLatestReading = (row: MonitoredParameterResponseDto): string => {
+  const formatLatestReading = (row: ParameterAlarmRowResponseDto): string => {
     const reading = row.latestReading;
     if (!reading || reading.value == null) return '-';
     const timestamp = datePipe.transform(reading.timestamp, 'medium');

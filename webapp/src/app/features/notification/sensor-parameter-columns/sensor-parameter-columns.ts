@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { MonitoredParameterResponseDto } from '@core/generated';
+import { ParameterAlarmRowResponseDto } from '@core/generated';
 import {
   dasKeyFilterModel,
   measurementsTableLink,
@@ -10,11 +10,11 @@ import { rowActionsColumn } from '@ui/table/row-actions-cell-renderer/row-action
 import { TableColumn } from '@ui/table/table.types';
 import { SensorParameterCellRenderer } from './sensor-parameter-cell-renderer';
 
-export function sensorParameterLabel(row: MonitoredParameterResponseDto): string {
+export function sensorParameterLabel(row: ParameterAlarmRowResponseDto): string {
   return row.parameter.name ? `${row.name} – ${row.parameter.name}` : (row.dasKey ?? '');
 }
 
-export function sensorParameterColumn<T extends MonitoredParameterResponseDto>(
+export function sensorParameterColumn<T extends ParameterAlarmRowResponseDto>(
   headerName: string,
 ): TableColumn<T> {
   return {
@@ -31,7 +31,7 @@ export function sensorParameterColumn<T extends MonitoredParameterResponseDto>(
   };
 }
 
-export function showMeasurementsColumn<T extends MonitoredParameterResponseDto>(
+export function showMeasurementsColumn<T extends ParameterAlarmRowResponseDto>(
   headerName: string,
   labelKey: string,
 ): TableColumn<T> {

@@ -13,7 +13,7 @@ import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.core.itconfig.IT;
 import ch.swisstopo.monteis.core.itconfig.PrivilegeLevel;
 import ch.swisstopo.monteis.core.itconfig.SeedData;
-import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.MonitoredParameterResponseDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
 import java.util.List;
 import java.util.UUID;
@@ -26,14 +26,14 @@ import org.springframework.transaction.annotation.Transactional;
 // readings (bulk-sensor-1 with 2 parameters); Beta = PRESS-1&2, DISP-2 (403), FLOW-2 (404);
 // ADMIN (405) has readings, no main experiment. Notification active: only 401 and 402
 @IT
-class MonitoredParameterQueryRepositoryIT {
+class ParameterAlarmRowQueryRepositoryIT {
 
   private static final UUID TEMP_1_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000401");
   private static final UUID PRESS_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000402");
   private static final UUID DISP_2_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000403");
   private static final UUID PRESS_SENSOR = UUID.fromString("00000000-0000-7000-8000-000000000202");
 
-  @Autowired private MonitoredParameterQueryRepository repository;
+  @Autowired private ParameterAlarmRowQueryRepository repository;
   @Autowired private DSLContext dsl;
 
   @Test
@@ -87,7 +87,7 @@ class MonitoredParameterQueryRepositoryIT {
     callAsAdmin(() -> switchOnEveryParameterOf(SeedData.EXPERIMENT_ALPHA));
 
     // when
-    List<MonitoredParameterResponseDto> parameters =
+    List<ParameterAlarmRowResponseDto> parameters =
         callAsAdmin(() -> repository.findNotifyingParametersOf(SeedData.EXPERIMENT_ALPHA));
 
     // then
@@ -106,7 +106,7 @@ class MonitoredParameterQueryRepositoryIT {
     callAsAdmin(() -> switchOnEveryParameterOf(SeedData.EXPERIMENT_ALPHA));
 
     // when
-    MonitoredParameterResponseDto bulk =
+    ParameterAlarmRowResponseDto bulk =
         callAsAdmin(() -> repository.findNotifyingParametersOf(SeedData.EXPERIMENT_ALPHA))
             .getFirst();
 
@@ -134,7 +134,7 @@ class MonitoredParameterQueryRepositoryIT {
                 .fetchSingle());
 
     // when
-    MonitoredParameterResponseDto temperature =
+    ParameterAlarmRowResponseDto temperature =
         callAsAdmin(() -> findIn(SeedData.EXPERIMENT_ALPHA, TEMP_1_PARAM));
 
     // then
@@ -164,9 +164,9 @@ class MonitoredParameterQueryRepositoryIT {
     });
 
     // when
-    MonitoredParameterResponseDto temperature =
+    ParameterAlarmRowResponseDto temperature =
         callAsAdmin(() -> findIn(SeedData.EXPERIMENT_ALPHA, TEMP_1_PARAM));
-    MonitoredParameterResponseDto pressure =
+    ParameterAlarmRowResponseDto pressure =
         callAsAdmin(() -> findIn(SeedData.EXPERIMENT_ALPHA, PRESS_PARAM));
 
     // then
@@ -180,7 +180,7 @@ class MonitoredParameterQueryRepositoryIT {
   @Test
   void should_list_the_parameters_for_a_pi_of_the_experiment() {
     // when
-    List<MonitoredParameterResponseDto> parameters =
+    List<ParameterAlarmRowResponseDto> parameters =
         callAs(
             PrivilegeLevel.EXPERIMENT_PI.authentication(),
             () -> repository.findNotifyingParametersOf(PrivilegeLevel.ASSIGNED_EXPERIMENT));
@@ -202,14 +202,14 @@ class MonitoredParameterQueryRepositoryIT {
         .execute();
   }
 
-  private MonitoredParameterResponseDto findIn(UUID experimentId, UUID sensorParameterId) {
+  private ParameterAlarmRowResponseDto findIn(UUID experimentId, UUID sensorParameterId) {
     return repository.findNotifyingParametersOf(experimentId).stream()
         .filter(parameter -> parameter.parameter().id().equals(sensorParameterId))
         .findFirst()
         .orElseThrow();
   }
 
-  private static List<UUID> idsOf(List<MonitoredParameterResponseDto> parameters) {
+  private static List<UUID> idsOf(List<ParameterAlarmRowResponseDto> parameters) {
     return parameters.stream().map(parameter -> parameter.parameter().id()).toList();
   }
 }

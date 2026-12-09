@@ -16,11 +16,11 @@ import ch.swisstopo.monteis.core.itconfig.ControllerTest;
 import ch.swisstopo.monteis.core.itconfig.PrivilegeLevel;
 import ch.swisstopo.monteis.core.modules.experiment.domain.Experiment;
 import ch.swisstopo.monteis.core.modules.experiment.domain.ExperimentRepository;
-import ch.swisstopo.monteis.core.modules.notification.query.MonitoredParameterQuery;
+import ch.swisstopo.monteis.core.modules.notification.query.ParameterAlarmRowQuery;
 import ch.swisstopo.monteis.core.modules.notification.service.NotifyingParameterService;
-import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.MonitoredParameterResponseDto;
-import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.MonitoredParameterResponseDto.LatestReadingDto;
-import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.MonitoredParameterResponseDto.MonitoredParameterRefDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto.ParameterAlarmRowLatestReadingDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto.ParameterAlarmRowParameterDto;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.MainExperimentRefDto;
 import java.time.OffsetDateTime;
@@ -42,31 +42,31 @@ class NotifyingParameterControllerTest {
 
   private static final String NOTIFYING_PARAMETERS = "/api/experiments/{id}/notifying-parameters";
 
-  private static final MonitoredParameterResponseDto TEMPERATURE =
-      new MonitoredParameterResponseDto(
+  private static final ParameterAlarmRowResponseDto TEMPERATURE =
+      new ParameterAlarmRowResponseDto(
           UUID.fromString("00000000-0000-7000-8000-000000000201"),
           "monteis-001",
           true,
           new MainExperimentRefDto(ASSIGNED_EXPERIMENT, "Mont Terri Alpha"),
           "SOL_EXPERTS__TEMP-1__temperature",
-          new MonitoredParameterRefDto(
+          new ParameterAlarmRowParameterDto(
               UUID.fromString("00000000-0000-7000-8000-000000000401"),
               "Temperature Param",
               false,
               Unit.KELVIN),
-          new LatestReadingDto(
+          new ParameterAlarmRowLatestReadingDto(
               OffsetDateTime.of(2026, 11, 16, 8, 30, 0, 0, ZoneOffset.UTC),
               12.5,
               MeasurementStatus.TOO_LOW));
 
-  private static final MonitoredParameterResponseDto WITHOUT_READING =
-      new MonitoredParameterResponseDto(
+  private static final ParameterAlarmRowResponseDto WITHOUT_READING =
+      new ParameterAlarmRowResponseDto(
           UUID.fromString("00000000-0000-7000-8000-000000000202"),
           "monteis-002",
           true,
           null,
           "SOL_EXPERTS__PRESS-1&2__pressure",
-          new MonitoredParameterRefDto(
+          new ParameterAlarmRowParameterDto(
               UUID.fromString("00000000-0000-7000-8000-000000000402"),
               "Pressure Param",
               true,
@@ -76,7 +76,7 @@ class NotifyingParameterControllerTest {
   @Autowired private MockMvc mockMvc;
 
   @MockitoBean private ExperimentRepository experimentRepository;
-  @MockitoBean private MonitoredParameterQuery query;
+  @MockitoBean private ParameterAlarmRowQuery query;
 
   @ParameterizedTest
   @EnumSource(

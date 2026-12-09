@@ -3,10 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   DirectoryUserDto,
   ExperimentControllerService,
-  LatestReadingDto,
-  MonitoredParameterRefDto,
-  MonitoredParameterResponseDto,
   NotifyingParameterControllerService,
+  ParameterAlarmRowLatestReadingDto,
+  ParameterAlarmRowParameterDto,
+  ParameterAlarmRowResponseDto,
   RecipientControllerService,
   RecipientsResponseDto,
 } from '@core/generated';
@@ -18,7 +18,7 @@ import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';
 import { Observable, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import NotificationPage from './notification-page';
-import MeasurementStatusEnum = LatestReadingDto.StatusEnum;
+import MeasurementStatusEnum = ParameterAlarmRowLatestReadingDto.StatusEnum;
 
 // registered in main.ts, test bed never runs it
 ModuleRegistry.registerModules([AllCommunityModule]);
@@ -30,24 +30,24 @@ interface ParameterFixture {
   dasKey?: string;
   active: boolean;
   parameterActive: boolean;
-  unit: MonitoredParameterRefDto.UnitEnum;
+  unit: ParameterAlarmRowParameterDto.UnitEnum;
   timestamp?: string;
   value?: number;
-  status?: LatestReadingDto.StatusEnum;
+  status?: ParameterAlarmRowLatestReadingDto.StatusEnum;
 }
 
-function parameter(overrides: Partial<ParameterFixture> = {}): MonitoredParameterResponseDto {
+function parameter(overrides: Partial<ParameterFixture> = {}): ParameterAlarmRowResponseDto {
   const fixture: ParameterFixture = {
     id: 'p1',
     name: 'Piezometer',
     parameterName: 'Pressure',
     dasKey: 'DAS-1',
-    unit: MonitoredParameterRefDto.UnitEnum.Meter,
+    unit: ParameterAlarmRowParameterDto.UnitEnum.Meter,
     timestamp: '2026-11-17T09:30:00Z',
     value: 12.5,
     active: true,
     parameterActive: true,
-    status: LatestReadingDto.StatusEnum.Correct,
+    status: ParameterAlarmRowLatestReadingDto.StatusEnum.Correct,
     ...overrides,
   };
   return {
@@ -94,7 +94,7 @@ describe('NotificationPage', () => {
     workbenchRouter = { navigate: vi.fn(() => Promise.resolve(true)) };
   });
 
-  function render(...parameters: MonitoredParameterResponseDto[]): Promise<PageView> {
+  function render(...parameters: ParameterAlarmRowResponseDto[]): Promise<PageView> {
     return renderAnswering(of(parameters));
   }
 
@@ -103,7 +103,7 @@ describe('NotificationPage', () => {
   }
 
   async function renderAnswering(
-    response: Observable<MonitoredParameterResponseDto[]>,
+    response: Observable<ParameterAlarmRowResponseDto[]>,
   ): Promise<PageView> {
     notifyingParameterApi.findNotifyingParametersOf.mockReturnValue(response);
     TestBed.configureTestingModule({

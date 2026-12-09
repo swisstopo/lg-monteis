@@ -9,22 +9,22 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 // field paths match SensorParameterRowResponseDto: same name => same meaning on every sensor page
-public record MonitoredParameterResponseDto(
+public record ParameterAlarmRowResponseDto(
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID sensorId,
     String name,
     boolean active,
     @Nullable MainExperimentRefDto mainExperiment,
     @Nullable String dasKey,
-    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) MonitoredParameterRefDto parameter,
-    @Nullable LatestReadingDto latestReading) {
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ParameterAlarmRowParameterDto parameter,
+    @Nullable ParameterAlarmRowLatestReadingDto latestReading) {
 
-  public record MonitoredParameterRefDto(
+  public record ParameterAlarmRowParameterDto(
       @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
       @Nullable String name,
       boolean active,
       Unit unit) {}
 
-  public record LatestReadingDto(
+  public record ParameterAlarmRowLatestReadingDto(
       @Schema(requiredMode = Schema.RequiredMode.REQUIRED) OffsetDateTime timestamp,
       @Nullable Double value,
       @Nullable MeasurementStatus status) {}

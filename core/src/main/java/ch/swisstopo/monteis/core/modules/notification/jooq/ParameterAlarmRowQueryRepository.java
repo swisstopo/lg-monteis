@@ -11,10 +11,10 @@ import static org.jooq.impl.DSL.row;
 import static org.jooq.impl.DSL.trueCondition;
 
 import ch.swisstopo.monteis.contracts.MeasurementStatus;
-import ch.swisstopo.monteis.core.modules.notification.query.MonitoredParameterQuery;
-import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.MonitoredParameterResponseDto;
-import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.MonitoredParameterResponseDto.LatestReadingDto;
-import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.MonitoredParameterResponseDto.MonitoredParameterRefDto;
+import ch.swisstopo.monteis.core.modules.notification.query.ParameterAlarmRowQuery;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto.ParameterAlarmRowLatestReadingDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto.ParameterAlarmRowParameterDto;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.MainExperimentRefDto;
 import java.util.List;
@@ -30,9 +30,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @Transactional(readOnly = true)
-public class MonitoredParameterQueryRepository implements MonitoredParameterQuery {
+public class ParameterAlarmRowQueryRepository implements ParameterAlarmRowQuery {
 
-  private static final SelectField<MonitoredParameterResponseDto> MONITORED_PARAMETER =
+  private static final SelectField<ParameterAlarmRowResponseDto> PARAMETER_ALARM_ROW =
       row(
               SENSORS.ID,
               SENSORS.NAME,
@@ -46,7 +46,7 @@ public class MonitoredParameterQueryRepository implements MonitoredParameterQuer
                       SENSOR_PARAMETER.NAME,
                       SENSOR_PARAMETER.ACTIVE,
                       SENSOR_PARAMETER.UNIT.convertFrom(unit -> Unit.valueOf(unit.name())))
-                  .mapping(MonitoredParameterRefDto::new),
+                  .mapping(ParameterAlarmRowParameterDto::new),
               row(
                       LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP),
                       LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE),
@@ -55,36 +55,36 @@ public class MonitoredParameterQueryRepository implements MonitoredParameterQuer
                           .convertFrom(MeasurementStatus::fromDbValue))
                   // left join => all null row, mapped to no reading instead of an empty one
                   .mapping((timestamp, value, status) ->
-                      timestamp == null ? null : new LatestReadingDto(timestamp, value, status)))
-          .mapping(MonitoredParameterResponseDto::new);
+                      timestamp == null
+                          ? null
+                          : new ParameterAlarmRowLatestReadingDto(timestamp, value, status)))
+          .mapping(ParameterAlarmRowResponseDto::new);
 
   private final DSLContext dsl;
 
-  public MonitoredParameterQueryRepository(DSLContext dsl) {
+  public ParameterAlarmRowQueryRepository(DSLContext dsl) {
     this.dsl = dsl;
   }
 
   @Override
-  public List<MonitoredParameterResponseDto> findNotifyingParametersOf(UUID experimentId) {
+  public List<ParameterAlarmRowResponseDto> findNotifyingParametersOf(UUID experimentId) {
     return find(
-        monitoredParameters()
-            .join(EXPERIMENT_SENSOR)
-            .on(EXPERIMENT_SENSOR.SENSOR_ID.eq(SENSORS.ID)),
+        parameterAlarmRows().join(EXPERIMENT_SENSOR).on(EXPERIMENT_SENSOR.SENSOR_ID.eq(SENSORS.ID)),
         EXPERIMENT_SENSOR
             .EXPERIMENT_ID
             .eq(experimentId)
             .and(SENSOR_PARAMETER.NOTIFICATION_ACTIVE.isTrue()));
   }
 
-  private List<MonitoredParameterResponseDto> find(Table<?> from, Condition condition) {
-    return dsl.select(MONITORED_PARAMETER)
+  private List<ParameterAlarmRowResponseDto> find(Table<?> from, Condition condition) {
+    return dsl.select(PARAMETER_ALARM_ROW)
         .from(from)
         .where(condition)
         .orderBy(SENSORS.NAME.asc(), SENSOR_PARAMETER.NAME.asc())
         .fetch(Record1::value1);
   }
 
-  private static Table<Record> monitoredParameters() {
+  private static Table<Record> parameterAlarmRows() {
     return SENSOR_PARAMETER
         .join(SENSORS)
         .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))

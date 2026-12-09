@@ -1,8 +1,8 @@
 package ch.swisstopo.monteis.core.modules.notification.service;
 
 import ch.swisstopo.monteis.core.modules.experiment.domain.ExperimentRepository;
-import ch.swisstopo.monteis.core.modules.notification.query.MonitoredParameterQuery;
-import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.MonitoredParameterResponseDto;
+import ch.swisstopo.monteis.core.modules.notification.query.ParameterAlarmRowQuery;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -12,17 +12,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class NotifyingParameterService {
 
   private final ExperimentRepository experimentRepository;
-  private final MonitoredParameterQuery monitoredParameterQuery;
+  private final ParameterAlarmRowQuery parameterAlarmRowQuery;
 
   public NotifyingParameterService(
-      ExperimentRepository experimentRepository, MonitoredParameterQuery monitoredParameterQuery) {
+      ExperimentRepository experimentRepository, ParameterAlarmRowQuery parameterAlarmRowQuery) {
     this.experimentRepository = experimentRepository;
-    this.monitoredParameterQuery = monitoredParameterQuery;
+    this.parameterAlarmRowQuery = parameterAlarmRowQuery;
   }
 
   @Transactional(readOnly = true)
-  public List<MonitoredParameterResponseDto> findNotifyingParametersOf(UUID experimentId) {
+  public List<ParameterAlarmRowResponseDto> findNotifyingParametersOf(UUID experimentId) {
     experimentRepository.requireWritable(experimentId);
-    return monitoredParameterQuery.findNotifyingParametersOf(experimentId);
+    return parameterAlarmRowQuery.findNotifyingParametersOf(experimentId);
   }
 }

@@ -11,8 +11,8 @@ import {
 } from '@angular/core';
 import {
   ExperimentControllerService,
-  MonitoredParameterResponseDto,
   NotifyingParameterControllerService,
+  ParameterAlarmRowResponseDto,
   RecipientControllerService,
 } from '@core/generated';
 import { skipGlobalErrorToast } from '@core/http/http-context';
@@ -49,7 +49,7 @@ export default class NotificationPage {
 
   protected readonly columns = createColumns(inject(DatePipe));
 
-  protected readonly gridOptions: GridOptions<MonitoredParameterResponseDto> = {
+  protected readonly gridOptions: GridOptions<ParameterAlarmRowResponseDto> = {
     rowSelection: undefined,
   };
 
@@ -85,5 +85,5 @@ export default class NotificationPage {
     });
   }
 
-  protected getRowId = (row: MonitoredParameterResponseDto): string => row.parameter.id;
+  protected getRowId = (row: ParameterAlarmRowResponseDto): string => row.parameter.id;
 }
