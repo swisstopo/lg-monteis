@@ -42,6 +42,7 @@
       --sci-workbench-tab-text-color: var(--mat-sys-on-surface),
       --sci-workbench-tab-text-color-active: var(--mat-sys-on-surface),
       --sci-workbench-part-active-tab-text-color-active: var(--mat-sys-on-surface),
+      --sci-workbench-part-bar-divider-color: none,
     ),
     dark: (
       color-scheme: dark,
@@ -72,6 +73,7 @@
       --sci-workbench-part-bar-background-color: var(--mat-sys-surface-container),
       --sci-workbench-part-bar-padding-top: 1rem,
       --sci-workbench-part-bar-padding-inline: 1.75rem,
+      --sci-workbench-part-bar-border-bottom-width: 0,
       --sci-workbench-part-peripheral-bar-background-color: var(--mat-sys-primary-container),
       // view tabs (Tab-Bar)
       --sci-workbench-tab-height: 3.5rem,
@@ -86,6 +88,7 @@
       --sci-workbench-tab-text-color: var(--mat-sys-on-surface),
       --sci-workbench-tab-text-color-active: var(--mat-sys-on-surface),
       --sci-workbench-part-active-tab-text-color-active: var(--mat-sys-on-surface),
+      --sci-workbench-part-bar-divider-color: none,
     ),
   )
 );
@@ -102,6 +105,7 @@ $styleguide-primary: #446bbd;
 $styleguide-secondary: #686868;
 $styleguide-highlight: #d0e2ff;
 $styleguide-light-background: #f4f4f4;
+$styleguide-inactive-tab-border: #e4e2e1;
 $styleguide-red: #c20009;
 $styleguide-orange: #b26200;
 $styleguide-green: #288703;
@@ -373,6 +377,11 @@ wb-view-tab wb-icon {
 
 wb-part-bar wb-view-tab {
   padding-right: 4.25em !important;
+}
+
+// only inactive tabs have a border; the active tab has none
+wb-part-bar wb-view-tab[data-active] {
+  border-color: transparent !important;
 }
 
 wb-part-bar wb-view-tab:not([data-active]) {
