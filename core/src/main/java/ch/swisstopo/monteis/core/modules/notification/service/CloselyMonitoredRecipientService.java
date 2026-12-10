@@ -1,8 +1,7 @@
 package ch.swisstopo.monteis.core.modules.notification.service;
 
-import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.idsOutside;
+import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.idsOf;
 import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.rejectUsersOutside;
-import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.union;
 
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUser;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.UserDirectory;
@@ -39,9 +38,7 @@ public class CloselyMonitoredRecipientService {
     // asked before the write: keycloak down => 503 with nothing stored
     List<DirectoryUser> monteisAdmins = userDirectory.findMonteisAdmins();
     rejectUsersOutside(userIds, monteisAdmins, USER_IDS_FIELD, RECIPIENT_NOT_ELIGIBLE_KEY);
-    // lost the role => hidden from the list, kept so they count again once the role is back
-    Set<UUID> hiddenIds = idsOutside(recipientRepository.findRecipientIds(), monteisAdmins);
-    recipientRepository.replaceRecipients(union(userIds, hiddenIds));
+    recipientRepository.replaceRecipients(userIds, idsOf(monteisAdmins));
     return RecipientCandidate.selecting(monteisAdmins, userIds);
   }
 }

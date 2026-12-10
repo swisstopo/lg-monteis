@@ -150,11 +150,17 @@ class KeycloakUserDirectory implements UserDirectory {
             .orElseThrow(() -> new UserDirectoryUnavailableException(NO_REQUESTING_USER));
     // loader throws on failure => caffeine caches answers only
     return monteisAdminsByRequestingUser.get(
-        requestingUserId,
-        k ->
-            enabledMembersOf(
-                askKeycloak(() -> keycloak.findGroupByPath(MONTEIS_ADMIN_GROUP)).stream()
-                    .toList()));
+        requestingUserId, k -> enabledMembersOf(List.of(findMonteisAdminGroup())));
+  }
+
+  private KeycloakGroup findMonteisAdminGroup() {
+    // admin role comes from this group => missing group = realm error, not "no admins"
+    return askKeycloak(() -> keycloak.findGroupByPath(MONTEIS_ADMIN_GROUP))
+        .orElseThrow(() ->
+            new UserDirectoryDeniedException(
+                "Keycloak group "
+                    + MONTEIS_ADMIN_GROUP
+                    + " not found, the realm is misconfigured"));
   }
 
   private static List<DirectoryUser> usersOutside(

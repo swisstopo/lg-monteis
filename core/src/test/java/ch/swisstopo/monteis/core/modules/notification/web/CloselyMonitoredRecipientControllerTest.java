@@ -96,7 +96,6 @@ class CloselyMonitoredRecipientControllerTest {
   void should_replace_the_recipients_and_answer_like_the_get() throws Exception {
     // given
     givenMonteisAdmins();
-    given(recipientRepository.findRecipientIds()).willReturn(Set.of(ADMIN_ANNA.id()));
 
     // when / then
     mockMvc
@@ -106,14 +105,15 @@ class CloselyMonitoredRecipientControllerTest {
         .andExpect(jsonPath("$[0].selected").value(false))
         .andExpect(jsonPath("$[1].user.email").value("ben@example.test"))
         .andExpect(jsonPath("$[1].selected").value(true));
-    then(recipientRepository).should().replaceRecipients(Set.of(ADMIN_BEN.id()));
+    then(recipientRepository)
+        .should()
+        .replaceRecipients(Set.of(ADMIN_BEN.id()), Set.of(ADMIN_ANNA.id(), ADMIN_BEN.id()));
   }
 
   @Test
   void should_accept_an_empty_list() throws Exception {
     // given
     givenMonteisAdmins();
-    given(recipientRepository.findRecipientIds()).willReturn(Set.of(ADMIN_ANNA.id()));
 
     // when / then
     mockMvc
@@ -121,22 +121,9 @@ class CloselyMonitoredRecipientControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].selected").value(false))
         .andExpect(jsonPath("$[1].selected").value(false));
-    then(recipientRepository).should().replaceRecipients(Set.of());
-  }
-
-  @Test
-  void should_keep_a_stored_recipient_who_lost_the_role() throws Exception {
-    // given
-    givenMonteisAdmins();
-    given(recipientRepository.findRecipientIds())
-        .willReturn(Set.of(ADMIN_ANNA.id(), FORMER_ADMIN_DORA));
-
-    // when / then
-    mockMvc
-        .perform(replaceRecipientsAsAdmin(userIdsJson(ADMIN_BEN.id())))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.length()").value(2));
-    then(recipientRepository).should().replaceRecipients(Set.of(ADMIN_BEN.id(), FORMER_ADMIN_DORA));
+    then(recipientRepository)
+        .should()
+        .replaceRecipients(Set.of(), Set.of(ADMIN_ANNA.id(), ADMIN_BEN.id()));
   }
 
   @Test

@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public final class DirectoryUsers {
 
@@ -21,12 +20,12 @@ public final class DirectoryUsers {
     }
   }
 
-  public static Set<UUID> idsOutside(Collection<UUID> ids, List<DirectoryUser> users) {
-    Set<UUID> userIds = users.stream().map(DirectoryUser::id).collect(Collectors.toSet());
-    return ids.stream().filter(id -> !userIds.contains(id)).collect(Collectors.toUnmodifiableSet());
+  public static Set<UUID> idsOf(List<DirectoryUser> users) {
+    return users.stream().map(DirectoryUser::id).collect(Collectors.toUnmodifiableSet());
   }
 
-  public static Set<UUID> union(Set<UUID> first, Set<UUID> second) {
-    return Stream.concat(first.stream(), second.stream()).collect(Collectors.toUnmodifiableSet());
+  private static Set<UUID> idsOutside(Collection<UUID> ids, List<DirectoryUser> users) {
+    Set<UUID> userIds = idsOf(users);
+    return ids.stream().filter(id -> !userIds.contains(id)).collect(Collectors.toUnmodifiableSet());
   }
 }

@@ -1,8 +1,7 @@
 package ch.swisstopo.monteis.core.modules.notification.service;
 
-import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.idsOutside;
+import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.idsOf;
 import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.rejectUsersOutside;
-import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.union;
 
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUser;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.ExperimentMembers;
@@ -50,13 +49,7 @@ public class RecipientService {
     ExperimentMembers members = userDirectory.findMembersOf(experimentId);
     List<DirectoryUser> candidates = Recipients.candidatesOf(members);
     rejectUsersOutside(userIds, candidates, USER_IDS_FIELD, RECIPIENT_NOT_ELIGIBLE_KEY);
-    // lost access => hidden from the list, kept so they count again once access is back
-    Set<UUID> hiddenIds =
-        recipientRepository
-            .findSavedRecipientIdsOf(experimentId)
-            .map(savedIds -> idsOutside(savedIds, candidates))
-            .orElse(Set.of());
-    recipientRepository.replaceRecipientsOf(experimentId, union(userIds, hiddenIds));
+    recipientRepository.replaceRecipientsOf(experimentId, userIds, idsOf(candidates));
     return Recipients.savedAmong(members, userIds);
   }
 }

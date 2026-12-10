@@ -42,11 +42,14 @@ public class JooqRecipientRepository implements RecipientRepository {
 
   @Override
   @Transactional
-  public void replaceRecipientsOf(UUID experimentId, Set<UUID> userIds) {
+  public void replaceRecipientsOf(UUID experimentId, Set<UUID> userIds, Set<UUID> candidateIds) {
+    RecipientListLock.lockUntilCommit(dsl, EXPERIMENT_RECIPIENT.getName() + ":" + experimentId);
     // insert first: its RLS check raises for a reader, the delete policy only filters silently
     markListSaved(experimentId);
     dsl.deleteFrom(EXPERIMENT_RECIPIENT)
         .where(EXPERIMENT_RECIPIENT.EXPERIMENT_ID.eq(experimentId))
+        // lost access => no candidate, kept so they count again once access is back
+        .and(EXPERIMENT_RECIPIENT.USER_ID.in(candidateIds))
         .and(EXPERIMENT_RECIPIENT.USER_ID.notIn(userIds))
         .execute();
     if (!userIds.isEmpty()) {

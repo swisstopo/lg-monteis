@@ -239,10 +239,10 @@ class KeycloakUserDirectoryTest {
   }
 
   @Test
-  void should_find_no_monteis_admins_without_the_group() {
+  void should_deny_the_monteis_admins_without_the_group() {
     given(keycloak.findGroupByPath(MONTEIS_ADMIN_PATH)).willReturn(Optional.empty());
 
-    assertEquals(List.of(), directory.findMonteisAdmins());
+    assertThrows(UserDirectoryDeniedException.class, () -> directory.findMonteisAdmins());
   }
 
   @Test

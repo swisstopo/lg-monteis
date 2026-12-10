@@ -6,7 +6,6 @@ export const NOTIFICATION_ROUTES: Routes = [
     path: 'monitoring-menu',
     loadComponent: () => import('./monitoring-menu/monitoring-menu'),
   },
-  // fixed paths (MON-247 overview too) before :experimentId, it would match them
   {
     path: 'monitoring/closely-monitored',
     canActivate: [authorizationGuard(ADMIN)],

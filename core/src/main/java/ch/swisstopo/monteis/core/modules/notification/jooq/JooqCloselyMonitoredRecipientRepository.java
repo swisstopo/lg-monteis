@@ -31,9 +31,12 @@ public class JooqCloselyMonitoredRecipientRepository
 
   @Override
   @Transactional
-  public void replaceRecipients(Set<UUID> userIds) {
+  public void replaceRecipients(Set<UUID> userIds, Set<UUID> candidateIds) {
+    RecipientListLock.lockUntilCommit(dsl, CLOSELY_MONITORED_RECIPIENT.getName());
+    // lost the role => no candidate, kept so they count again once the role is back
     dsl.deleteFrom(CLOSELY_MONITORED_RECIPIENT)
-        .where(CLOSELY_MONITORED_RECIPIENT.USER_ID.notIn(userIds))
+        .where(CLOSELY_MONITORED_RECIPIENT.USER_ID.in(candidateIds))
+        .and(CLOSELY_MONITORED_RECIPIENT.USER_ID.notIn(userIds))
         .execute();
     if (!userIds.isEmpty()) {
       dsl.insertInto(CLOSELY_MONITORED_RECIPIENT, CLOSELY_MONITORED_RECIPIENT.USER_ID)

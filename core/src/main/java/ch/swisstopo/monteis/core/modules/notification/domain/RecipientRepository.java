@@ -8,5 +8,5 @@ public interface RecipientRepository {
 
   Optional<Set<UUID>> findSavedRecipientIdsOf(UUID experimentId);
 
-  void replaceRecipientsOf(UUID experimentId, Set<UUID> userIds);
+  void replaceRecipientsOf(UUID experimentId, Set<UUID> userIds, Set<UUID> candidateIds);
 }

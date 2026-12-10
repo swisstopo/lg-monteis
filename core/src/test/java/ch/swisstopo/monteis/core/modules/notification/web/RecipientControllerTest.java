@@ -199,8 +199,6 @@ class RecipientControllerTest {
       throws Exception {
     // given
     givenMembers();
-    given(recipientRepository.findSavedRecipientIdsOf(ASSIGNED_EXPERIMENT))
-        .willReturn(Optional.empty());
 
     // when / then
     mockMvc
@@ -216,15 +214,14 @@ class RecipientControllerTest {
         .andExpect(jsonPath("$.candidates[1].selected").value(true));
     then(recipientRepository)
         .should()
-        .replaceRecipientsOf(ASSIGNED_EXPERIMENT, Set.of(READER_CARL.id()));
+        .replaceRecipientsOf(
+            ASSIGNED_EXPERIMENT, Set.of(READER_CARL.id()), Set.of(PI_ANNA.id(), READER_CARL.id()));
   }
 
   @Test
   void should_accept_an_empty_list() throws Exception {
     // given
     givenMembers();
-    given(recipientRepository.findSavedRecipientIdsOf(ASSIGNED_EXPERIMENT))
-        .willReturn(Optional.empty());
 
     // when / then
     mockMvc
@@ -233,24 +230,9 @@ class RecipientControllerTest {
         .andExpect(jsonPath("$.saved").value(true))
         .andExpect(jsonPath("$.candidates[0].selected").value(false))
         .andExpect(jsonPath("$.candidates[1].selected").value(false));
-    then(recipientRepository).should().replaceRecipientsOf(ASSIGNED_EXPERIMENT, Set.of());
-  }
-
-  @Test
-  void should_keep_a_saved_recipient_who_lost_access() throws Exception {
-    // given
-    givenMembers();
-    given(recipientRepository.findSavedRecipientIdsOf(ASSIGNED_EXPERIMENT))
-        .willReturn(Optional.of(Set.of(PI_ANNA.id(), LEFT_DORA)));
-
-    // when / then
-    mockMvc
-        .perform(replaceRecipientsAsPi(userIdsJson(READER_CARL.id())))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.candidates.length()").value(2));
     then(recipientRepository)
         .should()
-        .replaceRecipientsOf(ASSIGNED_EXPERIMENT, Set.of(READER_CARL.id(), LEFT_DORA));
+        .replaceRecipientsOf(ASSIGNED_EXPERIMENT, Set.of(), Set.of(PI_ANNA.id(), READER_CARL.id()));
   }
 
   @Test

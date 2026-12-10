@@ -7,5 +7,5 @@ public interface CloselyMonitoredRecipientRepository {
 
   Set<UUID> findRecipientIds();
 
-  void replaceRecipients(Set<UUID> userIds);
+  void replaceRecipients(Set<UUID> userIds, Set<UUID> candidateIds);
 }
