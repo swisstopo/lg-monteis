@@ -214,12 +214,13 @@ class RowLevelSecurityIT {
 
   @Test
   @Transactional
-  void settings_replaced_by_v17_no_longer_grant_access() {
+  void legacy_setting_names_do_not_grant_access() {
     SecurityContextTestSupport.runAsUser(
         List.of(),
         () -> {
-          // The provider only overwrites the four current settings on every statement, so the
-          // old ones set here stay in effect for the rest of the transaction.
+          // app.read_all, app.write_all and app.user_experiment_ids are the setting names of the
+          // former meta DB. The provider only overwrites the four current settings on every
+          // statement, so the old ones set here stay in effect for the rest of the transaction.
           dsl.fetch(
               "SELECT set_config('app.read_all', 'true', true),"
                   + " set_config('app.write_all', 'true', true),"
@@ -233,7 +234,8 @@ class RowLevelSecurityIT {
 
   @Test
   @Transactional
-  void read_all_and_write_all_functions_are_replaced_by_their_all_experiments_variants() {
+  void only_the_all_experiments_variants_of_the_read_all_and_write_all_functions_exist() {
+    // can_read_all and can_write_all are the function names of the former meta DB
     assertEquals(0, countFunctions("can_read_all", "can_write_all"));
     assertEquals(2, countFunctions("can_read_all_experiments", "can_write_all_experiments"));
   }

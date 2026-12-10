@@ -26,6 +26,7 @@ import com.tngtech.archunit.core.domain.JavaStaticInitializer;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -57,6 +58,12 @@ import org.jooq.Query;
 import org.jooq.impl.DSL;
 import org.jooq.impl.DefaultExecuteListenerProvider;
 import org.junit.jupiter.api.Test;
+import org.springframework.asm.ClassReader;
+import org.springframework.asm.ClassVisitor;
+import org.springframework.asm.FieldVisitor;
+import org.springframework.asm.Handle;
+import org.springframework.asm.MethodVisitor;
+import org.springframework.asm.SpringAsmInfo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -93,6 +100,9 @@ import tools.jackson.databind.json.JsonMapper;
  *       row).
  * </ul>
  *
+ * <p>{@code deleted_at IS NULL}, the tie and the constant ids count only as a top-level AND term of
+ * a condition: inside an OR they do not restrict anything.
+ *
  * <p>So that no query escapes the plan check:
  *
  * <ul>
@@ -101,7 +111,7 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>{@link #every_method_that_queries_readings_runs_in_this_test} fails when a method of core
  *       runs a query that reaches readings (also through LATEST_READINGS or a helper) but never
  *       runs in {@link #runAllReadPathsOnReadings};
- *   <li>{@link #no_plain_sql_on_readings} fails when a string literal in core names {@code
+ *   <li>{@link #no_plain_sql_on_readings} fails when a string constant in the compiled classes of core names {@code
  *       sensor_reading}, so every query goes through the generated jOOQ classes the two checks
  *       above see.
  * </ul>
@@ -211,6 +221,28 @@ class SensorReadingAccessPathIT {
   }
 
   @Test
+  void the_check_flags_a_soft_delete_filter_that_is_or_ed_away() {
+    assertThat(
+            planCheck()
+                .violations(
+                    "select r.\"timestamp\" from sensor_parameter sp join sensor_reading r"
+                        + " on r.sensor_parameter_id = sp.id"
+                        + " where (sp.deleted_at is null or sp.das_parameter_alias like 'x%')"))
+        .isNotEmpty();
+  }
+
+  @Test
+  void the_check_flags_a_tie_to_the_parameter_that_is_or_ed_away() {
+    assertThat(
+            planCheck()
+                .violations(
+                    "select r.\"timestamp\" from sensor_parameter sp join sensor_reading r on"
+                        + " (r.sensor_parameter_id = sp.id or r.das_key = sp.das_parameter_alias)"
+                        + " where sp.deleted_at is null"))
+        .isNotEmpty();
+  }
+
+  @Test
   void the_check_accepts_the_access_paths_of_core() {
     // the newest reading per parameter (LATEST_READINGS)
     assertThat(
@@ -291,44 +323,93 @@ class SensorReadingAccessPathIT {
 
   /**
    * Readings are read only through the generated jOOQ classes, which the other tests of this class
-   * see: no string literal in the main sources of core may name sensor_reading (plain SQL, {@code
-   * DSL.table("...")}, {@code DSL.sql(...)}).
+   * see: no string constant in the compiled classes of core may name sensor_reading (plain SQL,
+   * {@code DSL.table("...")}, {@code DSL.sql(...)}). The generated jOOQ classes are excluded, they
+   * name the table on purpose.
    */
   @Test
   void no_plain_sql_on_readings() throws IOException {
+    List<Path> classFiles;
+    try (var files = Files.walk(Path.of("target/classes"))) {
+      classFiles =
+          files
+              .filter(f -> f.toString().endsWith(".class"))
+              .filter(f -> !f.toString().contains("/generated/"))
+              .toList();
+    }
+    assertThat(classFiles).as("compiled classes of core").isNotEmpty();
+
     List<String> hits = new ArrayList<>();
-    try (var files = Files.walk(Path.of("src/main/java"))) {
-      for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
-        for (String literal : JavaStringLiterals.of(Files.readString(file))) {
-          if (PLAIN_SQL_ON_READINGS.matcher(literal).find()) {
-            hits.add(file + ": \"" + literal + "\"");
+    for (Path file : classFiles) {
+      try (InputStream classFile = Files.newInputStream(file)) {
+        for (String constant : StringConstants.of(classFile)) {
+          if (PLAIN_SQL_ON_READINGS.matcher(constant).find()) {
+            hits.add(file + ": \"" + constant + "\"");
           }
         }
       }
     }
     assertThat(hits)
-        .as("string literals in core that name sensor_reading; use the generated SENSOR_READING")
+        .as("string constants in core that name sensor_reading; use the generated SENSOR_READING")
         .isEmpty();
   }
 
   @Test
-  void the_plain_sql_check_finds_literals_but_ignores_comments() {
-    String source =
-        """
-        // reads sensor_reading
-        /* sensor_reading */
-        class X {
-          String a = "select * from sensor_reading where x = '\\"'";
-          String b = \"""
-              SELECT 1 FROM public.SENSOR_READING
-              \""";
-          String c = "sensor_reading_archive";
-          char d = '"';
-        }
-        """;
-    assertThat(JavaStringLiterals.of(source))
-        .filteredOn(l -> PLAIN_SQL_ON_READINGS.matcher(l).find())
-        .hasSize(2);
+  void conjuncts_are_the_top_level_and_terms_of_a_condition() {
+    assertThat(
+            Conjuncts.of(
+                "((sp.deleted_at IS NULL) AND ((sp.name)::text = 'a AND (b'::text)"
+                    + " AND ((r.das_key = 'x'::text) OR (r.sensor_parameter_id = sp.id)))"))
+        .containsExactly(
+            "sp.deleted_at IS NULL",
+            "(sp.name)::text = 'a AND (b'::text",
+            "(r.das_key = 'x'::text) OR (r.sensor_parameter_id = sp.id)");
+    assertThat(Conjuncts.of("")).isEmpty();
+  }
+
+  @Test
+  void the_plain_sql_check_finds_constants_but_not_comments() throws IOException {
+    Set<String> constants;
+    try (InputStream classFile =
+        SensorReadingAccessPathIT.class.getResourceAsStream(
+            "SensorReadingAccessPathIT$PlainSqlExamples.class")) {
+      constants = StringConstants.of(classFile);
+    }
+    assertThat(constants)
+        .filteredOn(c -> PLAIN_SQL_ON_READINGS.matcher(c).find())
+        .containsExactlyInAnyOrder(
+            "select * from sensor_reading",
+            "select 1 from public.SENSOR_READING",
+            "SELECT 1 FROM sensor_reading\n",
+            // the constant part of "..." + where, \u0001 marks the argument
+            "select 1 from sensor_reading where \u0001");
+  }
+
+  /** Compiled only for {@link #the_plain_sql_check_finds_constants_but_not_comments}. */
+  @SuppressWarnings("unused")
+  static final class PlainSqlExamples {
+
+    // reads sensor_reading
+    /* sensor_reading */
+    static final String CONSTANT = "select * from sensor_reading";
+
+    String literal() {
+      return "select 1 from public.SENSOR_READING";
+    }
+
+    String textBlock() {
+      return """
+      SELECT 1 FROM sensor_reading
+      """;
+    }
+
+    String concatenated(String where) {
+      return "select 1 from sensor_reading where " + where;
+    }
+
+    String otherTable() {
+      return "sensor_reading_archive";
+    }
   }
 
   /**
@@ -490,8 +571,13 @@ class SensorReadingAccessPathIT {
             "TID Cond",
             "One-Time Filter");
 
+    /** An optional table qualifier of a column in a plan condition, for example {@code sp.}. */
+    private static final String QUALIFIER = "(?:\"?\\w+\"?\\.)?";
+
     private static final Pattern READING_ID_CONSTANT =
-        Pattern.compile("sensor_parameter_id = '([0-9a-f-]{36})'::uuid");
+        Pattern.compile(QUALIFIER + "sensor_parameter_id = '([0-9a-f-]{36})'::uuid");
+
+    private static final Pattern NOT_DELETED = Pattern.compile(QUALIFIER + "deleted_at IS NULL");
 
     private final Map<JsonNode, JsonNode> parents = new IdentityHashMap<>();
     private final List<JsonNode> nodes = new ArrayList<>();
@@ -589,12 +675,15 @@ class SensorReadingAccessPathIT {
         String alias = Pattern.quote(text(parameterScan, "Alias"));
         Pattern link =
             Pattern.compile(
-                "\\bsensor_parameter_id = \"?"
+                QUALIFIER
+                    + "sensor_parameter_id = \"?"
                     + alias
-                    + "\"?\\.id\\b|\"?\\b"
+                    + "\"?\\.id|\"?"
                     + alias
-                    + "\"?\\.id = [\\w\"]+\\.sensor_parameter_id\\b");
-        if (conditionsOnPath(join, scan).stream().anyMatch(c -> link.matcher(c).find())) {
+                    + "\"?\\.id = "
+                    + QUALIFIER
+                    + "sensor_parameter_id");
+        if (conjunctsOnPath(join, scan).stream().anyMatch(c -> link.matcher(c).matches())) {
           return true;
         }
         if (!constants.isEmpty()
@@ -605,24 +694,32 @@ class SensorReadingAccessPathIT {
       return false;
     }
 
-    /** Conditions of the join and of every node from the join down to the scan, inclusive. */
-    private List<String> conditionsOnPath(JsonNode join, JsonNode scan) {
-      List<String> conditions = new ArrayList<>();
+    /**
+     * The top-level AND terms of the conditions of the join and of every node from the join down to
+     * the scan, inclusive.
+     */
+    private List<String> conjunctsOnPath(JsonNode join, JsonNode scan) {
+      List<String> conjuncts = new ArrayList<>();
       for (JsonNode node = scan; node != null; node = parents.get(node)) {
-        for (String condition : CONDITIONS) {
-          conditions.add(text(node, condition));
-        }
+        conjuncts.addAll(conjunctsOf(node));
         if (node == join) {
           break;
         }
       }
       // a ChunkAppend reads the chunks in child scans that carry the index condition
       for (JsonNode child : scan.path("Plans")) {
-        for (String condition : CONDITIONS) {
-          conditions.add(text(child, condition));
-        }
+        conjuncts.addAll(conjunctsOf(child));
       }
-      return conditions;
+      return conjuncts;
+    }
+
+    /** The top-level AND terms of all conditions of a node. */
+    private static List<String> conjunctsOf(JsonNode node) {
+      List<String> conjuncts = new ArrayList<>();
+      for (String condition : CONDITIONS) {
+        conjuncts.addAll(Conjuncts.of(text(node, condition)));
+      }
+      return conjuncts;
     }
 
     private static Set<String> readingIdConstants(JsonNode scan) {
@@ -630,9 +727,9 @@ class SensorReadingAccessPathIT {
       List<JsonNode> scans = new ArrayList<>(List.of(scan));
       scan.path("Plans").forEach(scans::add);
       for (JsonNode node : scans) {
-        for (String condition : CONDITIONS) {
-          Matcher m = READING_ID_CONSTANT.matcher(text(node, condition));
-          while (m.find()) {
+        for (String conjunct : conjunctsOf(node)) {
+          Matcher m = READING_ID_CONSTANT.matcher(conjunct);
+          if (m.matches()) {
             constants.add(m.group(1));
           }
         }
@@ -641,11 +738,11 @@ class SensorReadingAccessPathIT {
     }
 
     private static Set<String> parameterIdConstants(JsonNode parameterScan, String alias) {
-      Pattern id = Pattern.compile("\\b" + alias + "\\.id = '([0-9a-f-]{36})'::uuid");
+      Pattern id = Pattern.compile("\"?" + alias + "\"?\\.id = '([0-9a-f-]{36})'::uuid");
       Set<String> constants = new HashSet<>();
-      for (String condition : CONDITIONS) {
-        Matcher m = id.matcher(text(parameterScan, condition));
-        while (m.find()) {
+      for (String conjunct : conjunctsOf(parameterScan)) {
+        Matcher m = id.matcher(conjunct);
+        if (m.matches()) {
           constants.add(m.group(1));
         }
       }
@@ -670,9 +767,11 @@ class SensorReadingAccessPathIT {
       if ("sensor_parameter".equals(text(node, "Relation Name"))) {
         String conditions =
             CONDITIONS.stream().map(c -> text(node, c)).collect(Collectors.joining(" "));
+        // PostgreSQL always ANDs the policy to the query's own conditions, so its presence is
+        // enough; the soft-delete filter comes from core and must be a term of its own
         boolean policy = conditions.contains("can_access_sensor(");
         boolean active =
-            conditions.contains("deleted_at IS NULL")
+            conjunctsOf(node).stream().anyMatch(c -> NOT_DELETED.matcher(c).matches())
                 || catalog.activeParameterIndexes().contains(text(node, "Index Name"));
         if (policy && active) {
           scans.add(node);
@@ -689,54 +788,137 @@ class SensorReadingAccessPathIT {
     }
   }
 
+  /**
+   * Splits a condition of a plan into its top-level AND terms, without outer parentheses: {@code
+   * ((a = b) AND ((c) OR (d)))} gives {@code a = b} and {@code (c) OR (d)}. A term that contains
+   * an OR stays whole, so a pattern that must match a term entirely does not match it.
+   */
+  static final class Conjuncts {
+
+    private Conjuncts() {}
+
+    static List<String> of(String condition) {
+      List<String> conjuncts = new ArrayList<>();
+      collect(condition.strip(), conjuncts);
+      return conjuncts;
+    }
+
+    private static void collect(String condition, List<String> conjuncts) {
+      String term = stripOuterParentheses(condition);
+      if (term.isEmpty()) {
+        return;
+      }
+      List<String> parts = splitTopLevelAnd(term);
+      if (parts.size() == 1) {
+        conjuncts.add(term);
+        return;
+      }
+      parts.forEach(part -> collect(part, conjuncts));
+    }
+
+    private static String stripOuterParentheses(String condition) {
+      String term = condition.strip();
+      while (term.startsWith("(") && closingParenthesis(term, 0) == term.length() - 1) {
+        term = term.substring(1, term.length() - 1).strip();
+      }
+      return term;
+    }
+
+    /** The index of the parenthesis that closes the one at {@code open}, or -1. */
+    private static int closingParenthesis(String text, int open) {
+      int depth = 0;
+      boolean quoted = false;
+      for (int i = open; i < text.length(); i++) {
+        char c = text.charAt(i);
+        if (c == '\'') {
+          quoted = !quoted;
+        } else if (!quoted && c == '(') {
+          depth++;
+        } else if (!quoted && c == ')' && --depth == 0) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    private static List<String> splitTopLevelAnd(String term) {
+      List<String> parts = new ArrayList<>();
+      int depth = 0;
+      boolean quoted = false;
+      int start = 0;
+      for (int i = 0; i < term.length(); i++) {
+        char c = term.charAt(i);
+        if (c == '\'') {
+          quoted = !quoted;
+        } else if (!quoted && c == '(') {
+          depth++;
+        } else if (!quoted && c == ')') {
+          depth--;
+        } else if (!quoted && depth == 0 && term.startsWith(" AND ", i)) {
+          parts.add(term.substring(start, i));
+          start = i + " AND ".length();
+          i = start - 1;
+        }
+      }
+      parts.add(term.substring(start));
+      return parts;
+    }
+  }
+
   private static final Pattern PLAIN_SQL_ON_READINGS =
       Pattern.compile("(?i)(?<![\\w])sensor_reading(?![\\w])");
 
-  /** The string literals (including text blocks) of a Java source, without comments. */
-  static final class JavaStringLiterals {
+  /**
+   * The string constants of a compiled class: literals and text blocks the code loads, the values
+   * of constant fields and the constant parts of string concatenations. The compiler has already
+   * dropped the comments and resolved escapes and text blocks.
+   */
+  static final class StringConstants {
 
-    private JavaStringLiterals() {}
+    private StringConstants() {}
 
-    static List<String> of(String source) {
-      List<String> literals = new ArrayList<>();
-      int i = 0;
-      int n = source.length();
-      while (i < n) {
-        char c = source.charAt(i);
-        if (source.startsWith("//", i)) {
-          int end = source.indexOf('\n', i);
-          i = end < 0 ? n : end;
-        } else if (source.startsWith("/*", i)) {
-          int end = source.indexOf("*/", i + 2);
-          i = end < 0 ? n : end + 2;
-        } else if (source.startsWith("\"\"\"", i)) {
-          int end = source.indexOf("\"\"\"", i + 3);
-          while (end > 0 && source.charAt(end - 1) == '\\') {
-            end = source.indexOf("\"\"\"", end + 1);
-          }
-          end = end < 0 ? n : end;
-          literals.add(source.substring(i + 3, end));
-          i = Math.min(n, end + 3);
-        } else if (c == '"' || c == '\'') {
-          int j = i + 1;
-          StringBuilder literal = new StringBuilder();
-          while (j < n && source.charAt(j) != c) {
-            if (source.charAt(j) == '\\' && j + 1 < n) {
-              literal.append(source.charAt(j + 1));
-              j += 2;
-            } else {
-              literal.append(source.charAt(j++));
+    static Set<String> of(InputStream classFile) throws IOException {
+      Set<String> constants = new LinkedHashSet<>();
+      MethodVisitor methodConstants =
+          new MethodVisitor(SpringAsmInfo.ASM_VERSION) {
+            @Override
+            public void visitLdcInsn(Object value) {
+              if (value instanceof String constant) {
+                constants.add(constant);
+              }
             }
-          }
-          if (c == '"') {
-            literals.add(literal.toString());
-          }
-          i = j + 1;
-        } else {
-          i++;
-        }
-      }
-      return literals;
+
+            /** "a" + x compiles to a call of StringConcatFactory whose recipe holds "a". */
+            @Override
+            public void visitInvokeDynamicInsn(
+                String name, String descriptor, Handle bootstrap, Object... arguments) {
+              for (Object argument : arguments) {
+                if (argument instanceof String constant) {
+                  constants.add(constant);
+                }
+              }
+            }
+          };
+      ClassVisitor classConstants =
+          new ClassVisitor(SpringAsmInfo.ASM_VERSION) {
+            @Override
+            public FieldVisitor visitField(
+                int access, String name, String descriptor, String signature, Object value) {
+              if (value instanceof String constant) {
+                constants.add(constant);
+              }
+              return null;
+            }
+
+            @Override
+            public MethodVisitor visitMethod(
+                int access, String name, String descriptor, String signature, String[] exceptions) {
+              return methodConstants;
+            }
+          };
+      new ClassReader(classFile)
+          .accept(classConstants, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+      return constants;
     }
   }
 
