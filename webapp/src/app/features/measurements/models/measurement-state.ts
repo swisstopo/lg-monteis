@@ -12,16 +12,13 @@ export const measurementStateClass = (status?: MeasurementStatus): string =>
 
 export const isAlarm = (row: MeasurementResponseDto): boolean => isOutside(row.alarmStatus);
 
-export const isSpecialAlarm = (row: MeasurementResponseDto): boolean =>
-  isOutside(row.specialAlarmStatus);
-
 const isTimedOut = (row: MeasurementResponseDto): boolean => Boolean(row.timeoutStatus);
 
 export const exceedsRange = (row: MeasurementResponseDto): boolean => isOutside(row.rangeStatus);
 
 export function measurementRowState(row?: MeasurementResponseDto): MeasurementRowState {
   if (!row) return 'ok';
-  if (isAlarm(row) || isSpecialAlarm(row)) return 'alarm';
+  if (isAlarm(row)) return 'alarm';
   if (isTimedOut(row)) return 'timeout';
   if (exceedsRange(row)) return 'exceeds-range';
   return 'ok';

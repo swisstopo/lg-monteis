@@ -15,9 +15,7 @@ const OVERDUE = { timeoutStatus: true };
 function row(overrides: Partial<MeasurementResponseDto> = {}): MeasurementResponseDto {
   return {
     notificationActive: true,
-    closelyMonitored: true,
     alarmStatus: CORRECT,
-    specialAlarmStatus: CORRECT,
     rangeStatus: CORRECT,
     timeoutStatus: false,
     ...overrides,
@@ -34,11 +32,9 @@ describe('measurementRowState', () => {
   });
 
   it('is ok while the new statuses are not delivered yet', () => {
-    expect(
-      measurementRowState(
-        row({ specialAlarmStatus: undefined, rangeStatus: undefined, timeoutStatus: undefined }),
-      ),
-    ).toBe('ok');
+    expect(measurementRowState(row({ rangeStatus: undefined, timeoutStatus: undefined }))).toBe(
+      'ok',
+    );
   });
 
   describe('alarm limits', () => {
@@ -53,35 +49,13 @@ describe('measurementRowState', () => {
     });
   });
 
-  describe('special alarm limits', () => {
-    it.each([TOO_LOW, TOO_HIGH] as const)('is alarm for %s', (specialAlarmStatus) => {
-      expect(measurementRowState(row({ specialAlarmStatus }))).toBe('alarm');
-    });
-
-    it('is alarm with notifications off', () => {
-      expect(
-        measurementRowState(row({ specialAlarmStatus: TOO_HIGH, notificationActive: false })),
-      ).toBe('alarm');
-    });
-
-    it('is alarm while not closely monitored', () => {
-      expect(
-        measurementRowState(row({ specialAlarmStatus: TOO_HIGH, closelyMonitored: false })),
-      ).toBe('alarm');
-    });
-  });
-
   describe('timeout', () => {
     it('is timeout when the backend reports it', () => {
       expect(measurementRowState(row(OVERDUE))).toBe('timeout');
     });
 
     it('ignores the notification flags', () => {
-      expect(
-        measurementRowState(
-          row({ ...OVERDUE, notificationActive: false, closelyMonitored: false }),
-        ),
-      ).toBe('timeout');
+      expect(measurementRowState(row({ ...OVERDUE, notificationActive: false }))).toBe('timeout');
     });
   });
 
@@ -91,11 +65,9 @@ describe('measurementRowState', () => {
     });
 
     it('ignores the notification flags', () => {
-      expect(
-        measurementRowState(
-          row({ rangeStatus: TOO_HIGH, notificationActive: false, closelyMonitored: false }),
-        ),
-      ).toBe('exceeds-range');
+      expect(measurementRowState(row({ rangeStatus: TOO_HIGH, notificationActive: false }))).toBe(
+        'exceeds-range',
+      );
     });
   });
 
