@@ -3,7 +3,6 @@
 # Postgres only, but the shipped image bundles every DB driver (cassandra, couchbase,
 # mongo, mssql, aws, gcp, azure) plus their netty/httpcore5/jackson/mssql-jdbc jars,
 # which carry HIGH CVEs for code this Job never executes.
-# The non-Postgres CVEs are waived by CVE id in the repo-root `.trivyignore`
 #
 # Seed files (db/seed) are intentionally EXCLUDED — this is a prod-safe image: the seed
 # truncates the tables and runs only locally and in Testcontainers.

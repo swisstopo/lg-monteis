@@ -7,16 +7,35 @@
 -- Every environment starts empty from this file; db/seed is only applied locally
 -- and in Testcontainers, never in AWS.
 --
--- Runs as the owner role monteis. The roles core and pipeline, the extension
--- timescaledb and the default privileges of monteis for core come from the
--- database setup (docker/dataset-init/init.sql locally, the infrastructure in
--- AWS), not from here.
+-- Runs as the database owner (monteis locally, monteis_ts in AWS); no owner
+-- name is hardcoded. The roles core and pipeline and the extension timescaledb
+-- come from the database setup (docker/dataset-init/init.sql locally, the
+-- infrastructure in AWS); the schema grant and the default privileges for core
+-- are set below, because CloudNativePG cannot declare them (MON-252, Q2=A).
 --
 -- Not carried over on purpose: postgres_fdw, the server timescale_server, its
 -- user mapping and the foreign table raw_sensor_reading. sensor_reading is a
 -- local hypertable without RLS; core reads it only through sensor_parameter
 -- (see "Sensor readings: read access" below).
 -- =============================================================================
+
+
+-- -----------------------------------------------------------------------------
+-- Schema grant and default privileges
+--
+-- Without FOR ROLE they apply to the role running Flyway, i.e. the owner. They
+-- must run before the first CREATE: default privileges only cover objects
+-- created afterwards. core reads and writes every table the owner creates; the
+-- Grants section at the end takes sensor_reading away again (SELECT only).
+-- pipeline gets no default privileges, only the explicit sensor_reading grant.
+-- -----------------------------------------------------------------------------
+
+GRANT USAGE ON SCHEMA public TO core, pipeline;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO core;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT USAGE, SELECT ON SEQUENCES TO core;
 
 
 -- -----------------------------------------------------------------------------
@@ -646,8 +665,8 @@ CREATE POLICY sensor_documents_delete ON sensor_documents FOR DELETE
 -- Grants
 --
 -- core gets SELECT, INSERT, UPDATE, DELETE on every table and view and USAGE,
--- SELECT on every sequence through the default privileges of monteis
--- (database setup). On sensor_reading core gets only SELECT (see "Sensor
+-- SELECT on every sequence through the default privileges at the top of this
+-- file. On sensor_reading core gets only SELECT (see "Sensor
 -- readings: read access"); every future continuous aggregate needs the same
 -- REVOKE and GRANT and is guarded by the same test. pipeline has no default
 -- privileges and gets only sensor_reading.

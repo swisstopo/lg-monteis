@@ -28,12 +28,5 @@ CREATE ROLE pipeline WITH LOGIN ENCRYPTED PASSWORD 'pwd_pipeline';
 -- Applies to every new connection of core.
 ALTER ROLE core SET jit = off;
 
-GRANT USAGE ON SCHEMA public TO core, pipeline;
-
--- core reads and writes every table monteis creates; V1__baseline.sql takes
--- sensor_reading away from core again and grants only SELECT on it. pipeline gets no default privileges, only the explicit
--- grants on sensor_reading from the baseline.
-ALTER DEFAULT PRIVILEGES FOR ROLE monteis IN SCHEMA public
-    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO core;
-ALTER DEFAULT PRIVILEGES FOR ROLE monteis IN SCHEMA public
-    GRANT USAGE, SELECT ON SEQUENCES TO core;
+-- The schema grant and the default privileges for core are set by
+-- db/schema/V1__baseline.sql, the same way in every environment.

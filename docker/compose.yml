@@ -1,6 +1,6 @@
 services:
   # The one database (MON-250): TimescaleDB holding the metadata tables and the
-  # sensor_reading hypertable. Roles and default privileges come from dataset-init.
+  # sensor_reading hypertable. Roles come from dataset-init, grants from db/schema.
   ts_db:
     container_name: timescale-db
     image: timescale/timescaledb:latest-pg18
