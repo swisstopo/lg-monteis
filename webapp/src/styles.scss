@@ -52,9 +52,7 @@
 @use '@angular/material' as mat;
 @use 'theme-colors' as theme;
 @use 'typography';
-@use '@fontsource/roboto/400' as roboto-400;
-@use '@fontsource/roboto/500' as roboto-500;
-@use '@fontsource/roboto/700' as roboto-700;
+@use 'fonts';
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded');
 
 // MON-180 styleguide (Figma "Styling Farben")
@@ -230,16 +228,6 @@ body {
 
 .navigation-button {
   --mat-button-text-with-icon-horizontal-padding: 12px;
-
-  // MONT_Navigation, Material's button label is label-large
-  @include mat.button-overrides(
-    (
-      text-label-text-font: var(--mat-sys-title-medium-font),
-      text-label-text-size: var(--mat-sys-title-medium-size),
-      text-label-text-tracking: var(--mat-sys-title-medium-tracking),
-      text-label-text-weight: var(--mat-sys-title-medium-weight),
-    )
-  );
 }
 
 h1 {

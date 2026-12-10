@@ -220,9 +220,6 @@ importers:
       '@angular/router':
         specifier: ^22.3.2
         version: 22.3.2(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(@angular/platform-browser@22.3.2(@angular/animations@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2)))(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2)))(rxjs@7.8.2)
-      '@fontsource/roboto':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@giro3d/giro3d':
         specifier: ^2.0.9
         version: 2.0.9(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.187.0)
@@ -887,9 +884,6 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
-
-  '@fontsource/roboto@5.3.1':
-    resolution: {integrity: sha512-tkzW42hwQnrcWdr3yjZldgTslD3z9l8z93BE478r/hAWTDKoq4fZR6tgAaGVheYH8j+M/ffa8R8iaDPsau2fyw==}
 
   '@giro3d/giro3d@2.0.9':
     resolution: {integrity: sha512-0K29CqKhTf/TJQmPp80sYjfEA+RREiMO9TuYtjyd2uXpUx21V/u609rfkBys+Fxh8h2CS6FZ6OU0xyf21hZTxA==}
@@ -4711,8 +4705,6 @@ snapshots:
       levn: 0.4.1
 
   '@exodus/bytes@1.16.0': {}
-
-  '@fontsource/roboto@5.3.1': {}
 
   '@giro3d/giro3d@2.0.9(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(three@0.187.0)':
     dependencies:

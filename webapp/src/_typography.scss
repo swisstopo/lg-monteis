@@ -2,7 +2,8 @@
 @use '@angular/material' as mat;
 
 // MON-181: MONTEIS styleguide text styles (Figma "Fonts")
-$font-family: Roboto;
+// sans-serif while Roboto loads (font-display: swap) or if it fails
+$font-family: (Roboto, sans-serif);
 $_tracking: 0.1px;
 
 // line heights are Material's: the styleguide's 100% would cramp multi-line text
@@ -68,9 +69,13 @@ $_typescale: (
   }
   @include mat.theme-overrides($overrides);
 
+  // only what ag-grid, chips and the datepicker read
   $table: map.merge(
-    _tokens(table-header, $_mont-table-header),
-    _tokens(table-cell, $_mont-table-cell)
+    map.remove(_tokens(table-cell, $_mont-table-cell), table-cell),
+    (
+      table-header-size: map.get($_mont-table-header, size),
+      table-header-weight: map.get($_mont-table-header, weight),
+    )
   );
   @each $name, $value in $table {
     --app-font-#{$name}: #{$value};

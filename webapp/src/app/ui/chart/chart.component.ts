@@ -24,7 +24,7 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ActiveElement, ChartConfiguration, ChartEvent, Chart as ChartJs, Plugin } from 'chart.js';
 import { buildChartConfig } from './chart-config.builder';
-import { registerChartJs } from './chart-registry';
+import { registerChartJs, whenChartFontReady } from './chart-registry';
 import { resolveThemePalette } from './chart-theme.util';
 import { ChartToolbarComponent } from './chart-toolbar/chart-toolbar.component';
 import {
@@ -142,7 +142,7 @@ export class ChartComponent {
       const canvasEl = this.canvasRef().nativeElement;
 
       this.palette.set(resolveThemePalette(canvasEl));
-      this.viewReady.set(true);
+      whenChartFontReady(() => this.viewReady.set(true));
       if (typeof window.matchMedia === 'function') {
         const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
         const themeChangeListener = () => {
