@@ -124,6 +124,7 @@ class ExperimentControllerTest {
         new ExperimentResponseDto(
             EXPERIMENT_ID,
             "EXP-01",
+            "HG-A",
             "A test experiment",
             new PeriodDto(
                 LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31)),
@@ -151,6 +152,7 @@ class ExperimentControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(expectedResponseDto.id().toString()))
         .andExpect(jsonPath("$.name").value(expectedResponseDto.name()))
+        .andExpect(jsonPath("$.abbreviation").value(expectedResponseDto.abbreviation()))
         .andExpect(jsonPath("$.comment").value(expectedResponseDto.comment()))
         .andExpect(jsonPath("$.status").value(expectedResponseDto.status().name()))
         .andExpect(jsonPath("$.owners[0].id").value(OWNER.id().toString()))
@@ -183,6 +185,7 @@ class ExperimentControllerTest {
         new ExperimentResponseDto(
             EXPERIMENT_ID,
             "EXP-01",
+            "HG-A",
             "A test experiment",
             new PeriodDto(startDate, endDate),
             Status.HISTORIC, // Example status
@@ -303,6 +306,7 @@ class ExperimentControllerTest {
         new ExperimentResponseDto(
             EXPERIMENT_ID,
             "EXP-01",
+            "HG-A",
             "A test experiment",
             new PeriodDto(startDate, endDate),
             Status.HISTORIC,
@@ -390,6 +394,7 @@ class ExperimentControllerTest {
         experiment.getId(),
         experiment.getName(),
         null,
+        null,
         new PeriodDto(experiment.getPeriod().start(), experiment.getPeriod().end()),
         Status.HISTORIC,
         1,
@@ -406,6 +411,7 @@ class ExperimentControllerTest {
         new WriteExperimentDto(
             null,
             "EXP-01",
+            "HG-A",
             "A test experiment",
             new PeriodDto(
                 LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31)),
@@ -417,6 +423,7 @@ class ExperimentControllerTest {
         new ExperimentResponseDto(
             EXPERIMENT_ID,
             "EXP-01",
+            "HG-A",
             "A test experiment",
             new PeriodDto(
                 LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31)),
@@ -448,6 +455,7 @@ class ExperimentControllerTest {
         .andExpect(
             jsonPath("$.period.start").value(expectedResponseDto.period().start().toString()))
         .andExpect(jsonPath("$.period.end").value(expectedResponseDto.period().end().toString()))
+        .andExpect(jsonPath("$.abbreviation").value(expectedResponseDto.abbreviation()))
         .andExpect(jsonPath("$.comment").value(expectedResponseDto.comment()))
         .andExpect(jsonPath("$.status").value(expectedResponseDto.status().name()))
         .andExpect(jsonPath("$.version").value(expectedResponseDto.version()));
@@ -465,6 +473,7 @@ class ExperimentControllerTest {
         new WriteExperimentDto(
             EXPERIMENT_ID,
             "EXP-01-UPDATED",
+            "hg-a",
             "Updated comment",
             new PeriodDto(
                 LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31)),
@@ -476,6 +485,7 @@ class ExperimentControllerTest {
         new ExperimentResponseDto(
             EXPERIMENT_ID,
             "EXP-01-UPDATED",
+            "hg-a",
             "Updated comment",
             new PeriodDto(
                 LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31)),
@@ -504,6 +514,7 @@ class ExperimentControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(expectedResponseDto.id().toString()))
         .andExpect(jsonPath("$.name").value(expectedResponseDto.name()))
+        .andExpect(jsonPath("$.abbreviation").value(expectedResponseDto.abbreviation()))
         .andExpect(jsonPath("$.comment").value(expectedResponseDto.comment()))
         .andExpect(jsonPath("$.version").value(expectedResponseDto.version()));
 
@@ -520,6 +531,7 @@ class ExperimentControllerTest {
         new WriteExperimentDto(
             OTHER_EXPERIMENT_ID,
             "EXP-01",
+            "HG-A",
             "A test experiment",
             new PeriodDto(
                 LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31)),
@@ -608,6 +620,7 @@ class ExperimentControllerTest {
             new WriteExperimentDto(
                 null,
                 "EXP-01",
+                null,
                 "A test experiment",
                 new PeriodDto(
                     LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31)),
@@ -748,6 +761,7 @@ class ExperimentControllerTest {
             null,
             "EXP-01",
             null,
+            null,
             new PeriodDto(
                 LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31)),
             null,
@@ -770,6 +784,7 @@ class ExperimentControllerTest {
     return new WriteExperimentDto(
         id,
         "EXP-01-UPDATED",
+        null,
         "Updated comment",
         new PeriodDto(LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31)),
         1,
@@ -781,6 +796,7 @@ class ExperimentControllerTest {
     return new WriteExperimentDto(
         id,
         "EXP-01-UPDATED",
+        null,
         "Updated comment",
         new PeriodDto(LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31)),
         1,

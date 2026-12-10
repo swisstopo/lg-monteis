@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 class JooqMeasurementCsvExportQueryRepositoryIT {
 
   private static final String HEADER =
-      "experimentName;dasKey;sensorName;sensorParameterName;sensorType;newestMeasurement;"
+      "experimentName;experimentAbbreviation;dasKey;sensorName;sensorParameterName;sensorType;newestMeasurement;"
           + "measureValue;measurementStatus;unit;alarmLimits.lower;alarmLimits.upper;active;"
           + "coordinates.x;coordinates.y;coordinates.z;comment";
 
@@ -51,7 +51,7 @@ class JooqMeasurementCsvExportQueryRepositoryIT {
       String row = lines.get(1);
       assertTrue(
           row.startsWith(
-              "Mont Terri Alpha;SOL_EXPERTS__TEMP-1__temperature;monteis-001;"
+              "Mont Terri Alpha;MTA;SOL_EXPERTS__TEMP-1__temperature;monteis-001;"
                   + "Temperature Param;Temperature;"),
           row);
       assertTrue(

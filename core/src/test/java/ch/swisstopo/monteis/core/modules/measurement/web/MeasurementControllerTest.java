@@ -263,6 +263,7 @@ class MeasurementControllerTest {
             SENSOR_ID,
             "SOL_EXPERTS__TEMP-1__temperature",
             "Mont Terri Alpha",
+            "MTA",
             "monteis-001",
             "Temperature Param",
             validFrom,
@@ -466,6 +467,7 @@ class MeasurementControllerTest {
             new ExperimentResponseDto(
                 experimentId,
                 "Mont Terri Alpha",
+                null,
                 "experiment comment",
                 new PeriodDto(
                     LocalDate.of(2023, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31)),

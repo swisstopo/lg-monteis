@@ -59,6 +59,7 @@ export function createColumns(datePipe: DatePipe): Column[] {
         blankOptionLabel: translate('sensor.mainExperiment.none'),
       },
     }),
+    column('experimentAbbreviation', 'experiment.abbreviation.label', text),
     column('dasKey', 'measurements-table.column.dasKey', text),
     column('sensorName', 'measurements-table.column.sensorName', text),
     column('sensorParameterName', 'measurements-table.column.sensorParameterName', text),

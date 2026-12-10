@@ -4,12 +4,14 @@ import {
   createExperimentInDialog,
   editExperimentButton,
   fillRequiredExperimentFields,
+  filterExperimentsByName,
   openCreateExperimentDialog,
   openExperimentTable,
   selectExperiment,
   viewExperimentButton,
 } from '../support/experiment-table';
-import { uniqueExperimentName } from '../support/experiments';
+import { randomSuffix, uniqueExperimentName } from '../support/experiments';
+import { gridCell } from '../support/grid';
 import { openAppAs, SEED_USERS } from '../support/login';
 
 // day and month are the same number, the dialog parses them alike in every date locale
@@ -21,13 +23,19 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('should create experiment', async ({ page }) => {
+  const name = uniqueExperimentName();
+  // unique like the name, every run needs its own
+  const abbreviation = `E2E-${randomSuffix()}`;
   const dialog = await openCreateExperimentDialog(page);
-  await fillRequiredExperimentFields(dialog, uniqueExperimentName());
+  await fillRequiredExperimentFields(dialog, name);
+  await dialog.getByLabel('Abbreviation').fill(abbreviation);
   await dialog.getByLabel('Comment').fill('This is an E2E test experiment comment.');
 
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 
   await expect(page.getByText('Experiment saved successfully.')).toBeVisible();
+  await filterExperimentsByName(page, name);
+  await expect(gridCell(page, abbreviation)).toBeVisible();
 });
 
 test('should update experiment', async ({ page }) => {

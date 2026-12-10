@@ -49,6 +49,20 @@ describe('experiment columns', () => {
     return column('organisationIds');
   }
 
+  it('shows the abbreviation right after the name, sortable and text-filterable', () => {
+    const columns = TestBed.runInInjectionContext(() =>
+      createColumns(new DatePipe('en-US'), (id) => id),
+    );
+    const fields = columns.map((column) => column.field);
+
+    expect(fields.indexOf('abbreviation')).toBe(fields.indexOf('name') + 1);
+    expect(column('abbreviation')).toMatchObject({
+      headerName: 'experiment.abbreviation.label',
+      sortable: true,
+      filter: 'agTextColumnFilter',
+    });
+  });
+
   it('cannot sort by owner, the names live in Keycloak', () => {
     const column = ownerColumn();
 
