@@ -13,6 +13,7 @@ public record MeasurementResponseDto(
     UUID sensorParameterId,
     String dasKey,
     String experimentName,
+    String experimentAbbreviation,
     String sensorName,
     String sensorParameterName,
     OffsetDateTime newestMeasurement,

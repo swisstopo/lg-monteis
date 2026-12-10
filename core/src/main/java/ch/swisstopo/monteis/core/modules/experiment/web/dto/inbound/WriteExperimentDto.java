@@ -19,6 +19,7 @@ public record WriteExperimentDto(
         @NotNull(groups = Update.class)
         UUID id,
     @NotBlank @Size(min = 2, max = 50) String name,
+    @NullOrNotBlank @Size(min = 1, max = 20) String abbreviation,
     @NullOrNotBlank @Size(max = 4096) String comment,
     @NotNull @Valid PeriodDto period,
     @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)

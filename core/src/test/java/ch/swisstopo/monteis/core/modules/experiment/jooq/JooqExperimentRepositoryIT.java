@@ -558,6 +558,95 @@ class JooqExperimentRepositoryIT {
     });
   }
 
+  // --- Abbreviation (MON-254) ---
+
+  @Test
+  @Transactional
+  void should_store_the_abbreviation_on_create_and_update() {
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      Experiment created =
+          repository.create(buildDummyDomainExperiment("ABBREVIATION-ROUND-TRIP", "Hg-A"));
+      assertEquals("Hg-A", repository.getById(created.getId()).getAbbreviation());
+
+      created.setAbbreviation("FE");
+      repository.update(created);
+      assertEquals("FE", repository.getById(created.getId()).getAbbreviation());
+
+      Experiment changed = repository.getById(created.getId());
+      changed.setAbbreviation(null);
+      repository.update(changed);
+      assertNull(repository.getById(created.getId()).getAbbreviation());
+    });
+  }
+
+  @Test
+  @Transactional
+  void should_reject_an_abbreviation_another_experiment_uses_in_another_case_on_create() {
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      repository.create(buildDummyDomainExperiment("ABBREVIATION-FIRST", "HG-A"));
+      Experiment duplicate = buildDummyDomainExperiment("ABBREVIATION-SECOND", "hg-a");
+
+      FieldBusinessValidationException exception =
+          assertThrows(FieldBusinessValidationException.class, () -> repository.create(duplicate));
+
+      assertEquals("abbreviation", exception.getField());
+      assertEquals("experiment.abbreviation.validation.unique", exception.getMessageKey());
+    });
+  }
+
+  @Test
+  @Transactional
+  void should_reject_an_abbreviation_another_experiment_uses_in_another_case_on_update() {
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      repository.create(buildDummyDomainExperiment("ABBREVIATION-FIRST", "HG-A"));
+      Experiment second =
+          repository.create(buildDummyDomainExperiment("ABBREVIATION-SECOND", "CD-A"));
+      second.setAbbreviation("hg-a");
+
+      FieldBusinessValidationException exception =
+          assertThrows(FieldBusinessValidationException.class, () -> repository.update(second));
+
+      assertEquals("abbreviation", exception.getField());
+      assertEquals("experiment.abbreviation.validation.unique", exception.getMessageKey());
+    });
+  }
+
+  @Test
+  @Transactional
+  void should_store_several_experiments_without_abbreviation() {
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      Experiment first = repository.create(buildDummyDomainExperiment("NO-ABBREVIATION-1"));
+      Experiment second = repository.create(buildDummyDomainExperiment("NO-ABBREVIATION-2"));
+
+      assertNull(first.getAbbreviation());
+      assertNull(second.getAbbreviation());
+    });
+  }
+
+  @Test
+  @Transactional
+  void should_filter_and_sort_paged_experiments_by_abbreviation() {
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      repository.create(buildDummyDomainExperiment("ABBREVIATION-SORT-A", "XQ-A"));
+      repository.create(buildDummyDomainExperiment("ABBREVIATION-SORT-B", "XQ-B"));
+      repository.create(buildDummyDomainExperiment("ABBREVIATION-SORT-C", "OTHER"));
+
+      PagedRequest request =
+          new PagedRequest(
+              0,
+              10,
+              List.of(new SortModelItem("abbreviation", SortDirection.DESC)),
+              Map.of("abbreviation", new TextFilterModel("contains", "xq-", null)));
+
+      List<String> abbreviations =
+          repository.getExperiments(request).rows().stream()
+              .map(Experiment::getAbbreviation)
+              .toList();
+
+      assertEquals(List.of("XQ-B", "XQ-A"), abbreviations);
+    });
+  }
+
   // --- Helper Methods ---
 
   private int indexOfExperimentName(List<Experiment> rows, String name) {
@@ -708,6 +797,12 @@ class JooqExperimentRepositoryIT {
         new Period(LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31));
 
     return new Experiment(name, dates, "Dummy comment");
+  }
+
+  private Experiment buildDummyDomainExperiment(String name, String abbreviation) {
+    Experiment experiment = buildDummyDomainExperiment(name);
+    experiment.setAbbreviation(abbreviation);
+    return experiment;
   }
 
   // --- Organisations ---

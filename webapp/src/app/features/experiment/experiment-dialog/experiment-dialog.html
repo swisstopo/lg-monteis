@@ -26,6 +26,16 @@
       <mat-error [appFieldErrors]="experimentForm.period.end" />
     </mat-form-field>
 
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'experiment.abbreviation.label' | translate }}</mat-label>
+      <input
+        matInput
+        [formField]="experimentForm.abbreviation"
+        [placeholder]="'experiment.abbreviation.placeholder' | translate"
+      />
+      <mat-error [appFieldErrors]="experimentForm.abbreviation" />
+    </mat-form-field>
+
     <mat-form-field class="full-width" appearance="outline">
       <mat-label>{{ 'experiment.organisations.label' | translate }}</mat-label>
       <mat-select multiple [formField]="experimentForm.organisationIds">

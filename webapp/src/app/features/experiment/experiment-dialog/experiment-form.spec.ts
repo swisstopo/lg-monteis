@@ -10,6 +10,7 @@ const EXPERIMENT: ExperimentResponseDto = {
   id: 'experiment-1',
   version: 3,
   name: 'Mont Terri Alpha',
+  abbreviation: 'HG-A',
   comment: 'borehole',
   period: { start: '2030-01-01', end: '2030-05-05' },
   organisationIds: ['organisation-1'],
@@ -18,6 +19,7 @@ const EXPERIMENT: ExperimentResponseDto = {
 function validModel(): ExperimentFormModel {
   return {
     name: 'Mont Terri Alpha',
+    abbreviation: '',
     comment: '',
     period: { start: new Date(2030, 0, 1), end: new Date(2030, 4, 5) },
     organisationIds: [],
@@ -36,6 +38,7 @@ describe('toFormModel', () => {
   it('maps an experiment', () => {
     expect(toFormModel(EXPERIMENT)).toEqual({
       name: 'Mont Terri Alpha',
+      abbreviation: 'HG-A',
       comment: 'borehole',
       // local midnight, a date-only string must not shift a day west of UTC
       period: { start: new Date(2030, 0, 1), end: new Date(2030, 4, 5) },
@@ -47,6 +50,7 @@ describe('toFormModel', () => {
     const model = toFormModel(undefined);
 
     expect(model.name).toBe('');
+    expect(model.abbreviation).toBe('');
     expect(model.comment).toBe('');
     expect(model.organisationIds).toEqual([]);
     expect(model.period.start.toDateString()).toBe(new Date().toDateString());
@@ -56,10 +60,13 @@ describe('toFormModel', () => {
 
 describe('toWriteDto', () => {
   it('updates the given experiment with its id and version', () => {
-    expect(toWriteDto({ ...validModel(), comment: 'note' }, EXPERIMENT)).toEqual({
+    expect(
+      toWriteDto({ ...validModel(), abbreviation: 'hg-a', comment: 'note' }, EXPERIMENT),
+    ).toEqual({
       id: 'experiment-1',
       version: 3,
       name: 'Mont Terri Alpha',
+      abbreviation: 'hg-a',
       comment: 'note',
       period: { start: '2030-01-01', end: '2030-05-05' },
       organisationIds: [],
@@ -80,6 +87,18 @@ describe('toWriteDto', () => {
   it('trims the comment', () => {
     expect(toWriteDto({ ...validModel(), comment: ' note ' }, undefined).comment).toBe('note');
   });
+
+  it('drops a blank abbreviation', () => {
+    expect(
+      toWriteDto({ ...validModel(), abbreviation: '  ' }, undefined).abbreviation,
+    ).toBeUndefined();
+  });
+
+  it('trims the abbreviation', () => {
+    expect(toWriteDto({ ...validModel(), abbreviation: ' HG-A ' }, undefined).abbreviation).toBe(
+      'HG-A',
+    );
+  });
 });
 
 describe('experimentSchema', () => {
@@ -87,6 +106,7 @@ describe('experimentSchema', () => {
     const field = experimentForm(model);
     return {
       name: messagesOf(field.name),
+      abbreviation: messagesOf(field.abbreviation),
       comment: messagesOf(field.comment),
       start: messagesOf(field.period.start),
       end: messagesOf(field.period.end),
@@ -119,6 +139,20 @@ describe('experimentSchema', () => {
   it('rejects a name longer than 50 characters', () => {
     expect(errorsOf({ ...validModel(), name: 'x'.repeat(51) }).name).toEqual([
       'experiment.name.validation.maxLength',
+    ]);
+  });
+
+  it('accepts an experiment without abbreviation', () => {
+    expect(errorsOf({ ...validModel(), abbreviation: '' }).valid).toBe(true);
+  });
+
+  it('accepts an abbreviation of 20 characters', () => {
+    expect(errorsOf({ ...validModel(), abbreviation: 'x'.repeat(20) }).valid).toBe(true);
+  });
+
+  it('rejects an abbreviation longer than 20 characters', () => {
+    expect(errorsOf({ ...validModel(), abbreviation: 'x'.repeat(21) }).abbreviation).toEqual([
+      'experiment.abbreviation.validation.maxLength',
     ]);
   });
 

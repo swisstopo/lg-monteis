@@ -37,18 +37,18 @@ VALUES
 -- 3. Insert Experiments
 -- MOVED UP: Must be inserted before sensors because sensors now have a main_experiment column
 INSERT INTO experiments (
-    "id", "name", "comment",
+    "id", "name", "abbreviation", "comment",
     "version",
     "start",
     "end"
 )
 VALUES
-    ('00000000-0000-7000-8000-000000000301', 'Mont Terri Alpha', 'Initial temperature and pressure survey', 1,
+    ('00000000-0000-7000-8000-000000000301', 'Mont Terri Alpha', 'MTA', 'Initial temperature and pressure survey', 1,
      DATE '2024-01-15', DATE '2024-06-30'),
-    ('00000000-0000-7000-8000-000000000302', 'Mont Terri Beta', 'Deep borehole displacement and pressure monitoring', 1,
+    ('00000000-0000-7000-8000-000000000302', 'Mont Terri Beta', NULL, 'Deep borehole displacement and pressure monitoring', 1,
      DATE '2024-07-01', DATE '2025-03-31'),
     -- No sensors: alice reads it through "Experiment Gamma/read" in docker/keycloak/realm/patch.local.json.
-    ('00000000-0000-7000-8000-000000000303', 'Mont Terri Gamma', 'Planned rock creep observation', 1,
+    ('00000000-0000-7000-8000-000000000303', 'Mont Terri Gamma', NULL, 'Planned rock creep observation', 1,
      DATE '2025-04-01', DATE '2025-12-31');
 
 
