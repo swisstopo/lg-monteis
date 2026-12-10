@@ -16,7 +16,6 @@
       --sci-color-accent: var(--mat-sys-primary),
       --sci-workbench-activity-item-border-radius: 0,
       --sci-workbench-tab-border-radius: 0,
-      --sci-workbench-tab-font-weight: 500,
       --sci-workbench-tab-text-color: var(--mat-sys-on-surface),
       --sci-workbench-tab-text-color-active: var(--mat-sys-on-surface),
       --sci-workbench-part-active-tab-text-color-active: var(--mat-sys-on-surface),
@@ -50,7 +49,6 @@
       --sci-workbench-activity-item-border-radius: 0,
       --sci-workbench-tab-border-radius: 0,
       // MON-182 Tab-Bar text like the Nav-Button: medium weight, text color also when focused
-      --sci-workbench-tab-font-weight: 500,
       --sci-workbench-tab-text-color: var(--mat-sys-on-surface),
       --sci-workbench-tab-text-color-active: var(--mat-sys-on-surface),
       --sci-workbench-part-active-tab-text-color-active: var(--mat-sys-on-surface),
@@ -220,10 +218,10 @@ body {
       text-ripple-color: color-mix(in srgb, var(--mat-sys-secondary) 12%, transparent),
       text-hover-state-layer-opacity: 0,
       text-disabled-label-text-color: color-mix(
-        in srgb,
-        var(--mat-sys-secondary) #{$styleguide-disabled-opacity * 100%},
-        transparent
-      ),
+          in srgb,
+          var(--mat-sys-secondary) #{$styleguide-disabled-opacity * 100%},
+          transparent
+        ),
       protected-label-text-font: var(--mat-sys-title-medium-font),
       protected-label-text-size: var(--mat-sys-title-medium-size),
       protected-label-text-tracking: var(--mat-sys-title-medium-tracking),
