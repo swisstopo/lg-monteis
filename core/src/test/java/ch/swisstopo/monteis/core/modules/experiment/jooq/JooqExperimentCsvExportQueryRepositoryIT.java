@@ -294,7 +294,7 @@ class JooqExperimentCsvExportQueryRepositoryIT {
       // then
       List<String> lines = List.of(csv.split("\r\n"));
       assertTrue(
-          lines.get(1).startsWith("HistoricCsvExportExperiment;HISTORIC;"),
+          lines.get(1).startsWith("HistoricCsvExportExperiment;;HISTORIC;"),
           "A period entirely in the past must be HISTORIC: " + csv);
     });
   }
@@ -323,7 +323,7 @@ class JooqExperimentCsvExportQueryRepositoryIT {
       // then
       List<String> lines = List.of(csv.split("\r\n"));
       assertTrue(
-          lines.get(1).startsWith("UpcomingCsvExportExperiment;UPCOMING;"),
+          lines.get(1).startsWith("UpcomingCsvExportExperiment;;UPCOMING;"),
           "A period entirely in the future must be UPCOMING: " + csv);
     });
   }
