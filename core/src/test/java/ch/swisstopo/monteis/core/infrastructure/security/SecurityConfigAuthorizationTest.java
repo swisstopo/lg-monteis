@@ -125,6 +125,9 @@ class SecurityConfigAuthorizationTest {
             experimentWriters),
         Arguments.of(
             HttpMethod.PUT, "/api/experiments/" + OTHER_EXPERIMENT + "/recipients", adminOnly),
+        Arguments.of(HttpMethod.GET, "/api/closely-monitored/parameters", adminOnly),
+        Arguments.of(HttpMethod.GET, "/api/closely-monitored/recipients", adminOnly),
+        Arguments.of(HttpMethod.PUT, "/api/closely-monitored/recipients", adminOnly),
         Arguments.of(HttpMethod.GET, "/api/sensors", everyone),
         Arguments.of(HttpMethod.GET, sensor, everyone),
         Arguments.of(HttpMethod.POST, "/api/sensors", adminOnly),
@@ -304,6 +307,7 @@ class SecurityConfigAuthorizationTest {
   static class DummyController {
 
     @GetMapping({
+      "/api/closely-monitored/parameters",
       "/api/experiments",
       "/api/experiments/owners",
       "/api/fulcrum-documents",
@@ -312,6 +316,7 @@ class SecurityConfigAuthorizationTest {
       "/api/measurements/csv",
       "/api/me",
       "/api/organisations",
+      "/api/closely-monitored/recipients",
       "/api/sensors"
     })
     public String read() {
@@ -343,6 +348,11 @@ class SecurityConfigAuthorizationTest {
 
     @GetMapping("/api/experiments/{id}/owner-candidates")
     public String ownerCandidates(@PathVariable String id) {
+      return "ok";
+    }
+
+    @PutMapping("/api/closely-monitored/recipients")
+    public String updateCloselyMonitoredRecipients() {
       return "ok";
     }
 

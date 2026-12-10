@@ -31,9 +31,12 @@
       </p>
     }
     @if (selected().length === 0) {
-      <p class="recipients-section_empty" data-testid="no-recipients">
-        {{ source().emptyKey | translate }}
-      </p>
+      <app-inline-message
+        class="recipients-section_empty"
+        data-testid="no-recipients"
+        severity="warning"
+        [message]="source().emptyKey | translate"
+      ></app-inline-message>
     }
     <button
       class="recipients-section_save"

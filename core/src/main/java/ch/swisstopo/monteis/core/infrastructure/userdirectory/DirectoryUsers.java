@@ -20,8 +20,12 @@ public final class DirectoryUsers {
     }
   }
 
-  public static Set<UUID> idsOutside(Collection<UUID> ids, List<DirectoryUser> users) {
-    Set<UUID> userIds = users.stream().map(DirectoryUser::id).collect(Collectors.toSet());
+  public static Set<UUID> idsOf(List<DirectoryUser> users) {
+    return users.stream().map(DirectoryUser::id).collect(Collectors.toUnmodifiableSet());
+  }
+
+  private static Set<UUID> idsOutside(Collection<UUID> ids, List<DirectoryUser> users) {
+    Set<UUID> userIds = idsOf(users);
     return ids.stream().filter(id -> !userIds.contains(id)).collect(Collectors.toUnmodifiableSet());
   }
 }

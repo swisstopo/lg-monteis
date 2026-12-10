@@ -1,6 +1,6 @@
 package ch.swisstopo.monteis.core.modules.notification.service;
 
-import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.idsOutside;
+import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.idsOf;
 import static ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUsers.rejectUsersOutside;
 
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUser;
@@ -12,8 +12,6 @@ import ch.swisstopo.monteis.core.modules.notification.domain.Recipients;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -51,17 +49,7 @@ public class RecipientService {
     ExperimentMembers members = userDirectory.findMembersOf(experimentId);
     List<DirectoryUser> candidates = Recipients.candidatesOf(members);
     rejectUsersOutside(userIds, candidates, USER_IDS_FIELD, RECIPIENT_NOT_ELIGIBLE_KEY);
-    // lost access => hidden from the list, kept so they count again once access is back
-    Set<UUID> hiddenIds =
-        recipientRepository
-            .findSavedRecipientIdsOf(experimentId)
-            .map(savedIds -> idsOutside(savedIds, candidates))
-            .orElse(Set.of());
-    recipientRepository.replaceRecipientsOf(experimentId, union(userIds, hiddenIds));
+    recipientRepository.replaceRecipientsOf(experimentId, userIds, idsOf(candidates));
     return Recipients.savedAmong(members, userIds);
-  }
-
-  private static Set<UUID> union(Set<UUID> first, Set<UUID> second) {
-    return Stream.concat(first.stream(), second.stream()).collect(Collectors.toUnmodifiableSet());
   }
 }

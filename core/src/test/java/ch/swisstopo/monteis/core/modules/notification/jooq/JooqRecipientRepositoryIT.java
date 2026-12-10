@@ -29,6 +29,7 @@ class JooqRecipientRepositoryIT {
   private static final UUID BETA = SeedData.EXPERIMENT_BETA;
   private static final UUID ANNA = UUID.randomUUID();
   private static final UUID CARL = UUID.randomUUID();
+  private static final Set<UUID> CANDIDATES = Set.of(ANNA, CARL);
 
   @Autowired private JooqRecipientRepository repository;
   @Autowired private DSLContext dsl;
@@ -91,6 +92,18 @@ class JooqRecipientRepositoryIT {
 
     // then
     assertThat(callAsAdmin(() -> repository.findSavedRecipientIdsOf(ALPHA))).contains(Set.of());
+  }
+
+  @Test
+  void should_keep_a_recipient_who_is_no_candidate() {
+    // given
+    runAsAdmin(() -> saveList(ALPHA, ANNA, CARL));
+
+    // when
+    runAsAdmin(() -> repository.replaceRecipientsOf(ALPHA, Set.of(), Set.of(CARL)));
+
+    // then
+    assertThat(callAsAdmin(() -> repository.findSavedRecipientIdsOf(ALPHA))).contains(Set.of(ANNA));
   }
 
   @Test
@@ -178,6 +191,6 @@ class JooqRecipientRepositoryIT {
   }
 
   private void saveList(UUID experimentId, UUID... userIds) {
-    repository.replaceRecipientsOf(experimentId, Set.of(userIds));
+    repository.replaceRecipientsOf(experimentId, Set.of(userIds), CANDIDATES);
   }
 }
