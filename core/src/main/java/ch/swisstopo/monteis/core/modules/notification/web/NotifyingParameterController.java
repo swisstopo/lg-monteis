@@ -2,7 +2,7 @@ package ch.swisstopo.monteis.core.modules.notification.web;
 
 import ch.swisstopo.monteis.core.infrastructure.api.ApiPaths;
 import ch.swisstopo.monteis.core.modules.notification.service.NotifyingParameterService;
-import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.NotifyingParameterResponseDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import java.util.List;
@@ -33,7 +33,7 @@ public class NotifyingParameterController {
   @GetMapping(
       path = ApiPaths.EXPERIMENT_NOTIFYING_PARAMETERS,
       produces = MediaType.APPLICATION_JSON_VALUE)
-  public List<NotifyingParameterResponseDto> findNotifyingParametersOf(
+  public List<ParameterAlarmRowResponseDto> findNotifyingParametersOf(
       @PathVariable(ApiPaths.EXPERIMENT_ID) UUID id) {
     return service.findNotifyingParametersOf(id);
   }

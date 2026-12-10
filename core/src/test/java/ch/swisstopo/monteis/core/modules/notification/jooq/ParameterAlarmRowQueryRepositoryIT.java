@@ -13,7 +13,9 @@ import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.core.itconfig.IT;
 import ch.swisstopo.monteis.core.itconfig.PrivilegeLevel;
 import ch.swisstopo.monteis.core.itconfig.SeedData;
-import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.NotifyingParameterResponseDto;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto;
+import ch.swisstopo.monteis.core.modules.sensor.domain.Unit;
+import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.MainExperimentRefDto;
 import java.util.List;
 import java.util.UUID;
 import org.jooq.DSLContext;
@@ -21,18 +23,20 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
-// seed: Alpha = TEMP-1 (401), PRESS-1&2 (402), 10 bulk sensors without readings (bulk-sensor-1 with
-// 2 parameters); Beta = PRESS-1&2 (402), DISP-2 (403), FLOW-2 (404)
-// Notification active: only 401 and 402
+// seed: Alpha = TEMP-1 (401, main Alpha), PRESS-1&2 (402, also on Beta), 10 bulk sensors without
+// readings (bulk-sensor-1 with 2 parameters); Beta = PRESS-1&2, DISP-2 (403), FLOW-2 (404);
+// ADMIN (405) has readings, no main experiment. Notification active: only 401 and 402
 @IT
-class NotifyingParameterQueryRepositoryIT {
+class ParameterAlarmRowQueryRepositoryIT {
 
   private static final UUID TEMP_1_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000401");
   private static final UUID PRESS_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000402");
   private static final UUID DISP_2_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000403");
+  private static final UUID ADMIN_PARAM = UUID.fromString("00000000-0000-7000-8000-000000000405");
   private static final UUID PRESS_SENSOR = UUID.fromString("00000000-0000-7000-8000-000000000202");
+  private static final UUID ADMIN_SENSOR = UUID.fromString("00000000-0000-7000-8000-000000000205");
 
-  @Autowired private NotifyingParameterQueryRepository repository;
+  @Autowired private ParameterAlarmRowQueryRepository repository;
   @Autowired private DSLContext dsl;
 
   @Test
@@ -86,18 +90,16 @@ class NotifyingParameterQueryRepositoryIT {
     callAsAdmin(() -> switchOnEveryParameterOf(SeedData.EXPERIMENT_ALPHA));
 
     // when
-    List<NotifyingParameterResponseDto> parameters =
+    List<ParameterAlarmRowResponseDto> parameters =
         callAsAdmin(() -> repository.findNotifyingParametersOf(SeedData.EXPERIMENT_ALPHA));
 
     // then
     assertThat(parameters).hasSize(13);
     assertThat(parameters.subList(0, 2))
-        .extracting(
-            NotifyingParameterResponseDto::sensorName,
-            NotifyingParameterResponseDto::sensorParameterName)
+        .extracting(parameter -> parameter.name(), parameter -> parameter.parameter().name())
         .containsExactly(
             tuple("bulk-sensor-1", "Bulk Param"), tuple("bulk-sensor-1", "Bulk Param 2"));
-    assertThat(parameters.getLast().sensorName()).isEqualTo("monteis-002");
+    assertThat(parameters.getLast().name()).isEqualTo("monteis-002");
   }
 
   @Test
@@ -107,17 +109,15 @@ class NotifyingParameterQueryRepositoryIT {
     callAsAdmin(() -> switchOnEveryParameterOf(SeedData.EXPERIMENT_ALPHA));
 
     // when
-    NotifyingParameterResponseDto bulk =
+    ParameterAlarmRowResponseDto bulk =
         callAsAdmin(() -> repository.findNotifyingParametersOf(SeedData.EXPERIMENT_ALPHA))
             .getFirst();
 
     // then
-    assertThat(bulk.sensorName()).isEqualTo("bulk-sensor-1");
+    assertThat(bulk.name()).isEqualTo("bulk-sensor-1");
     assertThat(bulk.dasKey()).isEqualTo("SOL_EXPERTS__BULK-1__BULK-P1");
-    assertThat(bulk.unit()).isEqualTo("METER");
-    assertThat(bulk.latestReadingTimestamp()).isNull();
-    assertThat(bulk.latestReadingValue()).isNull();
-    assertThat(bulk.measurementStatus()).isNull();
+    assertThat(bulk.parameter().unit()).isEqualTo(Unit.METER);
+    assertThat(bulk.latestReading()).isNull();
   }
 
   @Test
@@ -137,17 +137,17 @@ class NotifyingParameterQueryRepositoryIT {
                 .fetchSingle());
 
     // when
-    NotifyingParameterResponseDto temperature =
+    ParameterAlarmRowResponseDto temperature =
         callAsAdmin(() -> findIn(SeedData.EXPERIMENT_ALPHA, TEMP_1_PARAM));
 
     // then
-    assertThat(temperature.sensorName()).isEqualTo("monteis-001");
-    assertThat(temperature.sensorParameterName()).isEqualTo("Temperature Param");
+    assertThat(temperature.name()).isEqualTo("monteis-001");
+    assertThat(temperature.parameter().name()).isEqualTo("Temperature Param");
     assertThat(temperature.dasKey()).isEqualTo("SOL_EXPERTS__TEMP-1__temperature");
-    assertThat(temperature.unit()).isEqualTo("KELVIN");
-    assertThat(temperature.latestReadingTimestamp()).isEqualTo(newest.value1());
-    assertThat(temperature.latestReadingValue()).isEqualTo(newest.value2());
-    assertThat(temperature.measurementStatus())
+    assertThat(temperature.parameter().unit()).isEqualTo(Unit.KELVIN);
+    assertThat(temperature.latestReading().timestamp()).isEqualTo(newest.value1());
+    assertThat(temperature.latestReading().value()).isEqualTo(newest.value2());
+    assertThat(temperature.latestReading().status())
         .isEqualTo(MeasurementStatus.fromDbValue(newest.value3()));
   }
 
@@ -167,33 +167,68 @@ class NotifyingParameterQueryRepositoryIT {
     });
 
     // when
-    NotifyingParameterResponseDto temperature =
+    ParameterAlarmRowResponseDto temperature =
         callAsAdmin(() -> findIn(SeedData.EXPERIMENT_ALPHA, TEMP_1_PARAM));
-    NotifyingParameterResponseDto pressure =
+    ParameterAlarmRowResponseDto pressure =
         callAsAdmin(() -> findIn(SeedData.EXPERIMENT_ALPHA, PRESS_PARAM));
 
     // then
-    assertThat(temperature.sensorActive()).isTrue();
-    assertThat(temperature.sensorParameterActive()).isFalse();
-    assertThat(pressure.sensorActive()).isFalse();
-    assertThat(pressure.sensorParameterActive()).isTrue();
+    assertThat(temperature.active()).isTrue();
+    assertThat(temperature.parameter().active()).isFalse();
+    assertThat(pressure.sensorId()).isEqualTo(PRESS_SENSOR);
+    assertThat(pressure.active()).isFalse();
+    assertThat(pressure.parameter().active()).isTrue();
+  }
+
+  @Test
+  void should_carry_the_main_experiment_of_the_sensor() {
+    // when
+    ParameterAlarmRowResponseDto temperature =
+        callAsAdmin(() -> findIn(SeedData.EXPERIMENT_ALPHA, TEMP_1_PARAM));
+
+    // then
+    assertThat(temperature.mainExperiment())
+        .isEqualTo(new MainExperimentRefDto(SeedData.EXPERIMENT_ALPHA, "Mont Terri Alpha"));
+  }
+
+  @Test
+  @Transactional
+  void should_carry_no_main_experiment_for_a_sensor_without_one() {
+    // given
+    callAsAdmin(() -> {
+      dsl.insertInto(EXPERIMENT_SENSOR)
+          .set(EXPERIMENT_SENSOR.EXPERIMENT_ID, SeedData.EXPERIMENT_GAMMA)
+          .set(EXPERIMENT_SENSOR.SENSOR_ID, ADMIN_SENSOR)
+          .execute();
+      return dsl.update(SENSOR_PARAMETER)
+          .set(SENSOR_PARAMETER.NOTIFICATION_ACTIVE, true)
+          .where(SENSOR_PARAMETER.ID.eq(ADMIN_PARAM))
+          .execute();
+    });
+
+    // when
+    ParameterAlarmRowResponseDto admin =
+        callAsAdmin(() -> findIn(SeedData.EXPERIMENT_GAMMA, ADMIN_PARAM));
+
+    // then
+    assertThat(admin.name()).isEqualTo("ADMIN");
+    assertThat(admin.mainExperiment()).isNull();
   }
 
   @Test
   void should_list_the_parameters_for_a_pi_of_the_experiment() {
     // when
-    List<NotifyingParameterResponseDto> parameters =
+    List<ParameterAlarmRowResponseDto> parameters =
         callAs(
             PrivilegeLevel.EXPERIMENT_PI.authentication(),
             () -> repository.findNotifyingParametersOf(PrivilegeLevel.ASSIGNED_EXPERIMENT));
 
     // then
     assertThat(parameters)
-        .extracting(NotifyingParameterResponseDto::sensorParameterId)
+        .extracting(parameter -> parameter.parameter().id())
         .containsExactly(TEMP_1_PARAM, PRESS_PARAM);
   }
 
-  // the bulk sensors have no readings and are not Notification active in the seed
   private int switchOnEveryParameterOf(UUID experimentId) {
     return dsl.update(SENSOR_PARAMETER)
         .set(SENSOR_PARAMETER.NOTIFICATION_ACTIVE, true)
@@ -205,14 +240,14 @@ class NotifyingParameterQueryRepositoryIT {
         .execute();
   }
 
-  private NotifyingParameterResponseDto findIn(UUID experimentId, UUID sensorParameterId) {
+  private ParameterAlarmRowResponseDto findIn(UUID experimentId, UUID sensorParameterId) {
     return repository.findNotifyingParametersOf(experimentId).stream()
-        .filter(parameter -> parameter.sensorParameterId().equals(sensorParameterId))
+        .filter(parameter -> parameter.parameter().id().equals(sensorParameterId))
         .findFirst()
         .orElseThrow();
   }
 
-  private static List<UUID> idsOf(List<NotifyingParameterResponseDto> parameters) {
-    return parameters.stream().map(NotifyingParameterResponseDto::sensorParameterId).toList();
+  private static List<UUID> idsOf(List<ParameterAlarmRowResponseDto> parameters) {
+    return parameters.stream().map(parameter -> parameter.parameter().id()).toList();
   }
 }

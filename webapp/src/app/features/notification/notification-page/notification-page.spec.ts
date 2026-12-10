@@ -4,10 +4,11 @@ import {
   DirectoryUserDto,
   ExperimentControllerService,
   NotifyingParameterControllerService,
-  NotifyingParameterResponseDto,
+  ParameterAlarmRowLatestReadingDto,
+  ParameterAlarmRowParameterDto,
+  ParameterAlarmRowResponseDto,
   RecipientControllerService,
   RecipientsResponseDto,
-  WriteSensorParameterDto,
 } from '@core/generated';
 import { SKIP_GLOBAL_ERROR_TOAST_FOR } from '@core/http/http-context';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
@@ -17,26 +18,52 @@ import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';
 import { Observable, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import NotificationPage from './notification-page';
-import MeasurementStatusEnum = NotifyingParameterResponseDto.MeasurementStatusEnum;
+import MeasurementStatusEnum = ParameterAlarmRowLatestReadingDto.StatusEnum;
 
 // registered in main.ts, test bed never runs it
 ModuleRegistry.registerModules([AllCommunityModule]);
 
-function parameter(
-  overrides: Partial<NotifyingParameterResponseDto> = {},
-): NotifyingParameterResponseDto {
-  return {
-    sensorParameterId: 'p1',
-    sensorName: 'Piezometer',
-    sensorParameterName: 'Pressure',
+interface ParameterFixture {
+  id: string;
+  name: string;
+  parameterName?: string;
+  dasKey?: string;
+  active: boolean;
+  parameterActive: boolean;
+  unit: ParameterAlarmRowParameterDto.UnitEnum;
+  timestamp?: string;
+  value?: number;
+  status?: ParameterAlarmRowLatestReadingDto.StatusEnum;
+}
+
+function parameter(overrides: Partial<ParameterFixture> = {}): ParameterAlarmRowResponseDto {
+  const fixture: ParameterFixture = {
+    id: 'p1',
+    name: 'Piezometer',
+    parameterName: 'Pressure',
     dasKey: 'DAS-1',
-    unit: WriteSensorParameterDto.UnitEnum.Meter,
-    latestReadingTimestamp: '2026-11-17T09:30:00Z',
-    latestReadingValue: 12.5,
-    sensorActive: true,
-    sensorParameterActive: true,
-    measurementStatus: MeasurementStatusEnum.Correct,
+    unit: ParameterAlarmRowParameterDto.UnitEnum.Meter,
+    timestamp: '2026-11-17T09:30:00Z',
+    value: 12.5,
+    active: true,
+    parameterActive: true,
+    status: ParameterAlarmRowLatestReadingDto.StatusEnum.Correct,
     ...overrides,
+  };
+  return {
+    sensorId: `sensor-${fixture.id}`,
+    name: fixture.name,
+    active: fixture.active,
+    dasKey: fixture.dasKey,
+    parameter: {
+      id: fixture.id,
+      name: fixture.parameterName,
+      active: fixture.parameterActive,
+      unit: fixture.unit,
+    },
+    latestReading: fixture.timestamp
+      ? { timestamp: fixture.timestamp, value: fixture.value, status: fixture.status }
+      : undefined,
   };
 }
 
@@ -67,7 +94,7 @@ describe('NotificationPage', () => {
     workbenchRouter = { navigate: vi.fn(() => Promise.resolve(true)) };
   });
 
-  function render(...parameters: NotifyingParameterResponseDto[]): Promise<PageView> {
+  function render(...parameters: ParameterAlarmRowResponseDto[]): Promise<PageView> {
     return renderAnswering(of(parameters));
   }
 
@@ -76,7 +103,7 @@ describe('NotificationPage', () => {
   }
 
   async function renderAnswering(
-    response: Observable<NotifyingParameterResponseDto[]>,
+    response: Observable<ParameterAlarmRowResponseDto[]>,
   ): Promise<PageView> {
     notifyingParameterApi.findNotifyingParametersOf.mockReturnValue(response);
     TestBed.configureTestingModule({
@@ -138,14 +165,14 @@ describe('NotificationPage', () => {
   it('names a row by sensor and parameter, or by the DAS key without a parameter name', async () => {
     const page = await render(
       parameter({
-        sensorParameterId: 'p1',
-        sensorName: 'Piezometer',
-        sensorParameterName: 'Pressure',
+        id: 'p1',
+        name: 'Piezometer',
+        parameterName: 'Pressure',
       }),
       parameter({
-        sensorParameterId: 'p2',
-        sensorName: 'Piezometer',
-        sensorParameterName: undefined,
+        id: 'p2',
+        name: 'Piezometer',
+        parameterName: undefined,
         dasKey: 'DAS-7',
       }),
     );
@@ -163,9 +190,9 @@ describe('NotificationPage', () => {
 
   it('sorts by sensor parameter ascending by default', async () => {
     const page = await render(
-      parameter({ sensorParameterId: 'p1', sensorName: 'Tiltmeter', sensorParameterName: 'X' }),
-      parameter({ sensorParameterId: 'p2', sensorName: 'Extensometer', sensorParameterName: 'Y' }),
-      parameter({ sensorParameterId: 'p3', sensorName: 'Extensometer', sensorParameterName: 'A' }),
+      parameter({ id: 'p1', name: 'Tiltmeter', parameterName: 'X' }),
+      parameter({ id: 'p2', name: 'Extensometer', parameterName: 'Y' }),
+      parameter({ id: 'p3', name: 'Extensometer', parameterName: 'A' }),
     );
 
     await page.rowsShown(3);
@@ -178,9 +205,9 @@ describe('NotificationPage', () => {
 
   it('sorts by sensor parameter regardless of case', async () => {
     const page = await render(
-      parameter({ sensorParameterId: 'p1', sensorName: 'beta', sensorParameterName: 'X' }),
-      parameter({ sensorParameterId: 'p2', sensorName: 'Gamma', sensorParameterName: 'X' }),
-      parameter({ sensorParameterId: 'p3', sensorName: 'Alpha', sensorParameterName: 'X' }),
+      parameter({ id: 'p1', name: 'beta', parameterName: 'X' }),
+      parameter({ id: 'p2', name: 'Gamma', parameterName: 'X' }),
+      parameter({ id: 'p3', name: 'Alpha', parameterName: 'X' }),
     );
 
     await page.rowsShown(3);
@@ -190,22 +217,22 @@ describe('NotificationPage', () => {
   it('sorts by last measurement when its header is clicked', async () => {
     const page = await render(
       parameter({
-        sensorParameterId: 'p1',
-        sensorName: 'A',
-        latestReadingTimestamp: '2026-11-17T09:00:00Z',
-        latestReadingValue: 3,
+        id: 'p1',
+        name: 'A',
+        timestamp: '2026-11-17T09:00:00Z',
+        value: 3,
       }),
       parameter({
-        sensorParameterId: 'p2',
-        sensorName: 'B',
-        latestReadingTimestamp: '2026-11-15T09:00:00Z',
-        latestReadingValue: 1,
+        id: 'p2',
+        name: 'B',
+        timestamp: '2026-11-15T09:00:00Z',
+        value: 1,
       }),
       parameter({
-        sensorParameterId: 'p3',
-        sensorName: 'C',
-        latestReadingTimestamp: '2026-11-16T09:00:00Z',
-        latestReadingValue: 2,
+        id: 'p3',
+        name: 'C',
+        timestamp: '2026-11-16T09:00:00Z',
+        value: 2,
       }),
     );
     await page.rowsShown(3);
@@ -222,19 +249,19 @@ describe('NotificationPage', () => {
   it('sorts by last measurement in time order, whatever the offset of the timestamp', async () => {
     const page = await render(
       parameter({
-        sensorParameterId: 'p1',
-        sensorName: 'A',
-        latestReadingTimestamp: '2026-11-17T06:00:00Z',
+        id: 'p1',
+        name: 'A',
+        timestamp: '2026-11-17T06:00:00Z',
       }),
       parameter({
-        sensorParameterId: 'p2',
-        sensorName: 'B',
-        latestReadingTimestamp: '2026-11-17T09:00:00+05:00',
+        id: 'p2',
+        name: 'B',
+        timestamp: '2026-11-17T09:00:00+05:00',
       }),
       parameter({
-        sensorParameterId: 'p3',
-        sensorName: 'C',
-        latestReadingTimestamp: '2026-11-16T09:00:00Z',
+        id: 'p3',
+        name: 'C',
+        timestamp: '2026-11-16T09:00:00Z',
       }),
     );
     await page.rowsShown(3);
@@ -249,9 +276,7 @@ describe('NotificationPage', () => {
   });
 
   it('shows the last measurement with timestamp, value and unit', async () => {
-    const page = await render(
-      parameter({ latestReadingTimestamp: '2026-11-17T09:30:00Z', latestReadingValue: 12.5 }),
-    );
+    const page = await render(parameter({ timestamp: '2026-11-17T09:30:00Z', value: 12.5 }));
 
     await page.rowsShown(1);
     expect(page.column('latestReading')[0]).toMatch(/2026.* 12\.50 m$/);
@@ -260,9 +285,9 @@ describe('NotificationPage', () => {
   it('shows - for a sensor parameter without a reading', async () => {
     const page = await render(
       parameter({
-        latestReadingTimestamp: undefined,
-        latestReadingValue: undefined,
-        measurementStatus: undefined,
+        timestamp: undefined,
+        value: undefined,
+        status: undefined,
       }),
     );
 
@@ -273,19 +298,19 @@ describe('NotificationPage', () => {
   it('marks a last measurement outside the sensor range as alarm', async () => {
     const page = await render(
       parameter({
-        sensorParameterId: 'low',
-        sensorName: 'A',
-        measurementStatus: MeasurementStatusEnum.TooLow,
+        id: 'low',
+        name: 'A',
+        status: MeasurementStatusEnum.TooLow,
       }),
       parameter({
-        sensorParameterId: 'ok',
-        sensorName: 'B',
-        measurementStatus: MeasurementStatusEnum.Correct,
+        id: 'ok',
+        name: 'B',
+        status: MeasurementStatusEnum.Correct,
       }),
       parameter({
-        sensorParameterId: 'high',
-        sensorName: 'C',
-        measurementStatus: MeasurementStatusEnum.TooHigh,
+        id: 'high',
+        name: 'C',
+        status: MeasurementStatusEnum.TooHigh,
       }),
     );
 
@@ -295,9 +320,9 @@ describe('NotificationPage', () => {
 
   it('tags a row inactive when its sensor or its parameter is inactive', async () => {
     const page = await render(
-      parameter({ sensorParameterId: 'p1', sensorName: 'A', sensorActive: false }),
-      parameter({ sensorParameterId: 'p2', sensorName: 'B', sensorParameterActive: false }),
-      parameter({ sensorParameterId: 'p3', sensorName: 'C' }),
+      parameter({ id: 'p1', name: 'A', active: false }),
+      parameter({ id: 'p2', name: 'B', parameterActive: false }),
+      parameter({ id: 'p3', name: 'C' }),
     );
 
     await page.rowsShown(3);
@@ -306,8 +331,8 @@ describe('NotificationPage', () => {
 
   it('opens the measurements of a DAS key in a new measurement table tab', async () => {
     const page = await render(
-      parameter({ sensorParameterId: 'p1', sensorName: 'A', dasKey: 'DAS-1' }),
-      parameter({ sensorParameterId: 'p2', sensorName: 'B', dasKey: 'DAS-2' }),
+      parameter({ id: 'p1', name: 'A', dasKey: 'DAS-1' }),
+      parameter({ id: 'p2', name: 'B', dasKey: 'DAS-2' }),
     );
     await page.rowsShown(2);
 
@@ -328,7 +353,7 @@ describe('NotificationPage', () => {
 
   it('disables show measurements for a sensor parameter without a DAS key', async () => {
     const page = await render(
-      parameter({ sensorParameterId: 'p1', sensorParameterName: 'Pressure', dasKey: undefined }),
+      parameter({ id: 'p1', parameterName: 'Pressure', dasKey: undefined }),
     );
     await page.rowsShown(1);
 

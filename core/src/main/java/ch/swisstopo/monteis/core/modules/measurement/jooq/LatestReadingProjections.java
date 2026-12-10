@@ -35,16 +35,20 @@ public final class LatestReadingProjections {
   // valid when they were ingested even if the sensor/parameter alias is later remapped (see
   // db/meta/schema/V14) - falling back to composing it from current metadata (mirrors
   // ch.swisstopo.monteis.contracts.DasKey.compose) for a parameter with no readings yet.
-  public static final Field<String> DAS_KEY =
+  // unaliased: inside a nested row() jOOQ renders an aliased field as its alias only, which
+  // Postgres resolves to latest_readings.das_key and so drops the fallback
+  public static final Field<String> DAS_KEY_VALUE =
       DSL.coalesce(
-              LATEST_READINGS.field(SENSOR_READING_SECURED.DAS_KEY),
-              DSL.concat(
-                  SENSORS.DAS,
-                  DSL.inline("__"),
-                  SENSORS.DAS_SENSOR_ALIAS,
-                  DSL.inline("__"),
-                  SENSOR_PARAMETER.DAS_PARAMETER_ALIAS))
-          .as("das_key");
+          LATEST_READINGS.field(SENSOR_READING_SECURED.DAS_KEY),
+          DSL.concat(
+              SENSORS.DAS,
+              DSL.inline("__"),
+              SENSORS.DAS_SENSOR_ALIAS,
+              DSL.inline("__"),
+              SENSOR_PARAMETER.DAS_PARAMETER_ALIAS));
+
+  // top-level select fields only: in row(), where and orderBy use DAS_KEY_VALUE
+  public static final Field<String> DAS_KEY = DAS_KEY_VALUE.as("das_key");
 
   // The newest reading is older than the parameter's timeout (in seconds). The timestamp
   // stays alone on the left, so a WHERE on this condition can still use an index on it.

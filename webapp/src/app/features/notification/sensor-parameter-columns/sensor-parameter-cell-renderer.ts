@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { NotifyingParameterResponseDto } from '@core/generated';
+import { ParameterAlarmRowResponseDto } from '@core/generated';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ICellRendererAngularComp } from 'ag-grid-angular';
 import { ICellRendererParams } from 'ag-grid-community';
@@ -31,15 +31,13 @@ export class SensorParameterCellRenderer implements ICellRendererAngularComp {
   protected readonly label = signal('');
   protected readonly inactive = signal(false);
 
-  agInit(params: ICellRendererParams<NotifyingParameterResponseDto, string>): void {
+  agInit(params: ICellRendererParams<ParameterAlarmRowResponseDto, string>): void {
     this.refresh(params);
   }
 
-  refresh(params: ICellRendererParams<NotifyingParameterResponseDto, string>): boolean {
+  refresh(params: ICellRendererParams<ParameterAlarmRowResponseDto, string>): boolean {
     this.label.set(params.value ?? '');
-    this.inactive.set(
-      params.data?.sensorActive === false || params.data?.sensorParameterActive === false,
-    );
+    this.inactive.set(params.data?.active === false || params.data?.parameter.active === false);
     return true;
   }
 }

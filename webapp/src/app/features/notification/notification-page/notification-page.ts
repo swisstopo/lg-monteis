@@ -12,13 +12,16 @@ import {
 import {
   ExperimentControllerService,
   NotifyingParameterControllerService,
-  NotifyingParameterResponseDto,
+  ParameterAlarmRowResponseDto,
+  RecipientControllerService,
 } from '@core/generated';
 import { skipGlobalErrorToast } from '@core/http/http-context';
 import { RecipientsSection } from '@features/notification/recipients-section/recipients-section';
+import { experimentRecipients } from '@features/notification/recipients-section/recipients-source';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkbenchView } from '@scion/workbench';
 import { InlineMessage } from '@ui/inline-message/inline-message';
+import { SidePanelLayout } from '@ui/side-panel-layout/side-panel-layout';
 import Table from '@ui/table/table';
 import { GridOptions } from 'ag-grid-community';
 import { firstValueFrom } from 'rxjs';
@@ -26,23 +29,27 @@ import { createColumns } from './columns';
 
 @Component({
   selector: 'app-notification-page',
-  imports: [Table, TranslatePipe, InlineMessage, RecipientsSection],
+  imports: [Table, TranslatePipe, InlineMessage, RecipientsSection, SidePanelLayout],
   providers: [DatePipe],
   templateUrl: './notification-page.html',
-  styleUrl: './notification-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class NotificationPage {
   private readonly notifyingParameterApi = inject(NotifyingParameterControllerService);
   private readonly experimentApi = inject(ExperimentControllerService);
+  private readonly recipientApi = inject(RecipientControllerService);
   private readonly translateService = inject(TranslateService);
   private readonly view = inject(WorkbenchView);
 
   readonly experimentId = input.required<string>();
 
+  protected readonly recipientsSource = computed(() =>
+    experimentRecipients(this.recipientApi, this.experimentId()),
+  );
+
   protected readonly columns = createColumns(inject(DatePipe));
 
-  protected readonly gridOptions: GridOptions<NotifyingParameterResponseDto> = {
+  protected readonly gridOptions: GridOptions<ParameterAlarmRowResponseDto> = {
     rowSelection: undefined,
   };
 
@@ -78,5 +85,5 @@ export default class NotificationPage {
     });
   }
 
-  protected getRowId = (row: NotifyingParameterResponseDto): string => row.sensorParameterId;
+  protected getRowId = (row: ParameterAlarmRowResponseDto): string => row.parameter.id;
 }
