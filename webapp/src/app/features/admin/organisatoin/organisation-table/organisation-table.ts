@@ -16,7 +16,7 @@ import { OrganisationService } from '@features/admin/organisatoin/services/organ
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkbenchView } from '@scion/workbench';
 import { FormDialogService } from '@ui/dialog/form-dialog.service';
-import { InlineError } from '@ui/inline-error/inline-error';
+import { InlineMessage } from '@ui/inline-message/inline-message';
 import { TableHeader } from '@ui/table-header/table-header';
 import { createCsvDownload } from '@ui/table/csv-download';
 import { createPagedDatasource } from '@ui/table/paged-datasource.factory';
@@ -25,7 +25,15 @@ import { GridApi, GridOptions } from 'ag-grid-community';
 
 @Component({
   selector: 'app-organisation-table',
-  imports: [TableHeader, MatButton, MatIcon, MatProgressSpinner, TranslatePipe, Table, InlineError],
+  imports: [
+    TableHeader,
+    MatButton,
+    MatIcon,
+    MatProgressSpinner,
+    TranslatePipe,
+    Table,
+    InlineMessage,
+  ],
   templateUrl: './organisation-table.html',
   styleUrl: './organisation-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
