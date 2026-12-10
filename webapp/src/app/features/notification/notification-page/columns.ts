@@ -9,6 +9,7 @@ import { measurementStateClass } from '@features/measurements/models/measurement
 import { getUnitMetadata, Unit } from '@features/sensor/models/sensor.model';
 import { TranslateService } from '@ngx-translate/core';
 import { WorkbenchRouter } from '@scion/workbench';
+import { timestampComparator } from '@ui/table/comparators';
 import { rowActionsColumn } from '@ui/table/row-actions-cell-renderer/row-actions-cell-renderer';
 import { TableColumn } from '@ui/table/table.types';
 import { SensorParameterCellRenderer } from './sensor-parameter-cell-renderer';
@@ -52,6 +53,7 @@ export function createColumns(datePipe: DatePipe): TableColumn<NotifyingParamete
       valueFormatter: (params) => (params.data ? formatLatestReading(params.data) : '-'),
       cellClass: (params) => measurementStateClass(params.data?.measurementStatus),
       sortable: true,
+      comparator: timestampComparator,
       filter: false,
       floatingFilter: false,
       flex: 2,
