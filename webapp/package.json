@@ -6,6 +6,8 @@
     "start": "ng serve",
     "start:e2e": "ng serve --configuration=e2e",
     "build": "ng build",
+    "build-tiler-cli": "tsc -p tsconfig.cli.json",
+    "run-tiler": "node ./out-tsc/cli/src/cli/tiler.js",
     "lint": "ng lint",
     "watch": "ng build --watch --configuration development",
     "test": " pnpm vitest --browser.headless=true",
@@ -15,6 +17,9 @@
     "e2e:headed": "playwright test --ui",
     "e2e:headless": "playwright test",
     "e2e:report": "playwright show-report"
+  },
+  "bin": {
+    "tiler": "./dist-cli/tiler.js"
   },
   "private": true,
   "packageManager": "pnpm@12.27.0",
@@ -45,7 +50,8 @@
     "date-fns": "^4.4.0",
     "rxjs": "~7.8.2",
     "three": "^0.187.0",
-    "tslib": "^2.9.1"
+    "tslib": "^2.9.1",
+    "web-ifc": "^0.0.81"
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "^3.0.1",
