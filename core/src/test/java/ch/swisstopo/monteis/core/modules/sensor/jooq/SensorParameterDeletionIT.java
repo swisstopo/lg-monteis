@@ -14,8 +14,8 @@ import ch.swisstopo.monteis.core.itconfig.IT;
 import ch.swisstopo.monteis.core.itconfig.SeedData;
 import ch.swisstopo.monteis.core.modules.measurement.query.MeasurementCsvExportQueryRepository;
 import ch.swisstopo.monteis.core.modules.measurement.query.MeasurementQuery;
-import ch.swisstopo.monteis.core.modules.notification.query.NotifyingParameterQuery;
-import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.NotifyingParameterResponseDto;
+import ch.swisstopo.monteis.core.modules.notification.query.ParameterAlarmRowQuery;
+import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto;
 import ch.swisstopo.monteis.core.modules.sensor.domain.AlarmLimits;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Coordinates;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Formula;
@@ -71,7 +71,7 @@ class SensorParameterDeletionIT {
   @Autowired private JooqSensorCsvExportQueryRepository sensorCsv;
   @Autowired private MeasurementQuery measurementQuery;
   @Autowired private MeasurementCsvExportQueryRepository measurementCsv;
-  @Autowired private NotifyingParameterQuery notifyingParameterQuery;
+  @Autowired private ParameterAlarmRowQuery parameterAlarmRowQuery;
   @Autowired private DSLContext dsl;
   @Autowired private PlatformTransactionManager transactionManager;
 
@@ -266,13 +266,13 @@ class SensorParameterDeletionIT {
     });
 
     // when
-    List<NotifyingParameterResponseDto> parameters =
+    List<ParameterAlarmRowResponseDto> parameters =
         callAsAdmin(
-            () -> notifyingParameterQuery.findNotifyingParametersOf(SeedData.EXPERIMENT_ALPHA));
+            () -> parameterAlarmRowQuery.findNotifyingParametersOf(SeedData.EXPERIMENT_ALPHA));
 
     // then
     assertThat(parameters)
-        .extracting(NotifyingParameterResponseDto::sensorParameterId)
+        .extracting(row -> row.parameter().id())
         .contains(keptId)
         .doesNotContain(removedId);
   }

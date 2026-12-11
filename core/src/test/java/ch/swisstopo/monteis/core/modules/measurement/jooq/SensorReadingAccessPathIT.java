@@ -15,7 +15,7 @@ import ch.swisstopo.monteis.core.infrastructure.query.TextFilterModel;
 import ch.swisstopo.monteis.core.itconfig.IT;
 import ch.swisstopo.monteis.core.itconfig.SeedData;
 import ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading;
-import ch.swisstopo.monteis.core.modules.notification.jooq.NotifyingParameterQueryRepository;
+import ch.swisstopo.monteis.core.modules.notification.jooq.ParameterAlarmRowQueryRepository;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
@@ -131,7 +131,7 @@ class SensorReadingAccessPathIT {
       Set.of(
           MeasurementQueryRepository.class.getName(),
           JooqMeasurementCsvExportQueryRepository.class.getName(),
-          NotifyingParameterQueryRepository.class.getName(),
+          ParameterAlarmRowQueryRepository.class.getName(),
           // defines LATEST_READINGS and DAS_KEY for the queries above, runs no query itself
           LatestReadingProjections.class.getName(),
           // maps the columns of LatestReadingProjections.LATEST_READINGS, runs no query
@@ -139,7 +139,7 @@ class SensorReadingAccessPathIT {
 
   @Autowired private MeasurementQueryRepository measurementQueryRepository;
   @Autowired private JooqMeasurementCsvExportQueryRepository csvExportQueryRepository;
-  @Autowired private NotifyingParameterQueryRepository notifyingParameterQueryRepository;
+  @Autowired private ParameterAlarmRowQueryRepository parameterAlarmRowQueryRepository;
   @Autowired private ReadingQueryRecorder recorder;
 
   @Autowired
@@ -443,7 +443,8 @@ class SensorReadingAccessPathIT {
       measurementQueryRepository.findChartData(
           TEMP_1_PARAM, OffsetDateTime.now().minusDays(10), OffsetDateTime.now());
       measurementQueryRepository.findSensorDetail(TEMP_1_SENSOR, LocalDate.now());
-      notifyingParameterQueryRepository.findNotifyingParametersOf(SeedData.EXPERIMENT_ALPHA);
+      parameterAlarmRowQueryRepository.findNotifyingParametersOf(SeedData.EXPERIMENT_ALPHA);
+      parameterAlarmRowQueryRepository.findCloselyMonitoredParameters();
     });
   }
 
