@@ -22,18 +22,13 @@ public record MeasurementResponseDto(
     CoordinatesDto coordinates,
     AlarmLimitsDto alarmLimits,
     Boolean notificationActive,
-    Integer notificationTriggerCount,
     Integer timeout,
-    Boolean closelyMonitored,
-    AlarmLimitsDto specialAlarmLimits,
     RangeLimitsDto rangeLimits,
     Boolean active,
     String comment,
     List<ChartPointDto> trend,
     // the latest reading against the alarm limits
     MeasurementStatus alarmStatus,
-    // the latest reading against the special alarm limits
-    MeasurementStatus specialAlarmStatus,
     // the latest reading against the sensor range
     MeasurementStatus rangeStatus,
     // the newest reading is older than the timeout

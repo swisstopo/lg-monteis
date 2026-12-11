@@ -490,6 +490,11 @@
       "active": "Active",
       "comment": "Comment",
       "trend": "Trend (4d)"
+    },
+    "state": {
+      "alarm": "Exceeded alarm limit",
+      "timeout": "Sensor timeout",
+      "exceeds-range": "Exceeded sensor range"
     }
   },
   "measurements-visualization": {

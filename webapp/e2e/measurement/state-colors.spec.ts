@@ -20,12 +20,10 @@ function measurement(dasKey: string, overrides: Record<string, unknown>) {
     coordinates: { x: 1, y: 2, z: 3 },
     alarmLimits: { lower: 10, upper: 50 },
     notificationActive: true,
-    closelyMonitored: true,
     active: true,
     comment: null,
     trend: [],
     alarmStatus: 'CORRECT',
-    specialAlarmStatus: 'CORRECT',
     rangeStatus: 'CORRECT',
     timeoutStatus: false,
     ...overrides,
@@ -39,13 +37,7 @@ const CASES = [
     overrides: { alarmStatus: 'TOO_HIGH' },
     rowClass: 'measurement-row-alarm',
     color: COLORS.alarm,
-  },
-  {
-    dasKey: 'E2E__SPECIAL_ALARM__value',
-    why: 'below the special alarm limits',
-    overrides: { specialAlarmStatus: 'TOO_LOW' },
-    rowClass: 'measurement-row-alarm',
-    color: COLORS.alarm,
+    tooltip: 'Exceeded alarm limit',
   },
   {
     dasKey: 'E2E__TIMEOUT__value',
@@ -53,6 +45,7 @@ const CASES = [
     overrides: { timeoutStatus: true },
     rowClass: 'measurement-row-timeout',
     color: COLORS.timeout,
+    tooltip: 'Sensor timeout',
   },
   {
     dasKey: 'E2E__EXCEEDS_RANGE__value',
@@ -60,6 +53,7 @@ const CASES = [
     overrides: { rangeStatus: 'TOO_HIGH' },
     rowClass: 'measurement-row-exceeds-range',
     color: COLORS.exceedsRange,
+    tooltip: 'Exceeded sensor range',
   },
 ];
 
@@ -78,6 +72,11 @@ const dasKeyCell = (page: Page, dasKey: string) =>
 
 const row = (page: Page, dasKey: string) =>
   page.locator('.ag-row', { has: dasKeyCell(page, dasKey) });
+
+// ag-grid renders the tooltip in a popup outside the grid, so it is looked up on the page.
+const stateTooltip = (page: Page) => page.locator('.state-tooltip');
+
+const WHITE = 'rgb(255, 255, 255)';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/measurements*', (route) =>
@@ -106,4 +105,22 @@ test('leaves the row of a reading within all limits in the default colour', asyn
 
   const color = await dasKeyCell(page, OK_DAS_KEY).evaluate((el) => getComputedStyle(el).color);
   expect(Object.values(COLORS)).not.toContain(color);
+});
+
+for (const { dasKey, why, color, tooltip } of CASES) {
+  test(`shows a tooltip in the row colour for a reading ${why}`, async ({ page }) => {
+    await dasKeyCell(page, dasKey).hover();
+
+    await expect(stateTooltip(page)).toHaveText(tooltip);
+    await expect(stateTooltip(page)).toHaveCSS('background-color', color);
+    await expect(stateTooltip(page)).toHaveCSS('color', WHITE);
+  });
+}
+
+test('shows no tooltip for a reading within all limits', async ({ page }) => {
+  await dasKeyCell(page, OK_DAS_KEY).hover();
+  // give ag-grid's 300 ms tooltip delay time to pass, so a wrongly shown tooltip would be there
+  await page.waitForTimeout(1000);
+
+  await expect(page.locator('.ag-tooltip, .ag-tooltip-custom')).toHaveCount(0);
 });
