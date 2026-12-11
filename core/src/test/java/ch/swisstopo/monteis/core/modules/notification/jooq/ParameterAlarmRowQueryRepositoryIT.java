@@ -128,10 +128,7 @@ class ParameterAlarmRowQueryRepositoryIT {
     // given
     var newest =
         callAsAdmin(() ->
-            dsl.select(
-                    SENSOR_READING.TIMESTAMP,
-                    SENSOR_READING.NORM_VALUE,
-                    SENSOR_READING.STATUS)
+            dsl.select(SENSOR_READING.TIMESTAMP, SENSOR_READING.NORM_VALUE, SENSOR_READING.STATUS)
                 .from(SENSOR_READING)
                 .where(SENSOR_READING.SENSOR_PARAMETER_ID.eq(TEMP_1_PARAM))
                 .orderBy(SENSOR_READING.TIMESTAMP.desc())
