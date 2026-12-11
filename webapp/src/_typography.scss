@@ -1,0 +1,83 @@
+@use 'sass:map';
+@use '@angular/material' as mat;
+
+// MON-181: MONTEIS styleguide text styles (Figma "Fonts")
+// sans-serif while Roboto loads (font-display: swap) or if it fails
+$font-family: (Roboto, sans-serif);
+$_tracking: 0.1px;
+
+// line heights are Material's: the styleguide's 100% would cramp multi-line text
+$_mont-h1: (
+  size: 1.25rem,
+  weight: 500,
+  line-height: 1.75rem,
+);
+$_mont-navigation: (
+  size: 1rem,
+  weight: 500,
+  line-height: 1.5rem,
+);
+$_mont-body: (
+  size: 1rem,
+  weight: 400,
+  line-height: 1.5rem,
+);
+$_mont-helper: (
+  size: 0.75rem,
+  weight: 400,
+  line-height: 1rem,
+);
+// MONT_Table_Column_Header
+$_mont-table-header: (
+  size: 0.875rem,
+  weight: 700,
+  line-height: 1.25rem,
+);
+// MONT_Table_Column_Input
+$_mont-table-cell: (
+  size: 0.875rem,
+  weight: 400,
+  line-height: 1.25rem,
+);
+
+$_typescale: (
+  title-large: $_mont-h1,
+  title-medium: $_mont-navigation,
+  body-large: $_mont-body,
+  body-medium: $_mont-body,
+  body-small: $_mont-helper,
+);
+
+@function _tokens($name, $style) {
+  $size: map.get($style, size);
+  $weight: map.get($style, weight);
+  $line-height: map.get($style, line-height);
+  @return (
+    $name: $weight $size #{'/'} $line-height $font-family,
+    #{$name}-font: $font-family,
+    #{$name}-size: $size,
+    #{$name}-weight: $weight,
+    #{$name}-line-height: $line-height,
+    #{$name}-tracking: $_tracking
+  );
+}
+
+@mixin tokens() {
+  $overrides: ();
+  @each $name, $style in $_typescale {
+    $overrides: map.merge($overrides, _tokens($name, $style));
+  }
+  @include mat.theme-overrides($overrides);
+
+  // only what ag-grid, chips and the datepicker read
+  $table: map.merge(
+    map.remove(_tokens(table-cell, $_mont-table-cell), table-cell),
+    (
+      table-header-size: map.get($_mont-table-header, size),
+      table-header-weight: map.get($_mont-table-header, weight),
+    )
+  );
+  @each $name, $value in $table {
+    --app-font-#{$name}: #{$value};
+  }
+}

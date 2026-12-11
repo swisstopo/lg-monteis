@@ -21,7 +21,7 @@ import { ICellRendererParams } from 'ag-grid-community';
       padding: 0 0.4rem;
       border-radius: 0.25rem;
       border: 1px solid currentColor;
-      font-size: 0.85em;
+      font: var(--mat-sys-body-small);
       opacity: 0.7;
     }
   `,

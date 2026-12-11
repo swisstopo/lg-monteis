@@ -2,6 +2,7 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
 import { ToastService } from '@core/notifications/toast.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ICellRendererAngularComp } from 'ag-grid-angular';
@@ -15,7 +16,7 @@ import { ICellRendererParams } from 'ag-grid-community';
   selector: 'app-copy-cell-renderer',
   templateUrl: './copy-cell-renderer.html',
   styleUrl: './copy-cell-renderer.scss',
-  imports: [MatIconButton, MatIcon, TranslatePipe],
+  imports: [MatIconButton, MatIcon, MatTooltip, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CopyCellRenderer implements ICellRendererAngularComp {
