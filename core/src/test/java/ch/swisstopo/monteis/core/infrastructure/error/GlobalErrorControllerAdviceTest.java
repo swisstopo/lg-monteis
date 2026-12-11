@@ -77,7 +77,7 @@ class GlobalErrorControllerAdviceTest {
         .andExpect(status().isContentTooLarge())
         .andExpect(jsonPath("$.target").value("FORM"))
         .andExpect(jsonPath("$.messageKey").value("document.validation.tooLarge"))
-        .andExpect(jsonPath("$.params.max").value("50 MB"));
+        .andExpect(jsonPath("$.params.max").value("100 MB"));
   }
 
   @Test

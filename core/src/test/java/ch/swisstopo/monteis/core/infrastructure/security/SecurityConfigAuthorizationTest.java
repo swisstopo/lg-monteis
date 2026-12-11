@@ -156,7 +156,8 @@ class SecurityConfigAuthorizationTest {
         Arguments.of(HttpMethod.POST, "/api/fulcrum-sync", everyone),
         Arguments.of(HttpMethod.GET, "/api/measurements", everyone),
         Arguments.of(HttpMethod.GET, "/api/measurements/csv", everyone),
-        Arguments.of(HttpMethod.GET, "/api/me", everyone));
+        Arguments.of(HttpMethod.GET, "/api/me", everyone),
+        Arguments.of(HttpMethod.POST, "/api/tiles", adminOnly));
   }
 
   @ParameterizedTest(name = "{0} {1}")
