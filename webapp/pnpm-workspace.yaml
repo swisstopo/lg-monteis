@@ -37,3 +37,8 @@ minimumReleaseAgeExclude:
   - '@angular/platform-browser@22.0.3'
   - '@angular/router@22.0.3'
   - prettier@3.8.5
+packageExtensions:
+  # ag-grid-angular@36.3 imports ag-stack without declaring it; pnpm's strict layout hides it from vite
+  ag-grid-angular@36:
+    dependencies:
+      ag-stack: 36.3.0

@@ -22,7 +22,12 @@
       {{ 'experiment.tableHeader.create' | translate }}
     </button>
 
-    <button conditional-write-action matButton="tonal" [disabled]="!canEditSelected()" (click)="onEdit()">
+    <button
+      conditional-write-action
+      matButton="tonal"
+      [disabled]="!canEditSelected()"
+      (click)="onEdit()"
+    >
       <mat-icon fontIcon="edit"></mat-icon>
       {{ 'experiment.tableHeader.edit' | translate }}
     </button>
