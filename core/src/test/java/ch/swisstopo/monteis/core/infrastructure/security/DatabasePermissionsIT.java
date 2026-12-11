@@ -72,7 +72,10 @@ class DatabasePermissionsIT {
 
   @Test
   void should_grant_core_crud_on_every_table_except_sensor_reading() {
-    List<String> tables = metadataTables();
+    // Flyway creates its history table before V1 sets the default privileges, so core gets none.
+    List<String> tables =
+        metadataTables().stream().filter(t -> !t.equals("flyway_schema_history")).toList();
+    assertThat(hasAnyOf(coreUser, "flyway_schema_history", "INSERT, UPDATE, DELETE")).isFalse();
 
     assertThat(tables)
         .contains("sensors", "sensor_parameter", "experiments", "jv_snapshot")
