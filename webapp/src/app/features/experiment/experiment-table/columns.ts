@@ -27,6 +27,12 @@ export function createColumns(
       filter: 'agTextColumnFilter',
     },
     {
+      field: 'abbreviation',
+      headerName: translateService.translate('experiment.abbreviation.label')(),
+      sortable: true,
+      filter: 'agTextColumnFilter',
+    },
+    {
       field: 'status',
       headerName: translateService.translate('experiment.status.label')(),
       sortable: true,

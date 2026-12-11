@@ -18,6 +18,7 @@ import ch.swisstopo.monteis.core.modules.experiment.domain.Period;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -27,6 +28,7 @@ import org.jooq.Record;
 import org.jooq.SelectSelectStep;
 import org.jooq.exception.DataChangedException;
 import org.jooq.impl.DSL;
+import org.postgresql.util.PSQLException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Repository;
@@ -34,6 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JooqExperimentRepository implements ExperimentRepository {
+
+  private static final String ABBREVIATION_UNIQUE_INDEX = "experiments_abbreviation_lower_idx";
 
   // Package-private (not private): also reused by JooqExperimentCsvExportQueryRepository.
   static final String SENSOR_COUNT_FIELD_NAME = ExperimentRecordProjections.SENSOR_COUNT_FIELD_NAME;
@@ -77,6 +81,8 @@ public class JooqExperimentRepository implements ExperimentRepository {
           EXPERIMENTS.ID,
           "name",
           EXPERIMENTS.NAME,
+          "abbreviation",
+          EXPERIMENTS.ABBREVIATION,
           "period.start",
           EXPERIMENTS.START,
           "period.end",
@@ -94,6 +100,7 @@ public class JooqExperimentRepository implements ExperimentRepository {
       List.of(
           EXPERIMENTS.ID,
           EXPERIMENTS.NAME,
+          EXPERIMENTS.ABBREVIATION,
           EXPERIMENTS.START,
           EXPERIMENTS.END,
           EXPERIMENTS.COMMENT,
@@ -187,9 +194,8 @@ public class JooqExperimentRepository implements ExperimentRepository {
 
     try {
       createdExperiment.insert();
-    } catch (DuplicateKeyException _) {
-      throw new FieldBusinessValidationException(
-          "name", experiment.getName(), "validation.unique", Map.of());
+    } catch (DuplicateKeyException e) {
+      throw uniqueViolationOf(experiment, e);
     }
 
     replaceOrganisations(createdExperiment.getId(), experiment.getOrganisationIds());
@@ -216,10 +222,8 @@ public class JooqExperimentRepository implements ExperimentRepository {
     int updatedRows;
     try {
       updatedRows = updatedRecord.update();
-    } catch (DuplicateKeyException _) {
-      // unique constraint
-      throw new FieldBusinessValidationException(
-          "name", experiment.getName(), "validation.unique", Map.of());
+    } catch (DuplicateKeyException e) {
+      throw uniqueViolationOf(experiment, e);
     }
     if (updatedRows == 0 && organisationsChange) {
       // a links only change leaves no column dirty, jOOQ then skips the update and with it the
@@ -228,6 +232,30 @@ public class JooqExperimentRepository implements ExperimentRepository {
     }
     replaceOrganisations(updatedRecord.getId(), experiment.getOrganisationIds());
     return fetchExperiment(experiment.getId());
+  }
+
+  // name and abbreviation are both unique, only the violated index tells them apart
+  private static FieldBusinessValidationException uniqueViolationOf(
+      Experiment experiment, DuplicateKeyException duplicate) {
+    return switch (constraintOf(duplicate).orElse("")) {
+      case ABBREVIATION_UNIQUE_INDEX ->
+          new FieldBusinessValidationException(
+              "abbreviation",
+              experiment.getAbbreviation(),
+              "experiment.abbreviation.validation.unique",
+              Map.of());
+      default ->
+          new FieldBusinessValidationException(
+              "name", experiment.getName(), "validation.unique", Map.of());
+    };
+  }
+
+  private static Optional<String> constraintOf(DuplicateKeyException duplicate) {
+    if (duplicate.getMostSpecificCause() instanceof PSQLException psql
+        && psql.getServerErrorMessage() != null) {
+      return Optional.ofNullable(psql.getServerErrorMessage().getConstraint());
+    }
+    return Optional.empty();
   }
 
   @Override
@@ -279,6 +307,7 @@ public class JooqExperimentRepository implements ExperimentRepository {
             experiment.get(EXPERIMENTS.VERSION),
             experiment.get(SENSOR_COUNT_FIELD_NAME, Integer.class),
             Set.of(experiment.get(OWNER_IDS_FIELD)));
+    rebuilt.setAbbreviation(experiment.get(EXPERIMENTS.ABBREVIATION));
     rebuilt.setOrganisationIds(
         List.of(experiment.get(ExperimentRecordProjections.ORGANISATION_IDS)));
     return rebuilt;

@@ -18,6 +18,7 @@ public class Experiment implements Auditable {
 
   @Id private UUID id;
   private String name;
+  private String abbreviation;
   private Period period;
   private String comment;
   private Integer version;
@@ -74,6 +75,14 @@ public class Experiment implements Auditable {
 
   public void setName(String name) {
     this.name = name;
+  }
+
+  public String getAbbreviation() {
+    return abbreviation;
+  }
+
+  public void setAbbreviation(String abbreviation) {
+    this.abbreviation = abbreviation;
   }
 
   public Period getPeriod() {

@@ -6,10 +6,12 @@ import { formatDate, parseISO } from 'date-fns';
 // the same limits as WriteExperimentDto, the backend rejects anything the form would let through
 const NAME_MIN_LENGTH = 2;
 const NAME_MAX_LENGTH = 50;
+const ABBREVIATION_MAX_LENGTH = 20;
 const COMMENT_MAX_LENGTH = 4096;
 
 export interface ExperimentFormModel {
   name: string;
+  abbreviation: string;
   comment: string;
   period: {
     start: Date;
@@ -21,6 +23,7 @@ export interface ExperimentFormModel {
 export function toFormModel(experiment: ExperimentResponseDto | undefined): ExperimentFormModel {
   return {
     name: experiment?.name ?? '',
+    abbreviation: experiment?.abbreviation ?? '',
     comment: experiment?.comment ?? '',
     period: {
       start: toDate(experiment?.period?.start),
@@ -41,6 +44,7 @@ export function toWriteDto(
     version: experiment?.version,
     ownerIds,
     name: model.name,
+    abbreviation: model.abbreviation.trim() || undefined,
     comment: model.comment.trim() || undefined,
     period: {
       start: toIsoDate(model.period.start),
@@ -64,6 +68,11 @@ export function experimentSchema(translateService: TranslateService) {
     maxLength(path.name, NAME_MAX_LENGTH, {
       message: translateService.translate('experiment.name.validation.maxLength', {
         max: NAME_MAX_LENGTH,
+      }),
+    });
+    maxLength(path.abbreviation, ABBREVIATION_MAX_LENGTH, {
+      message: translateService.translate('experiment.abbreviation.validation.maxLength', {
+        max: ABBREVIATION_MAX_LENGTH,
       }),
     });
     maxLength(path.comment, COMMENT_MAX_LENGTH, {

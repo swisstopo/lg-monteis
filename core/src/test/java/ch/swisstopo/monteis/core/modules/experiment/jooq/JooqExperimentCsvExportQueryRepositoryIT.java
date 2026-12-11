@@ -240,7 +240,11 @@ class JooqExperimentCsvExportQueryRepositoryIT {
       // given: a period spanning today, so status is deterministically ACTIVE
       LocalDate start = LocalDate.now().minusYears(1);
       LocalDate end = LocalDate.now().plusYears(1);
-      createExperiment("UniqueCsvExportExperiment", "A comment", start, end);
+      UUID exported = createExperiment("UniqueCsvExportExperiment", "A comment", start, end);
+      dsl.update(EXPERIMENTS)
+          .set(EXPERIMENTS.ABBREVIATION, "UCE")
+          .where(EXPERIMENTS.ID.eq(exported))
+          .execute();
       createExperiment("Other Experiment", "Another comment", start, end);
 
       PagedRequest request =
@@ -256,12 +260,13 @@ class JooqExperimentCsvExportQueryRepositoryIT {
       // then
       List<String> lines = List.of(csv.split("\r\n"));
       assertEquals(
-          "name;status;period.start;period.end;sensorCount;owners;comment;id", lines.getFirst());
+          "name;abbreviation;status;period.start;period.end;sensorCount;owners;comment;id",
+          lines.getFirst());
       assertEquals(2, lines.size(), "Header plus exactly one matching row");
       assertTrue(
           lines
               .get(1)
-              .startsWith("UniqueCsvExportExperiment;ACTIVE;%s;%s;0;".formatted(start, end)));
+              .startsWith("UniqueCsvExportExperiment;UCE;ACTIVE;%s;%s;0;".formatted(start, end)));
     });
   }
 
@@ -289,7 +294,7 @@ class JooqExperimentCsvExportQueryRepositoryIT {
       // then
       List<String> lines = List.of(csv.split("\r\n"));
       assertTrue(
-          lines.get(1).startsWith("HistoricCsvExportExperiment;HISTORIC;"),
+          lines.get(1).startsWith("HistoricCsvExportExperiment;;HISTORIC;"),
           "A period entirely in the past must be HISTORIC: " + csv);
     });
   }
@@ -318,7 +323,7 @@ class JooqExperimentCsvExportQueryRepositoryIT {
       // then
       List<String> lines = List.of(csv.split("\r\n"));
       assertTrue(
-          lines.get(1).startsWith("UpcomingCsvExportExperiment;UPCOMING;"),
+          lines.get(1).startsWith("UpcomingCsvExportExperiment;;UPCOMING;"),
           "A period entirely in the future must be UPCOMING: " + csv);
     });
   }

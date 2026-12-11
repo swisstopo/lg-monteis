@@ -57,10 +57,12 @@ public final class ExperimentRecordProjections {
             r.get(EXPERIMENTS.VERSION),
             r.get(SENSOR_COUNT),
             Set.of());
+    experiment.setAbbreviation(r.get(EXPERIMENTS.ABBREVIATION));
     experiment.setOrganisationIds(List.of(r.get(ORGANISATION_IDS)));
     return new ExperimentResponseDto(
         experiment.getId(),
         experiment.getName(),
+        experiment.getAbbreviation(),
         experiment.getComment(),
         new PeriodDto(experiment.getPeriod().start(), experiment.getPeriod().end()),
         experiment.getStatus(today),

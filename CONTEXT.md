@@ -8,8 +8,12 @@ MONTEIS manages monitoring experiments, their sensors and documents, and who may
 A monitoring campaign with a name, a period and a comment, the unit that access and ownership are granted on.
 
 **Master data**:
-The descriptive fields of an Experiment (name, period, comment, Experiment Owners), as opposed to its sensors and measurements.
+The descriptive fields of an Experiment (name, abbreviation, period, comment, Experiment Owners), as opposed to its sensors and measurements.
 _Avoid_: Stammdaten, metadata
+
+**Experiment abbreviation**:
+The short, unique name people use to recognise an Experiment (e.g. `HG-A`); optional, set by a Monteis-Admin or a PI of the Experiment.
+_Avoid_: Experimentkürzel, keyword, CITAVI keyword, short name
 
 **Experiment document**:
 A file a PI uploaded to a specific Experiment; a Monteis-Admin or a PI of the Experiment can delete it, which removes it from MONTEIS for good.
