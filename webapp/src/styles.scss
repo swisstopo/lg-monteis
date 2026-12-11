@@ -14,10 +14,20 @@
       --sci-color-gray-800: var(--mat-sys-on-surface),
       --sci-color-gray-900: var(--mat-sys-on-surface),
       --sci-color-accent: var(--mat-sys-primary),
-      --sci-workbench-activity-item-border-radius: 16px,
+      --sci-workbench-activity-item-border-radius: 0,
+      --sci-workbench-tab-border-radius: 0,
+      --sci-workbench-tab-text-color: var(--mat-sys-on-surface),
+      --sci-workbench-tab-text-color-active: var(--mat-sys-on-surface),
+      --sci-workbench-part-active-tab-text-color-active: var(--mat-sys-on-surface),
       --sci-workbench-activity-bar-padding: 0.75rem 0.5rem,
       --sci-workbench-activity-item-padding: 6px 10px,
       --sci-workbench-activity-item-gap: 0.75rem,
+      --sci-workbench-part-peripheral-bar-background-color: var(--mat-sys-primary-container),
+      --sci-workbench-activity-item-background-color-active: var(--mat-sys-primary-container),
+      --sci-workbench-activity-item-background-color-focus: var(--mat-sys-primary-container),
+      --sci-workbench-activity-item-text-color-focus: var(--mat-sys-on-surface),
+      --sci-workbench-activity-item-background-color-hover: var(--app-hover-background-color),
+      --sci-workbench-activity-item-text-color: var(--mat-sys-on-surface),
       --sci-workbench-tab-font-family: var(--mat-sys-title-medium-font),
       --sci-workbench-tab-font-size: var(--mat-sys-title-medium-size),
       --sci-workbench-tab-font-weight: var(--mat-sys-title-medium-weight),
@@ -36,11 +46,22 @@
       --sci-color-gray-800: var(--mat-sys-on-surface),
       --sci-color-gray-900: var(--mat-sys-on-surface),
       --sci-color-accent: var(--mat-sys-primary),
-      --sci-workbench-activity-item-border-radius: 16px,
+      --sci-workbench-activity-item-border-radius: 0,
+      --sci-workbench-tab-border-radius: 0,
+      // MON-182 Tab-Bar text like the Nav-Button: medium weight, text color also when focused
+      --sci-workbench-tab-text-color: var(--mat-sys-on-surface),
+      --sci-workbench-tab-text-color-active: var(--mat-sys-on-surface),
+      --sci-workbench-part-active-tab-text-color-active: var(--mat-sys-on-surface),
       --sci-workbench-tab-height: 3.5rem,
       --sci-workbench-activity-bar-padding: 0.75rem 0.5rem,
       --sci-workbench-activity-item-padding: 6px 10px,
       --sci-workbench-activity-item-gap: 0.75rem,
+      --sci-workbench-part-peripheral-bar-background-color: var(--mat-sys-primary-container),
+      --sci-workbench-activity-item-background-color-active: var(--mat-sys-primary-container),
+      --sci-workbench-activity-item-background-color-focus: var(--mat-sys-primary-container),
+      --sci-workbench-activity-item-text-color-focus: var(--mat-sys-on-surface),
+      --sci-workbench-activity-item-background-color-hover: var(--app-hover-background-color),
+      --sci-workbench-activity-item-text-color: var(--mat-sys-on-surface),
       --sci-workbench-tab-font-family: var(--mat-sys-title-medium-font),
       --sci-workbench-tab-font-size: var(--mat-sys-title-medium-size),
       --sci-workbench-tab-font-weight: var(--mat-sys-title-medium-weight),
@@ -64,6 +85,10 @@ $styleguide-red: #c20009;
 $styleguide-orange: #b26200;
 $styleguide-green: #288703;
 $styleguide-violet: #803adb;
+$styleguide-disabled-background: #ebebeb;
+$styleguide-hover-background: #dcdcdc;
+$styleguide-hover-opacity: 0.8;
+$styleguide-disabled-opacity: 0.6;
 
 html {
   height: 100%;
@@ -130,6 +155,15 @@ body {
   --app-measurement-exceeds-range-color: #{$styleguide-orange};
   --app-measurement-timeout-color: #{$styleguide-violet};
 
+  --app-hover-background-color: light-dark(
+    #{$styleguide-hover-background},
+    var(--mat-sys-surface-container-highest)
+  );
+  --app-disabled-background-color: light-dark(
+    #{$styleguide-disabled-background},
+    color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent)
+  );
+
   @include typography.tokens();
 
   // MON-181: dialog titles are MONT_h1, Material's default is headline-small
@@ -163,11 +197,14 @@ body {
       text-container-shape: 0px,
       protected-container-shape: 0px,
       tonal-container-shape: 0px,
-      // MON-181: label-large 14/500 is no styleguide pair
+      // label-large 14/500 is no styleguide pair
       filled-label-text-font: var(--mat-sys-title-medium-font),
       filled-label-text-size: var(--mat-sys-title-medium-size),
       filled-label-text-tracking: var(--mat-sys-title-medium-tracking),
       filled-label-text-weight: var(--mat-sys-title-medium-weight),
+      filled-hover-state-layer-opacity: 0,
+      filled-disabled-container-color: var(--app-disabled-background-color),
+      filled-disabled-label-text-color: var(--mat-sys-secondary),
       outlined-label-text-font: var(--mat-sys-title-medium-font),
       outlined-label-text-size: var(--mat-sys-title-medium-size),
       outlined-label-text-tracking: var(--mat-sys-title-medium-tracking),
@@ -176,6 +213,15 @@ body {
       text-label-text-size: var(--mat-sys-title-medium-size),
       text-label-text-tracking: var(--mat-sys-title-medium-tracking),
       text-label-text-weight: var(--mat-sys-title-medium-weight),
+      text-label-text-color: var(--mat-sys-secondary),
+      text-state-layer-color: var(--mat-sys-secondary),
+      text-ripple-color: color-mix(in srgb, var(--mat-sys-secondary) 12%, transparent),
+      text-hover-state-layer-opacity: 0,
+      text-disabled-label-text-color: color-mix(
+          in srgb,
+          var(--mat-sys-secondary) #{$styleguide-disabled-opacity * 100%},
+          transparent
+        ),
       protected-label-text-font: var(--mat-sys-title-medium-font),
       protected-label-text-size: var(--mat-sys-title-medium-size),
       protected-label-text-tracking: var(--mat-sys-title-medium-tracking),
@@ -184,6 +230,13 @@ body {
       tonal-label-text-size: var(--mat-sys-title-medium-size),
       tonal-label-text-tracking: var(--mat-sys-title-medium-tracking),
       tonal-label-text-weight: var(--mat-sys-title-medium-weight),
+      tonal-container-color: var(--mat-sys-secondary),
+      tonal-label-text-color: var(--mat-sys-on-secondary),
+      tonal-state-layer-color: var(--mat-sys-on-secondary),
+      tonal-ripple-color: color-mix(in srgb, var(--mat-sys-on-secondary) 12%, transparent),
+      tonal-hover-state-layer-opacity: 0,
+      tonal-disabled-container-color: var(--app-disabled-background-color),
+      tonal-disabled-label-text-color: var(--mat-sys-secondary),
     )
   );
 
@@ -226,8 +279,61 @@ body {
   );
 }
 
+.mat-mdc-unelevated-button,
+.mat-tonal-button,
+.mat-mdc-button {
+  &:not(.mat-mdc-button-disabled):hover {
+    opacity: $styleguide-hover-opacity;
+  }
+}
+
+wb-part-bar wb-icon,
+wb-view-tab wb-icon {
+  font-size: 24px !important;
+
+  > * {
+    font-size: inherit !important;
+  }
+}
+
+wb-part-bar wb-view-tab:not([data-active]) {
+  background-color: var(--mat-sys-surface-container-low);
+  border-left-color: var(--sci-workbench-tab-border-color);
+  border-right-color: var(--sci-workbench-tab-border-color);
+  border-top-color: var(--sci-workbench-tab-border-color);
+}
+
+wb-part-bar wb-view-tab {
+  padding-right: 4.25em !important;
+}
+
+wb-view-tab > button.close {
+  top: 50% !important;
+  transform: translateY(calc(-50% - var(--sci-workbench-tab-border-top-width))) !important;
+}
+
 .navigation-button {
-  --mat-button-text-with-icon-horizontal-padding: 12px;
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+
+  --mat-button-text-label-text-color: var(--mat-sys-on-surface);
+  --mat-button-text-state-layer-color: var(--mat-sys-on-surface);
+
+  &:not(.mat-mdc-button-disabled):hover {
+    opacity: 1;
+    background-color: var(--app-hover-background-color);
+  }
+
+  // MONT_Navigation, Material's button label is label-large
+  @include mat.button-overrides(
+    (
+      text-label-text-font: var(--mat-sys-title-medium-font),
+      text-label-text-size: var(--mat-sys-title-medium-size),
+      text-label-text-tracking: var(--mat-sys-title-medium-tracking),
+      text-label-text-weight: var(--mat-sys-title-medium-weight),
+    )
+  );
 }
 
 h1 {

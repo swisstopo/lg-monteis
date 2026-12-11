@@ -127,8 +127,8 @@ describe('ExperimentTable', () => {
 
     expect(view.labels()).toEqual([
       'experiment.tableHeader.download',
-      'experiment.tableHeader.create',
       'experiment.tableHeader.edit',
+      'experiment.tableHeader.create',
       'experiment.tableHeader.view',
     ]);
     expect(view.button('experiment.tableHeader.view')?.getAttribute('matbutton')).toBe('filled');

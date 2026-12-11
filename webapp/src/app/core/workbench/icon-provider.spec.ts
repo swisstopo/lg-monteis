@@ -15,6 +15,13 @@ describe('appIconProvider', () => {
     expect(appIconProvider('app.measurements')).toBe(MeasurementsIcon);
   });
 
+  it('replaces the minimize icon of a docked part with the styleguide icon', () => {
+    const descriptor = appIconProvider('workbench.minimize') as WorkbenchIconDescriptor;
+
+    expect(descriptor.component).toBe(MaterialIcon);
+    expect(descriptor.inputs).toEqual({ ligature: 'left_panel_close' });
+  });
+
   it('leaves icons of the workbench itself to the workbench', () => {
     expect(appIconProvider('workbench.close')).toBeUndefined();
   });

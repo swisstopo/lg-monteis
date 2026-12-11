@@ -152,7 +152,7 @@
     <div class="parameter-header full-width">
       <h3>{{ 'sensor.parameter.heading' | translate }}</h3>
       @if (!readOnly()) {
-        <button matButton="tonal" color="secondary" type="button" (click)="addParameter()">
+        <button matButton="tonal" type="button" (click)="addParameter()">
           <mat-icon fontIcon="add"></mat-icon>
           {{ 'sensor.parameter.addButton' | translate }}
         </button>

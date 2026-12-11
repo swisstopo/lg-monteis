@@ -189,6 +189,8 @@ overrides:
   fast-uri@^3: 4.2.4
   ip-address@^10: 10.7.7
 
+packageExtensionsChecksum: sha256-WI/FVXPTbUpiFbM1GKcfnBLbbArbNX2RF9ZtCKJ+9p4=
+
 importers:
 
   .:
@@ -5858,6 +5860,7 @@ snapshots:
       '@angular/common': 22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2)
       '@angular/core': 22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2)
       ag-grid-community: 36.3.0
+      ag-stack: 36.3.0
       tslib: 2.9.1
 
   ag-grid-community@36.3.0:
