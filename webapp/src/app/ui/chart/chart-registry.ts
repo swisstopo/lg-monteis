@@ -61,8 +61,5 @@ export function whenChartFontReady(render: () => void): void {
     render();
     return;
   }
-  fonts
-    .load(CHART_FONT)
-    .catch(() => undefined)
-    .then(render);
+  fonts.load(CHART_FONT).then(render, render);
 }
