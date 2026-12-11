@@ -20,7 +20,8 @@ import org.springframework.jdbc.support.SQLExceptionTranslator;
 public class JooqConfig {
 
   // SQLSTATE raised when a row-level security WITH CHECK rejects a write (e.g. the
-  // experiments_update policy of V16, whose check V17 feeds from app.write_experiment_ids).
+  // experiments_update policy, whose check reads app.write_experiment_ids; see
+  // db/schema/V1__baseline.sql).
   private static final String INSUFFICIENT_PRIVILEGE = "42501";
 
   @Bean

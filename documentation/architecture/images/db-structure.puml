@@ -1,0 +1,40 @@
+@startuml
+!theme plain
+skinparam componentStyle rectangle
+skinparam defaultTextAlignment center
+skinparam nodesep 80
+skinparam ranksep 60
+
+component "core\n(DB-Rolle core)" as CORE
+component "pipeline\n(DB-Rolle pipeline)" as PIPE
+
+rectangle "PostgreSQL 18 + TimescaleDB: Datenbank monteis, Schema public, Owner monteis" as DB {
+  rectangle "Metadaten-Tabellen (mit RLS)\n----\nexperiments, sensors,\nexperiment_sensor, Dokumente …" as META
+  rectangle "sensor_parameter (mit RLS)\n----\ndeleted_at = Soft-Delete" as SP
+  database "Hypertable sensor_reading\n(ohne RLS)\n----\nChunks nach timestamp,\nKompression und Continuous\nAggregates möglich" as HT
+}
+
+CORE -down-> META : CRUD,\ngefiltert durch RLS
+CORE -down-> SP : liest sichtbare Parameter\n(RLS, deleted_at IS NULL)
+CORE -down-> HT : nur SELECT, ungefiltert;\nnur über sensor_parameter_id\nsichtbarer Parameter
+PIPE -down-> HT : SELECT, INSERT,\nUPDATE, DELETE
+HT -left-> SP : FK sensor_parameter_id\nON DELETE SET NULL
+
+META -[hidden]down- SP
+CORE -[hidden]right- PIPE
+
+note left of CORE
+  RlsConnectionProvider setzt pro Transaktion
+  app.read_all_experiments, app.write_all_experiments,
+  app.read_experiment_ids, app.write_experiment_ids;
+  RLS-Policies und can_access_sensor() lesen sie.
+  Messwerte nur über sichtbare Parameter,
+  geprüft durch SensorReadingAccessPathIT
+  <color:red>✗ kein Schreibrecht auf sensor_reading</color>
+end note
+
+note right of PIPE
+  ohne Benutzerkontext
+  <color:red>✗ kein Grant auf Metadaten</color>
+end note
+@enduml

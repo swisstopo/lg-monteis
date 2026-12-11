@@ -3,7 +3,6 @@ package ch.swisstopo.monteis.pipeline.persistence;
 import static org.jooq.impl.DSL.excluded;
 
 import ch.swisstopo.monteis.pipeline.jooq.generated.Tables;
-import ch.swisstopo.monteis.pipeline.jooq.generated.enums.RangeCategory;
 import ch.swisstopo.monteis.pipeline.jooq.generated.tables.records.SensorReadingRecord;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -110,7 +109,8 @@ public class SensorReadingRepository {
   // A single set-based UPDATE ... FROM (VALUES ...) statement, not ctx.batchUpdate(records)
   // (JDBC-batched, but still one UPDATE per row under the hood). DSL.val(value, FIELD) pins
   // each cell to its column's real data type so Postgres can type the VALUES rows (needed for
-  // the range_category enum column, and because NORM_VALUE can be null with no other type hint).
+  // the measurement_status enum column, and because NORM_VALUE can be null with no other type
+  // hint).
   public void bulkUpdate(List<SensorReadingRecord> records) {
     if (records == null || records.isEmpty()) {
       return;
@@ -146,7 +146,9 @@ public class SensorReadingRepository {
         .set(Tables.SENSOR_READING.RAW_VALUE, v.field("raw_value", Double.class))
         .set(Tables.SENSOR_READING.NORM_VALUE, v.field("norm_value", Double.class))
         .set(Tables.SENSOR_READING.VERSION, v.field("version", Short.class))
-        .set(Tables.SENSOR_READING.STATUS, v.field("status", RangeCategory.class))
+        .set(
+            Tables.SENSOR_READING.STATUS,
+            v.field("status", Tables.SENSOR_READING.STATUS.getDataType()))
         .from(v)
         .where(Tables.SENSOR_READING.TIMESTAMP.eq(v.field("timestamp", OffsetDateTime.class)))
         .and(Tables.SENSOR_READING.DAS_KEY.eq(v.field("das_key", String.class)))

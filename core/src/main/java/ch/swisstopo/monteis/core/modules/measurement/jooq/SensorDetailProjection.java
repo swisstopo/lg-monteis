@@ -2,10 +2,9 @@ package ch.swisstopo.monteis.core.modules.measurement.jooq;
 
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSORS;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
-import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading.SENSOR_READING;
 
 import ch.swisstopo.monteis.contracts.Das;
-import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.core.modules.experiment.jooq.ExperimentRecordProjections;
 import ch.swisstopo.monteis.core.modules.measurement.web.dto.outbound.SensorDetailParameterResponseDto;
 import ch.swisstopo.monteis.core.modules.measurement.web.dto.outbound.SensorDetailResponseDto;
@@ -66,16 +65,14 @@ final class SensorDetailProjection {
 
   private static SensorParameterReadingResponseDto toLatestReading(Record r) {
     var latest = LatestReadingProjections.LATEST_READINGS;
-    OffsetDateTime timestamp =
-        r.get(latest.field(SENSOR_READING_SECURED.TIMESTAMP), OffsetDateTime.class);
+    OffsetDateTime timestamp = r.get(latest.field(SENSOR_READING.TIMESTAMP), OffsetDateTime.class);
     if (timestamp == null) {
       return null;
     }
     return new SensorParameterReadingResponseDto(
-        r.get(latest.field(SENSOR_READING_SECURED.NORM_VALUE)),
-        r.get(latest.field(SENSOR_READING_SECURED.RAW_VALUE)),
-        MeasurementStatus.fromDbValue(
-            r.get(latest.field(SENSOR_READING_SECURED.STATUS), String.class)),
+        r.get(latest.field(SENSOR_READING.NORM_VALUE)),
+        r.get(latest.field(SENSOR_READING.RAW_VALUE)),
+        r.get(latest.field(SENSOR_READING.STATUS)),
         timestamp);
   }
 }

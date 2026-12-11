@@ -2,7 +2,7 @@ package ch.swisstopo.monteis.core.itconfig;
 
 import java.util.UUID;
 
-/** Fixed ids of db/meta/seed/R__seed_dev_data.sql, which the ITs run against. */
+/** Fixed ids of db/seed/R__seed_dev_data.sql, which the ITs run against. */
 public final class SeedData {
 
   /** "Mont Terri Alpha", 12 sensors. */

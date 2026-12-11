@@ -1,7 +1,7 @@
 package ch.swisstopo.monteis.core.modules.measurement.jooq;
 
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.*;
-import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading.SENSOR_READING;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.DAS_KEY;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.LATEST_READINGS;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.TIMED_OUT;
@@ -32,7 +32,6 @@ import org.jooq.Record;
 import org.jooq.Result;
 import org.jooq.SortField;
 import org.jooq.Table;
-import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +46,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       SENSORS
           .join(SENSOR_PARAMETER)
           .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
+          // soft-deleted parameters are never shown
+          .and(SENSOR_PARAMETER.DELETED_AT.isNull())
           .leftJoin(EXPERIMENTS)
           .on(SENSORS.MAIN_EXPERIMENT.eq(EXPERIMENTS.ID))
           .leftJoin(SENSOR_TYPES)
@@ -63,10 +64,10 @@ public class MeasurementQueryRepository implements MeasurementQuery {
           Map.entry("sensorName", SENSORS.NAME),
           Map.entry(
               "newestMeasurement",
-              Objects.requireNonNull(LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP))),
+              Objects.requireNonNull(LATEST_READINGS.field(SENSOR_READING.TIMESTAMP))),
           Map.entry(
               "measureValue",
-              Objects.requireNonNull(LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE))),
+              Objects.requireNonNull(LATEST_READINGS.field(SENSOR_READING.NORM_VALUE))),
           Map.entry("unit", SENSOR_PARAMETER.UNIT),
           Map.entry("sensorType", SENSOR_TYPES.NAME),
           Map.entry("coordinates.x", SENSORS.X),
@@ -114,6 +115,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
             .on(SENSORS.MAIN_EXPERIMENT.eq(EXPERIMENTS.ID))
             .leftJoin(SENSOR_PARAMETER)
             .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
+            // soft-deleted parameters are never shown; in the join so a sensor without any stays
+            .and(SENSOR_PARAMETER.DELETED_AT.isNull())
             .leftJoin(FORMULAS)
             .on(SENSOR_PARAMETER.FORMULA_ID.eq(FORMULAS.ID))
             .leftJoin(SENSOR_TYPES)
@@ -131,45 +134,48 @@ public class MeasurementQueryRepository implements MeasurementQuery {
   public Optional<ChartDataResponseDto> findChartData(
       UUID id, OffsetDateTime from, OffsetDateTime to) {
 
+    // the das_key of the newest reading comes with the parameter: LATEST_READINGS is correlated to
+    // the parameter row, so it is read only for a parameter the caller can see
+    Field<String> latestDasKey = LATEST_READINGS.field(SENSOR_READING.DAS_KEY);
     var parameterInfo =
         dsl.select(
                 SENSOR_PARAMETER.ID,
                 SENSOR_PARAMETER.NAME,
                 SENSOR_PARAMETER.DAS_PARAMETER_ALIAS,
                 SENSOR_PARAMETER.UNIT,
-                SENSORS.NAME)
+                SENSORS.NAME,
+                latestDasKey)
             .from(SENSOR_PARAMETER)
             .join(SENSORS)
             .on(SENSOR_PARAMETER.SENSOR_ID.eq(SENSORS.ID))
+            .leftJoin(LATEST_READINGS)
+            .on(trueCondition())
             .where(SENSOR_PARAMETER.ID.eq(id))
+            .and(SENSOR_PARAMETER.DELETED_AT.isNull())
             .fetchOne();
 
     if (parameterInfo == null) {
       return Optional.empty();
     }
 
+    // readings only through the parameter: RLS on sensor_parameter decides what the caller sees
+    // (see "Sensor readings: read access" in db/schema/V1__baseline.sql)
     List<ChartPointDto> points =
-        dsl.select(SENSOR_READING_SECURED.TIMESTAMP, SENSOR_READING_SECURED.NORM_VALUE)
-            .from(SENSOR_READING_SECURED)
-            // sensor_reading_secured links via sensor_parameter.id /
-            // sensor_reading.sensor_parameter_id
-            // (both UUID, globally unique) - see db/meta/schema/V13.
-            .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(DSL.inline(id)))
-            // INLINE from and to in order to bypass string conversion via fdw
-            .and(SENSOR_READING_SECURED.TIMESTAMP.between(DSL.inline(from), DSL.inline(to)))
-            .orderBy(SENSOR_READING_SECURED.TIMESTAMP.asc())
+        dsl.select(SENSOR_READING.TIMESTAMP, SENSOR_READING.NORM_VALUE)
+            .from(SENSOR_PARAMETER)
+            .join(SENSOR_READING)
+            .on(SENSOR_READING.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
+            .where(SENSOR_PARAMETER.ID.eq(id))
+            .and(SENSOR_PARAMETER.DELETED_AT.isNull())
+            .and(SENSOR_READING.TIMESTAMP.between(from, to))
+            .orderBy(SENSOR_READING.TIMESTAMP.asc())
             .fetch(mapping(ChartPointDto::new));
 
     String combinedName =
         parameterInfo.get(SENSORS.NAME) + " - " + parameterInfo.get(SENSOR_PARAMETER.NAME);
 
     String dasKey =
-        dsl.select(SENSOR_READING_SECURED.DAS_KEY)
-            .from(SENSOR_READING_SECURED)
-            .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(DSL.inline(id)))
-            .orderBy(SENSOR_READING_SECURED.TIMESTAMP.desc())
-            .limit(1)
-            .fetchOptional(SENSOR_READING_SECURED.DAS_KEY)
+        Optional.ofNullable(parameterInfo.get(latestDasKey))
             .orElseGet(() -> parameterInfo.get(SENSOR_PARAMETER.DAS_PARAMETER_ALIAS));
 
     return Optional.of(
@@ -177,7 +183,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
             parameterInfo.get(SENSOR_PARAMETER.ID),
             dasKey,
             combinedName,
-            Unit.valueOf(parameterInfo.get(SENSOR_PARAMETER.UNIT).toString()),
+            parameterInfo.get(SENSOR_PARAMETER.UNIT),
             points));
   }
 
@@ -196,9 +202,9 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                 EXPERIMENTS.NAME,
                 SENSORS.NAME,
                 SENSOR_PARAMETER.NAME,
-                LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP),
-                LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE),
-                LATEST_READINGS.field(SENSOR_READING_SECURED.STATUS),
+                LATEST_READINGS.field(SENSOR_READING.TIMESTAMP),
+                LATEST_READINGS.field(SENSOR_READING.NORM_VALUE),
+                LATEST_READINGS.field(SENSOR_READING.STATUS),
                 SENSOR_PARAMETER.UNIT,
                 SENSOR_TYPES.NAME,
                 SENSORS.X,
@@ -257,7 +263,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                     row.active(),
                     row.comment(),
                     trendByParamId.getOrDefault(row.sensorParameterId(), List.of()),
-                    MeasurementStatus.fromDbValue(row.measurementStatus()),
+                    row.measurementStatus(),
                     // TODO: read from the latest reading once the pipeline stores these statuses
                     // in sensor_reading (special alarm limits, sensor range)
                     null,
@@ -282,39 +288,34 @@ public class MeasurementQueryRepository implements MeasurementQuery {
     return new PagedResult<>(data, totalCount);
   }
 
-  // The per-row correlated "trend" subquery used to re-run this range scan once per page row
-  // across the FDW link into TimescaleDB (N round trips). Since trend is display-only - it never
-  // participates in sort/filter/pagination, unlike latest_readings - it can be split out
-  // into a single batched range scan for exactly this page's parameter ids instead.
+  // A per-row correlated "trend" subquery would re-run this range scan once per page row. Since
+  // trend is display-only - it never participates in sort/filter/pagination, unlike
+  // latest_readings above - it is split out into a single batched range scan for exactly this
+  // page's parameter ids instead.
   private Map<UUID, List<ChartPointDto>> fetchTrends(List<MeasurementRow> rows) {
     if (rows.isEmpty()) {
       return Map.of();
     }
 
-    // INLINE the ids for the same reason as trendFrom below: as bind values they reach
-    // timescaledb as remote parameters, which keeps postgres_fdw from pushing this IN list into
-    // the foreign scan.
-    List<Field<UUID>> parameterIds =
-        rows.stream().map(MeasurementRow::sensorParameterId).<Field<UUID>>map(DSL::inline).toList();
+    List<UUID> parameterIds = rows.stream().map(MeasurementRow::sensorParameterId).toList();
     OffsetDateTime trendFrom = OffsetDateTime.now(clock).minusDays(4);
 
     return dsl.select(
-            SENSOR_READING_SECURED.SENSOR_PARAMETER_ID,
-            SENSOR_READING_SECURED.TIMESTAMP,
-            SENSOR_READING_SECURED.NORM_VALUE)
-        .from(SENSOR_READING_SECURED)
-        .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.in(parameterIds))
-        // INLINE trendFrom in order to bypass string conversion via fdw, so the
-        // bound is pushed down to timescaledb instead of pulling every reading
-        // across the fdw and filtering locally.
-        .and(SENSOR_READING_SECURED.TIMESTAMP.ge(DSL.inline(trendFrom)))
-        .orderBy(SENSOR_READING_SECURED.TIMESTAMP.asc())
+            SENSOR_READING.SENSOR_PARAMETER_ID, SENSOR_READING.TIMESTAMP, SENSOR_READING.NORM_VALUE)
+        // readings only through the parameter, even for the ids of a page that was just read
+        // (see "Sensor readings: read access" in db/schema/V1__baseline.sql)
+        .from(SENSOR_PARAMETER)
+        .join(SENSOR_READING)
+        .on(SENSOR_READING.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
+        .where(SENSOR_PARAMETER.ID.in(parameterIds))
+        .and(SENSOR_PARAMETER.DELETED_AT.isNull())
+        .and(SENSOR_READING.TIMESTAMP.ge(trendFrom))
+        .orderBy(SENSOR_READING.TIMESTAMP.asc())
         .fetchGroups(
-            SENSOR_READING_SECURED.SENSOR_PARAMETER_ID,
+            SENSOR_READING.SENSOR_PARAMETER_ID,
             r ->
                 new ChartPointDto(
-                    r.get(SENSOR_READING_SECURED.TIMESTAMP),
-                    r.get(SENSOR_READING_SECURED.NORM_VALUE)));
+                    r.get(SENSOR_READING.TIMESTAMP), r.get(SENSOR_READING.NORM_VALUE)));
   }
 
   // Mirrors MeasurementResponseDto minus "trend", which is fetched and merged separately by
@@ -327,8 +328,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       String sensorParameterName,
       OffsetDateTime newestMeasurement,
       Double measureValue,
-      String measurementStatus,
-      ch.swisstopo.monteis.core.jooq.generated.enums.Unit unit,
+      MeasurementStatus measurementStatus,
+      Unit unit,
       String sensorType,
       Double x,
       Double y,
@@ -354,9 +355,9 @@ public class MeasurementQueryRepository implements MeasurementQuery {
         r.get(EXPERIMENTS.NAME),
         r.get(SENSORS.NAME),
         r.get(SENSOR_PARAMETER.NAME),
-        r.get(LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP)),
-        r.get(LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE)),
-        r.get(LATEST_READINGS.field(SENSOR_READING_SECURED.STATUS)),
+        r.get(LATEST_READINGS.field(SENSOR_READING.TIMESTAMP)),
+        r.get(LATEST_READINGS.field(SENSOR_READING.NORM_VALUE)),
+        r.get(LATEST_READINGS.field(SENSOR_READING.STATUS)),
         r.get(SENSOR_PARAMETER.UNIT),
         r.get(SENSOR_TYPES.NAME),
         r.get(SENSORS.X),

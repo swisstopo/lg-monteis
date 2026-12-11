@@ -25,7 +25,6 @@ import ch.swisstopo.monteis.core.modules.notification.web.RecipientWebMapper;
 import ch.swisstopo.monteis.core.modules.organisation.query.OrganisationCsvExportQueryRepository;
 import ch.swisstopo.monteis.core.modules.organisation.service.OrganisationService;
 import ch.swisstopo.monteis.core.modules.organisation.web.OrganisationWebMapper;
-import ch.swisstopo.monteis.core.modules.overview.service.OverviewService;
 import ch.swisstopo.monteis.core.modules.sensor.query.SensorCsvExportQueryRepository;
 import ch.swisstopo.monteis.core.modules.sensor.query.SensorParameterRowQueryRepository;
 import ch.swisstopo.monteis.core.modules.sensor.service.SensorDocumentService;
@@ -102,7 +101,6 @@ class EndpointCoverageTest {
           "GET /api/measurements/csv",
           "GET /api/measurements/charts/data",
           "GET /api/measurements/sensors/{id}",
-          "GET /api/overview/metrics",
           "GET /api/me");
 
   @Autowired private RequestMappingHandlerMapping handlerMapping;
@@ -134,7 +132,6 @@ class EndpointCoverageTest {
   @MockitoBean private SensorDocumentWebMapper sensorDocumentWebMapper;
   @MockitoBean private MeasurementService measurementService;
   @MockitoBean private MeasurementCsvExportQueryRepository measurementCsvExportQueryRepository;
-  @MockitoBean private OverviewService overviewService;
   @MockitoBean private PagedRequestParser pagedRequestParser;
   @MockitoBean private Clock clock;
 

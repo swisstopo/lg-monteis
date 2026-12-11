@@ -12,7 +12,7 @@ import {
   viewTab,
 } from '../support/monitoring';
 
-// sensor parameter 401 of Alpha, closely monitored in db/meta/seed/R__seed_dev_data.sql
+// sensor parameter 401 of Alpha, closely monitored in db/seed/R__seed_dev_data.sql
 const TEMPERATURE = 'monteis-001 – Temperature Param';
 const TEMPERATURE_DAS_KEY = 'SOL_EXPERTS__TEMP-1__temperature';
 const NO_RECIPIENTS_HINT = 'No one is currently receiving alerts for closely monitored sensors.';

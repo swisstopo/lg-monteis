@@ -6,11 +6,10 @@ import static ch.swisstopo.monteis.core.itconfig.SecurityContextTestSupport.runA
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.EXPERIMENT_SENSOR;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSORS;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
-import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading.SENSOR_READING;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.core.itconfig.IT;
 import ch.swisstopo.monteis.core.itconfig.PrivilegeLevel;
 import ch.swisstopo.monteis.core.itconfig.SeedData;
@@ -129,13 +128,10 @@ class ParameterAlarmRowQueryRepositoryIT {
     // given
     var newest =
         callAsAdmin(() ->
-            dsl.select(
-                    SENSOR_READING_SECURED.TIMESTAMP,
-                    SENSOR_READING_SECURED.NORM_VALUE,
-                    SENSOR_READING_SECURED.STATUS)
-                .from(SENSOR_READING_SECURED)
-                .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(TEMP_1_PARAM))
-                .orderBy(SENSOR_READING_SECURED.TIMESTAMP.desc())
+            dsl.select(SENSOR_READING.TIMESTAMP, SENSOR_READING.NORM_VALUE, SENSOR_READING.STATUS)
+                .from(SENSOR_READING)
+                .where(SENSOR_READING.SENSOR_PARAMETER_ID.eq(TEMP_1_PARAM))
+                .orderBy(SENSOR_READING.TIMESTAMP.desc())
                 .limit(1)
                 .fetchSingle());
 
@@ -150,8 +146,7 @@ class ParameterAlarmRowQueryRepositoryIT {
     assertThat(temperature.parameter().unit()).isEqualTo(Unit.KELVIN);
     assertThat(temperature.latestReading().timestamp()).isEqualTo(newest.value1());
     assertThat(temperature.latestReading().value()).isEqualTo(newest.value2());
-    assertThat(temperature.latestReading().status())
-        .isEqualTo(MeasurementStatus.fromDbValue(newest.value3()));
+    assertThat(temperature.latestReading().status()).isEqualTo(newest.value3());
   }
 
   @Test
@@ -275,12 +270,12 @@ class ParameterAlarmRowQueryRepositoryIT {
     runAsAdmin(() -> markCloselyMonitored(TEMP_1_PARAM));
     OffsetDateTime newest =
         callAsAdmin(() ->
-            dsl.select(SENSOR_READING_SECURED.TIMESTAMP)
-                .from(SENSOR_READING_SECURED)
-                .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(TEMP_1_PARAM))
-                .orderBy(SENSOR_READING_SECURED.TIMESTAMP.desc())
+            dsl.select(SENSOR_READING.TIMESTAMP)
+                .from(SENSOR_READING)
+                .where(SENSOR_READING.SENSOR_PARAMETER_ID.eq(TEMP_1_PARAM))
+                .orderBy(SENSOR_READING.TIMESTAMP.desc())
                 .limit(1)
-                .fetchSingle(SENSOR_READING_SECURED.TIMESTAMP));
+                .fetchSingle(SENSOR_READING.TIMESTAMP));
 
     // when
     ParameterAlarmRowResponseDto temperature =

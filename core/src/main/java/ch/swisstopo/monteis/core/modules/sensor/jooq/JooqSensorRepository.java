@@ -184,12 +184,33 @@ public class JooqSensorRepository implements SensorRepository {
     savedSensor.setMainExperiment(hydrateMainExperiment(sensor.getMainExperiment()));
     List<SensorParameter> savedParams = new ArrayList<>();
 
+    // Only parameters that are not soft-deleted take part: a removed parameter stays as a row
+    // (deleted_at) and the id of one sent along again does not revive it.
     Set<UUID> idsToRemove =
         new HashSet<>(
             dsl.select(SENSOR_PARAMETER.ID)
                 .from(SENSOR_PARAMETER)
                 .where(SENSOR_PARAMETER.SENSOR_ID.eq(sensor.getId()))
+                .and(SENSOR_PARAMETER.DELETED_AT.isNull())
                 .fetchSet(SENSOR_PARAMETER.ID));
+    Set<UUID> idsToKeep = new HashSet<>(idsToRemove);
+    if (sensor.getParameters() != null) {
+      sensor.getParameters().stream()
+          .map(SensorParameter::getId)
+          .filter(Objects::nonNull)
+          .forEach(idsToRemove::remove);
+    }
+    idsToKeep.removeAll(idsToRemove);
+
+    // Soft delete, before the inserts below: the readings keep their sensor_parameter_id, and a
+    // new parameter may take over the das_parameter_alias of a removed one in the same update
+    // (the unique index only covers rows without deleted_at).
+    if (!idsToRemove.isEmpty()) {
+      dsl.update(SENSOR_PARAMETER)
+          .set(SENSOR_PARAMETER.DELETED_AT, DSL.currentOffsetDateTime())
+          .where(SENSOR_PARAMETER.ID.in(idsToRemove))
+          .execute();
+    }
 
     if (sensor.getParameters() != null) {
       for (SensorParameter p : sensor.getParameters()) {
@@ -199,7 +220,7 @@ public class JooqSensorRepository implements SensorRepository {
 
         SensorParameterRecord paramRecord;
         try {
-          if (p.getId() != null && idsToRemove.remove(p.getId())) {
+          if (p.getId() != null && idsToKeep.contains(p.getId())) {
             paramRecord =
                 dsl.selectFrom(SENSOR_PARAMETER)
                     .where(SENSOR_PARAMETER.ID.eq(p.getId()))
@@ -225,10 +246,6 @@ public class JooqSensorRepository implements SensorRepository {
 
         savedParams.add(mapper.toParameterDomain(paramRecord, formulaRecord, typeRecord));
       }
-    }
-
-    if (!idsToRemove.isEmpty()) {
-      dsl.deleteFrom(SENSOR_PARAMETER).where(SENSOR_PARAMETER.ID.in(idsToRemove)).execute();
     }
 
     savedSensor.setParameters(savedParams);
@@ -470,6 +487,7 @@ public class JooqSensorRepository implements SensorRepository {
         .join(SENSOR_TYPES)
         .on(SENSOR_PARAMETER.TYPE_ID.eq(SENSOR_TYPES.ID))
         .where(SENSOR_PARAMETER.SENSOR_ID.in(sensorIds))
+        .and(SENSOR_PARAMETER.DELETED_AT.isNull())
         .fetchGroups(
             SENSOR_PARAMETER.SENSOR_ID,
             r ->

@@ -1,0 +1,38 @@
+@startuml
+!theme plain
+skinparam wrapWidth 220
+
+start
+:Admin klickt «Entfernen» bei einem Sensor-Parameter;
+:core: ""JooqSensorRepository.update""\nsetzt ""deleted_at = now()"" (kein ""DELETE"");
+:Zeile in ""sensor_parameter"" bleibt bestehen;
+
+fork
+  :core liest Parameter;
+  :Lesepfade filtern im Code\n""deleted_at IS NULL"";
+  :Parameter ist überall unsichtbar;
+fork again
+  :core liest Messwerte;
+  :Abfragen von core lesen Messwerte nur über\nParameter mit ""deleted_at IS NULL"";
+  :Messwerte sind unsichtbar,\nbleiben aber gespeichert;
+fork again
+  :pipeline schreibt;
+  :Cache kennt die alte ID weiter\n(kein Tombstone);
+  :Neue Messwerte des DAS-Keys\nwerden mit der alten ID geschrieben;
+  :FK erfüllt, weil die Zeile existiert;\ncore sieht sie nicht;
+end fork
+
+if (Neuer Parameter mit demselben Alias?) then (ja)
+  :Anlegen erlaubt\n(partieller Unique-Index);
+  :Pipeline-Cache: DAS-Key zeigt auf die neue ID;
+  :Reprocessing ordnet die ganze Historie\ndes DAS-Keys dem neuen Parameter zu;
+else (nein)
+endif
+
+partition "Später: Folgeticket MON-265" #line.dashed {
+  :Tombstone und Cache-Eviction;
+  :Messwerte mit der alten ID auf ""NULL"";
+  :Zeile in ""sensor_parameter"" hart löschen;
+}
+stop
+@enduml

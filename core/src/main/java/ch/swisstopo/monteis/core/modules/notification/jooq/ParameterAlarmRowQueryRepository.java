@@ -4,13 +4,12 @@ import static ch.swisstopo.monteis.core.jooq.generated.Tables.EXPERIMENTS;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.EXPERIMENT_SENSOR;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSORS;
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
-import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading.SENSOR_READING;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.DAS_KEY_VALUE;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.LATEST_READINGS;
 import static org.jooq.impl.DSL.row;
 import static org.jooq.impl.DSL.trueCondition;
 
-import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.core.modules.notification.query.ParameterAlarmRowQuery;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto;
 import ch.swisstopo.monteis.core.modules.notification.web.dto.outbound.ParameterAlarmRowResponseDto.ParameterAlarmRowLatestReadingDto;
@@ -48,11 +47,9 @@ public class ParameterAlarmRowQueryRepository implements ParameterAlarmRowQuery 
                       SENSOR_PARAMETER.UNIT.convertFrom(unit -> Unit.valueOf(unit.name())))
                   .mapping(ParameterAlarmRowParameterDto::new),
               row(
-                      LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP),
-                      LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE),
-                      LATEST_READINGS
-                          .field(SENSOR_READING_SECURED.STATUS)
-                          .convertFrom(MeasurementStatus::fromDbValue))
+                      LATEST_READINGS.field(SENSOR_READING.TIMESTAMP),
+                      LATEST_READINGS.field(SENSOR_READING.NORM_VALUE),
+                      LATEST_READINGS.field(SENSOR_READING.STATUS))
                   // left join => all null row, mapped to no reading instead of an empty one
                   .mapping((timestamp, value, status) ->
                       timestamp == null
@@ -84,7 +81,8 @@ public class ParameterAlarmRowQueryRepository implements ParameterAlarmRowQuery 
   private List<ParameterAlarmRowResponseDto> find(Table<?> from, Condition condition) {
     return dsl.select(PARAMETER_ALARM_ROW)
         .from(from)
-        .where(condition)
+        // soft-deleted parameters are never shown
+        .where(condition.and(SENSOR_PARAMETER.DELETED_AT.isNull()))
         .orderBy(SENSORS.NAME.asc(), SENSOR_PARAMETER.NAME.asc())
         .fetch(Record1::value1);
   }

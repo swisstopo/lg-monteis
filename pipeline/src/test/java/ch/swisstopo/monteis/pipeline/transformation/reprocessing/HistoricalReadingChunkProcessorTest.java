@@ -7,8 +7,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
 import ch.swisstopo.monteis.contracts.Das;
+import ch.swisstopo.monteis.contracts.MeasurementStatus;
 import ch.swisstopo.monteis.contracts.SensorParameterConfig;
-import ch.swisstopo.monteis.pipeline.jooq.generated.enums.RangeCategory;
 import ch.swisstopo.monteis.pipeline.jooq.generated.tables.records.SensorReadingRecord;
 import ch.swisstopo.monteis.pipeline.persistence.ConfigStamp;
 import ch.swisstopo.monteis.pipeline.persistence.SensorReadingRepository;
@@ -109,7 +109,13 @@ class HistoricalReadingChunkProcessorTest {
 
     SensorReadingRecord oldRecord =
         new SensorReadingRecord(
-            timestamp, DAS_KEY, 10.0, 15.0, (short) 1, RangeCategory.correct, sensorParameterId);
+            timestamp,
+            DAS_KEY,
+            10.0,
+            15.0,
+            (short) 1,
+            MeasurementStatus.CORRECT,
+            sensorParameterId);
 
     given(
             sensorReadingRepository.fetchStaleSensorDataByDasKey(
@@ -118,7 +124,13 @@ class HistoricalReadingChunkProcessorTest {
 
     SensorReadingRecord transformedRecord =
         new SensorReadingRecord(
-            timestamp, DAS_KEY, 10.0, 20.0, (short) 2, RangeCategory.correct, sensorParameterId);
+            timestamp,
+            DAS_KEY,
+            10.0,
+            20.0,
+            (short) 2,
+            MeasurementStatus.CORRECT,
+            sensorParameterId);
 
     given(
             transformationOrchestrator.transform(
@@ -162,7 +174,7 @@ class HistoricalReadingChunkProcessorTest {
     // sensor_parameter_id still null on the fetched row - ingested before the config was known
     SensorReadingRecord oldRecord =
         new SensorReadingRecord(
-            timestamp, dasKey, 10.0, 15.0, (short) 0, RangeCategory.correct, null);
+            timestamp, dasKey, 10.0, 15.0, (short) 0, MeasurementStatus.CORRECT, null);
 
     given(
             sensorReadingRepository.fetchStaleSensorDataByDasKey(
@@ -171,7 +183,7 @@ class HistoricalReadingChunkProcessorTest {
 
     SensorReadingRecord transformedRecord =
         new SensorReadingRecord(
-            timestamp, dasKey, 10.0, 20.0, (short) 1, RangeCategory.correct, sensorParameterId);
+            timestamp, dasKey, 10.0, 20.0, (short) 1, MeasurementStatus.CORRECT, sensorParameterId);
 
     given(
             transformationOrchestrator.transform(
@@ -200,7 +212,13 @@ class HistoricalReadingChunkProcessorTest {
     // The old record has version 1 and a raw value that will cause math to fail
     SensorReadingRecord poisonRecord =
         new SensorReadingRecord(
-            timestamp, DAS_KEY, -999.0, 5.0, (short) 1, RangeCategory.correct, sensorParameterId);
+            timestamp,
+            DAS_KEY,
+            -999.0,
+            5.0,
+            (short) 1,
+            MeasurementStatus.CORRECT,
+            sensorParameterId);
 
     given(
             sensorReadingRepository.fetchStaleSensorDataByDasKey(

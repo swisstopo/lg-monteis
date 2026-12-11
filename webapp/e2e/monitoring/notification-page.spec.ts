@@ -17,7 +17,7 @@ import {
 } from '../support/monitoring';
 import { findExperimentIdByName } from '../support/monteis-api';
 
-// TEMP-1 of Alpha, with readings in db/timescale/seed/R__seed_dev_data.sql
+// TEMP-1 of Alpha, with readings in db/seed/R__seed_dev_data.sql
 const TEMPERATURE = 'monteis-001 – Temperature Param';
 const TEMPERATURE_DAS_KEY = 'SOL_EXPERTS__TEMP-1__temperature';
 

@@ -6,7 +6,7 @@ skinparam maxMessageSize 150
 participant "Sensor (DAS)" as DAS
 participant "Pipeline Worker" as Worker
 participant "Core API (Backend)" as Backend
-database "TimeScaleDB" as TSDB
+database "PostgreSQL mit TimescaleDB\n(Hypertable sensor_reading)" as TSDB
 control "Grafana / Prometheus" as Grafana
 participant "Alerting Service" as Alert
 boundary "AWS SNS" as SNS

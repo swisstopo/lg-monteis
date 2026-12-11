@@ -59,9 +59,9 @@ class RequestTimingFilterTest {
   @Test
   void should_omit_the_query_string_when_there_is_none() throws Exception {
     try (LogCapture logs = LogCapture.of(RequestTimingFilter.class, Level.INFO)) {
-      filter.doFilter(request("/api/overview/metrics", null), response, new MockFilterChain());
+      filter.doFilter(request("/api/measurements", null), response, new MockFilterChain());
 
-      assertTrue(logs.messages().getFirst().contains("GET /api/overview/metrics ->"));
+      assertTrue(logs.messages().getFirst().contains("GET /api/measurements ->"));
     }
   }
 
@@ -79,7 +79,7 @@ class RequestTimingFilterTest {
 
   @Test
   void should_release_the_thread_local_after_a_successful_request() throws Exception {
-    filter.doFilter(request("/api/overview/metrics", null), response, new MockFilterChain());
+    filter.doFilter(request("/api/measurements", null), response, new MockFilterChain());
 
     assertNull(RequestTiming.current());
   }
@@ -98,7 +98,7 @@ class RequestTimingFilterTest {
 
     assertThrows(
         IOException.class,
-        () -> filter.doFilter(request("/api/overview/metrics", null), response, failing));
+        () -> filter.doFilter(request("/api/measurements", null), response, failing));
 
     // Request threads are pooled — a leak here would misattribute timings to the next request
     assertNull(RequestTiming.current());
@@ -120,7 +120,7 @@ class RequestTimingFilterTest {
     try (LogCapture logs = LogCapture.of(RequestTimingFilter.class, Level.INFO)) {
       assertThrows(
           ServletException.class,
-          () -> filter.doFilter(request("/api/overview/metrics", null), response, failing));
+          () -> filter.doFilter(request("/api/measurements", null), response, failing));
 
       // A failed request is exactly when the timing breakdown is most interesting
       assertEquals(1, logs.messages().size());
@@ -204,7 +204,7 @@ class RequestTimingFilterTest {
     try (LogCapture logs = LogCapture.of(RequestTimingFilter.class, Level.INFO)) {
       for (String basePath : new String[] {"/", "", null}) {
         new RequestTimingFilter(basePath)
-            .doFilter(request("/api/overview/metrics", null), response, new MockFilterChain());
+            .doFilter(request("/api/measurements", null), response, new MockFilterChain());
       }
 
       // A root base path must not silence every request
@@ -215,7 +215,7 @@ class RequestTimingFilterTest {
   @Test
   void should_log_nothing_when_info_is_off() throws Exception {
     try (LogCapture logs = LogCapture.of(RequestTimingFilter.class, Level.WARN)) {
-      filter.doFilter(request("/api/overview/metrics", null), response, new MockFilterChain());
+      filter.doFilter(request("/api/measurements", null), response, new MockFilterChain());
 
       assertTrue(logs.messages().isEmpty());
     }

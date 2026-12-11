@@ -3,6 +3,8 @@ package ch.swisstopo.monteis.core.infrastructure.security;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.ExperimentOrganisation.EXPERIMENT_ORGANISATION;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.ExperimentOwner.EXPERIMENT_OWNER;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.Experiments.EXPERIMENTS;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorParameter.SENSOR_PARAMETER;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading.SENSOR_READING;
 import static ch.swisstopo.monteis.core.jooq.generated.tables.Sensors.SENSORS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -12,12 +14,9 @@ import ch.swisstopo.monteis.core.itconfig.IT;
 import ch.swisstopo.monteis.core.itconfig.SecurityContextTestSupport;
 import ch.swisstopo.monteis.core.jooq.generated.routines.CanAccessExperiment;
 import ch.swisstopo.monteis.core.jooq.generated.routines.CanAccessSensor;
-import ch.swisstopo.monteis.core.modules.overview.jooq.OverviewQueryRepository;
-import ch.swisstopo.monteis.core.modules.overview.web.dto.ReadSimpleMetricDto;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Test;
@@ -27,18 +26,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * End-to-end verification of row-level security against the dev seed data
- * ({@code db/meta/seed/R__seed_dev_data.sql}): sensor codes encode experiment membership after the
+ * ({@code db/seed/R__seed_dev_data.sql}): sensor codes encode experiment membership after the
  * hyphen — experiment 1 is linked to sensors {@code TEMP-1} and {@code PRESS-1&2}; experiment 2 is
  * linked to {@code PRESS-1&2}, {@code DISP-2}, and {@code FLOW-2}; {@code FLOW-Admin} is linked to
  * no experiment at all, so only admins can ever see it. Readings
- * ({@code db/timescale/seed/R__seed_dev_data.sql}) exist for every seeded sensor. Users must only
+ * (same seed file) exist for every seeded sensor. Users must only
  * see sensors and readings linked to an experiment on their (mocked) JWT; admins see everything;
  * an unbound context must fail closed.
  */
 @IT
 class RowLevelSecurityIT {
 
-  // Fixed IDs from db/meta/seed/R__seed_dev_data.sql: "Mont Terri Alpha" and "Mont Terri Beta".
+  // Fixed IDs from db/seed/R__seed_dev_data.sql: "Mont Terri Alpha" and "Mont Terri Beta".
   private static final UUID EXPERIMENT_ALPHA =
       UUID.fromString("00000000-0000-7000-8000-000000000301");
   private static final UUID EXPERIMENT_BETA =
@@ -48,8 +47,6 @@ class RowLevelSecurityIT {
       UUID.fromString("00000000-0000-7000-8000-000000000501");
 
   @Autowired private DSLContext dsl;
-
-  @Autowired private OverviewQueryRepository overviewQueryRepository;
 
   @Test
   @Transactional
@@ -74,10 +71,11 @@ class RowLevelSecurityIT {
         List.of(EXPERIMENT_BETA),
         () -> {
           assertEquals(3, dsl.fetchCount(SENSORS), "Experiment 2 has exactly 3 linked sensors");
-          // PRESS-1&2 has no readings in the last 2 days, so it falls out of the 1000 most
-          // recent readings
           assertEquals(
-              Set.of("SOL_EXPERTS__DISP-2__displacement", "SOL_EXPERTS__FLOW-2__flow"),
+              Set.of(
+                  "SOL_EXPERTS__PRESS-1&2__pressure",
+                  "SOL_EXPERTS__DISP-2__displacement",
+                  "SOL_EXPERTS__FLOW-2__flow"),
               fetchVisibleSensorCodes());
         });
   }
@@ -100,11 +98,10 @@ class RowLevelSecurityIT {
     SecurityContextTestSupport.runAsAdmin(() -> {
       assertEquals(15, dsl.fetchCount(SENSORS), "Admin should see all seeded sensors");
       assertEquals(9, dsl.fetchCount(EXPERIMENTS), "Admin should see all seeded experiments");
-      // PRESS-1&2 has no readings in the last 2 days, so it falls out of the 1000 most recent
-      // readings
       assertEquals(
           Set.of(
               "SOL_EXPERTS__TEMP-1__temperature",
+              "SOL_EXPERTS__PRESS-1&2__pressure",
               "SOL_EXPERTS__DISP-2__displacement",
               "SOL_EXPERTS__FLOW-2__flow",
               "SOL_EXPERTS__FLOW-Admin__flow"),
@@ -187,14 +184,13 @@ class RowLevelSecurityIT {
   void read_only_user_may_not_link_an_organisation_to_a_readable_experiment() {
     SecurityContextTestSupport.runAsUser(
         List.of(EXPERIMENT_ALPHA),
-        () ->
-            assertThrows(
-                PermissionDeniedDataAccessException.class,
-                () ->
-                    dsl.insertInto(EXPERIMENT_ORGANISATION)
-                        .set(EXPERIMENT_ORGANISATION.EXPERIMENT_ID, EXPERIMENT_ALPHA)
-                        .set(EXPERIMENT_ORGANISATION.ORGANISATION_ID, ORGANISATION_SWISSTOPO)
-                        .execute()));
+        () -> {
+          var link =
+              dsl.insertInto(EXPERIMENT_ORGANISATION)
+                  .set(EXPERIMENT_ORGANISATION.EXPERIMENT_ID, EXPERIMENT_ALPHA)
+                  .set(EXPERIMENT_ORGANISATION.ORGANISATION_ID, ORGANISATION_SWISSTOPO);
+          assertThrows(PermissionDeniedDataAccessException.class, link::execute);
+        });
   }
 
   @Test
@@ -218,12 +214,13 @@ class RowLevelSecurityIT {
 
   @Test
   @Transactional
-  void settings_replaced_by_v17_no_longer_grant_access() {
+  void legacy_setting_names_do_not_grant_access() {
     SecurityContextTestSupport.runAsUser(
         List.of(),
         () -> {
-          // The provider only overwrites the four current settings on every statement, so the
-          // old ones set here stay in effect for the rest of the transaction.
+          // app.read_all, app.write_all and app.user_experiment_ids are the setting names of the
+          // former meta DB. The provider only overwrites the four current settings on every
+          // statement, so the old ones set here stay in effect for the rest of the transaction.
           dsl.fetch(
               "SELECT set_config('app.read_all', 'true', true),"
                   + " set_config('app.write_all', 'true', true),"
@@ -237,7 +234,8 @@ class RowLevelSecurityIT {
 
   @Test
   @Transactional
-  void read_all_and_write_all_functions_are_replaced_by_their_all_experiments_variants() {
+  void only_the_all_experiments_variants_of_the_read_all_and_write_all_functions_exist() {
+    // can_read_all and can_write_all are the function names of the former meta DB
     assertEquals(0, countFunctions("can_read_all", "can_write_all"));
     assertEquals(2, countFunctions("can_read_all_experiments", "can_write_all_experiments"));
   }
@@ -270,8 +268,14 @@ class RowLevelSecurityIT {
   }
 
   private Set<String> fetchVisibleSensorCodes() {
-    List<ReadSimpleMetricDto> readings = overviewQueryRepository.fetchRecentMetrics(1000);
-    return readings.stream().map(ReadSimpleMetricDto::dasKey).collect(Collectors.toSet());
+    // core reads readings only through sensor_parameter (see "Sensor readings: read access" in
+    // db/schema/V1__baseline.sql), so this is exactly what core can see
+    return dsl.selectDistinct(SENSOR_READING.DAS_KEY)
+        .from(SENSOR_PARAMETER)
+        .join(SENSOR_READING)
+        .on(SENSOR_READING.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
+        .where(SENSOR_PARAMETER.DELETED_AT.isNull())
+        .fetchSet(SENSOR_READING.DAS_KEY);
   }
 
   // seed: alice is the only owner, of Alpha

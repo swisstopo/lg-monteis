@@ -10,23 +10,18 @@ env:
   NODE_VERSION: ${{ vars.NODE_VERSION }}
 
   # Used vor testing
-  TS_DB_NAME: ${{ vars.TS_DB_NAME }}
-  TS_FLYWAY_USER: ${{ vars.TS_FLYWAY_USER }}
-  TS_FLYWAY_PWD: ${{ vars.TS_FLYWAY_PWD }}
-  META_DB_NAME: ${{ vars.META_DB_NAME }}
-  META_FLYWAY_USER: ${{ vars.META_FLYWAY_USER }}
-  META_FLYWAY_PWD: ${{ vars.META_FLYWAY_PWD }}
+  DB_NAME: ${{ vars.DB_NAME }}
+  DB_FLYWAY_USER: ${{ vars.DB_FLYWAY_USER }}
+  DB_FLYWAY_PWD: ${{ vars.DB_FLYWAY_PWD }}
 
-  FDW_READ_USER: ${{ vars.FDW_READ_USER }}
-  PIPELINE_APP_TS_DB_USER: ${{ vars.PIPELINE_APP_TS_DB_USER}}
-  PIPELINE_APP_TS_DB_PWD: ${{ vars.PIPELINE_APP_TS_DB_PWD }}
-  CORE_APP_META_DB_USER: ${{ vars.CORE_APP_META_DB_USER }}
-  CORE_APP_META_DB_PWD: ${{ vars.CORE_APP_META_DB_PWD }}
+  PIPELINE_DB_USER: ${{ vars.PIPELINE_DB_USER }}
+  PIPELINE_DB_PWD: ${{ vars.PIPELINE_DB_PWD }}
+  CORE_DB_USER: ${{ vars.CORE_DB_USER }}
+  CORE_DB_PWD: ${{ vars.CORE_DB_PWD }}
 
   # Docker Image Versions
   TEST_CONTAINER_IMAGE: ${{ vars.TEST_CONTAINER_IMAGE }}
   TIMESCALE_DB_IMAGE: ${{ vars.TIMESCALE_DB_IMAGE }}
-  POSTGRES_DB_IMAGE: ${{ vars.POSTGRES_DB_IMAGE }}
   KAFKA_IMAGE: ${{ vars.KAFKA_IMAGE }}
 
 permissions: read-all
@@ -272,11 +267,6 @@ jobs:
           lookup-only: true
 
       - parallel:
-          - name: Load Postgres Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.POSTGRES_DB_IMAGE }}
-
           - name: Load Test Containers Docker Cache
             uses: ./.github/actions/global-docker-cache
             with:
@@ -335,11 +325,6 @@ jobs:
 
           - name: Setup Node Environment (Hits Cache)
             uses: ./.github/actions/setup-node-pnpm
-
-          - name: Load Postgres Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.POSTGRES_DB_IMAGE }}
           - name: Load Test Containers Docker Cache
             uses: ./.github/actions/global-docker-cache
             with:
@@ -464,11 +449,6 @@ jobs:
             with:
               image: ${{ env.TIMESCALE_DB_IMAGE }}
 
-          - name: Load Postgres Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.POSTGRES_DB_IMAGE }}
-
           - name: Load Kafka Docker Cache
             uses: ./.github/actions/global-docker-cache
             with:
@@ -541,11 +521,6 @@ jobs:
             uses: ./.github/actions/global-docker-cache
             with:
               image: ${{ env.TIMESCALE_DB_IMAGE }}
-
-          - name: Load Postgres Docker Cache
-            uses: ./.github/actions/global-docker-cache
-            with:
-              image: ${{ env.POSTGRES_DB_IMAGE }}
 
       - name: Sonar Maven Scan
         uses: ./.github/actions/sonarqube-maven-scan

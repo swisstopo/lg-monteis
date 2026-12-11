@@ -1,4 +1,6 @@
 services:
+  # The one database (MON-250): TimescaleDB holding the metadata tables and the
+  # sensor_reading hypertable. Roles come from dataset-init, grants from db/schema.
   ts_db:
     container_name: timescale-db
     image: timescale/timescaledb:latest-pg18
@@ -6,14 +8,14 @@ services:
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: pwd
-      POSTGRES_DB: ${TS_DB_NAME}
+      POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5433:5432"
-    profiles: [ core, pipeline]
+      - "5432:5432"
+    profiles: [ core, pipeline ]
     volumes:
-      - ./dataset-tsdb:/docker-entrypoint-initdb.d
+      - ./dataset-init:/docker-entrypoint-initdb.d
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U user -d '${TS_DB_NAME}'" ]
+      test: [ "CMD-SHELL", "pg_isready -U user -d '${DB_NAME}'" ]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -25,53 +27,14 @@ services:
         condition: service_healthy
     profiles: [ core, pipeline ]
     volumes:
-      - ./../db/timescale/schema:/flyway/sql/schema
-      - ./../db/timescale/seed:/flyway/sql/seed
+      - ./../db/schema:/flyway/sql/schema
+      - ./../db/seed:/flyway/sql/seed
     # Uses the environment variable if present; otherwise defaults to schema + seed
-    command: > 
-      -url=jdbc:postgresql://ts_db:5432/${TS_DB_NAME}
-      -user=${TS_FLYWAY_USER}
-      -password=${TS_FLYWAY_PWD}
-      -placeholders.fdw_read_user=${FDW_READ_USER}
-      -locations=${TS_FLYWAY_LOCATIONS:-filesystem:/flyway/sql/schema,filesystem:/flyway/sql/seed}
-      migrate
-
-  metadata_db:
-    container_name: monteis-meta-db
-    image: postgres:18
-    restart: unless-stopped
-    depends_on:
-      ts_db:
-        condition: service_healthy
-    environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: pwd
-      POSTGRES_DB: ${META_DB_NAME}
-    ports:
-      - "5432:5432"
-    profiles: [ core ]
-    volumes:
-      - ./dataset-meta:/docker-entrypoint-initdb.d
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user -d '${META_DB_NAME}'"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
-  flyway-metadata :
-    image: flyway/flyway:13.13.0-alpine
-    depends_on:
-      metadata_db:
-        condition: service_healthy
-    profiles: [ core ]
-    volumes:
-      - ./../db/meta/schema:/flyway/sql/schema
-      - ./../db/meta/seed:/flyway/sql/seed
     command: >
-      -url=jdbc:postgresql://metadata_db:5432/${META_DB_NAME}
-      -user=${META_FLYWAY_USER}
-      -password=${META_FLYWAY_PWD}
-      -locations=filesystem:/flyway/sql/schema,filesystem:/flyway/sql/seed
+      -url=jdbc:postgresql://ts_db:5432/${DB_NAME}
+      -user=${DB_FLYWAY_USER}
+      -password=${DB_FLYWAY_PWD}
+      -locations=${FLYWAY_LOCATIONS:-filesystem:/flyway/sql/schema,filesystem:/flyway/sql/seed}
       migrate
 
   kafka:

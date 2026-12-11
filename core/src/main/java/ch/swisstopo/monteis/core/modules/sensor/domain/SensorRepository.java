@@ -50,7 +50,10 @@ public interface SensorRepository {
    */
   void requireVisible(UUID id);
 
-  /** Whether the caller may upload documents to the sensor, see {@code V22}. */
+  /**
+   * Whether the caller may upload documents to the sensor, see {@code
+   * can_write_an_experiment_of_sensor} in {@code db/schema/V1__baseline.sql}.
+   */
   boolean canWriteAnExperimentOf(UUID id);
 
   List<Sensor> findAllWithFulcrumIdAmong(Collection<UUID> ids);

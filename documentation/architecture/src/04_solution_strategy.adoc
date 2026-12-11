@@ -15,7 +15,7 @@ Die folgende Tabelle gibt einen Überblick (Executive Summary), mit welchen arch
 | Link zu Details
 
 | **Performanz & Skalierbarkeit** | Ein Wissenschaftler möchte eine 10-jährige Zeitreihe eines Drucksensors visualisieren. Das System darf nicht einfrieren und muss bei 30 gleichzeitigen Nutzern performant bleiben.
-| **Polyglot Persistence & Downsampling:** Hochfrequente Messwerte (Zielvolumen: 200 Mrd. Messungen) landen in einer spezialisierten TimeScaleDB, Metadaten in PostgreSQL. Für lange Zeitreihen wird systemseitig ein Downsampling angewendet, um die Payload für das Frontend zu reduzieren.
+| **Zweckgerechte Speicherung & Downsampling:** Hochfrequente Messwerte (Zielvolumen: 200 Mrd. Messungen) landen in einer TimescaleDB-Hypertable, Metadaten in gewöhnlichen Tabellen derselben PostgreSQL-Datenbank. Für lange Zeitreihen wird systemseitig ein Downsampling angewendet, um die Payload für das Frontend zu reduzieren.
 | -> Kap. 5.4 & 6.8
 
 | **Verfügbarkeit & Robustheit** | Ein Datenerfassungssystem (DAS) sendet fehlerhafte oder extrem grosse Datenmengen. Dies darf andere Experimente oder die Web-App nicht beeinträchtigen.
@@ -54,7 +54,7 @@ MONTEIS folgt einer verteilten, Cloud-nativen **Microservices-orientierten Archi
 
 1. **Interface Layer:** Angular Web-Frontend.
 2. **Business Layer:** Spring Boot Backend und Daten-Pipelines (Kafka Connect).
-3. **Storage Layer:** TimeScaleDB, PostgreSQL, AWS S3 und S3 Glacier.
+3. **Storage Layer:** PostgreSQL mit TimescaleDB, AWS S3 und S3 Glacier.
 
 **Entkopplung und Skalierung:**
 Die verschiedenen Schichten und Services werden als separate Pods in einem Kubernetes-Cluster bereitgestellt. Dies ermöglicht eine granulare und individuelle horizontale Skalierung (z. B. Skalierung des Backends bei hohen Zugriffszahlen oder Erhöhung der Pipeline-Pods bei grossen Daten-Uploads). Die Kommunikation zwischen den Layern erfolgt über REST-APIs, während Datenbanken über effizientes Connection Pooling angebunden werden.
@@ -64,9 +64,8 @@ Die verschiedenen Schichten und Services werden als separate Pods in einem Kuber
 * **Frontend:** Die Web-Applikation wird mit **Angular** umgesetzt, ergänzt durch *Angular Material*, *AG-Grid* und *Scion Workbench* für eine konsistente und moderne UI. Für die komplexe Darstellung der geologischen 3D-Modelle kommt **Giro3D** zum Einsatz.
 * **Backend & API:** Als zentrales Verarbeitungssystem dient eine **Java Spring Boot** Applikation. Jede Datenanfrage oder -eingabe die durch einen User ausgelöst wird, passiert dieses Backend. Einzig die Pipeline kann autonom agieren.
 * **Data Pipelines:** Die Ingestion der Sensordaten erfolgt über ein **Kafka Connect Cluster**, gefolgt von spezifischen Java- oder Python-Pods für die weitere Datenverarbeitung. Für Benachrichtigungen wird das AWS Alerting genutzt.
-* **Storage-Split:** Zur performanten Bewältigung der bis zu 50 TB an Daten kommen vier Speichersysteme zum Einsatz:
-** **TimeScaleDB:** Für das performante Speichern und Abfragen von Echtzeit-Messpunkten.
-** **PostgreSQL (mit PostGIS):** Für zugehörige Metadaten und die vollständig georeferenzierte Ablage der Systemhierarchien.
+* **Storage-Split:** Zur performanten Bewältigung der bis zu 50 TB an Daten kommen drei Speichersysteme zum Einsatz:
+** **PostgreSQL mit TimescaleDB:** Eine Datenbank für beides: eine Hypertable für das performante Speichern und Abfragen von Echtzeit-Messpunkten, gewöhnliche Tabellen für zugehörige Metadaten und die georeferenzierte Ablage der Systemhierarchien.
 ** **AWS S3:** Für Dateien aus Umsystemen, manuelle Uploads und die temporäre (24h) Zwischenspeicherung von Rohdaten.
 ** **AWS S3 Glacier Deep Archive:** Für die kosteneffiziente Langzeitarchivierung. Ein täglicher Batch-Job überführt Rohdaten aus dem regulären S3 dorthin.
 

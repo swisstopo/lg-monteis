@@ -325,7 +325,11 @@
             </markdown>
           </configuration>
         </plugin>
-        <!--        JOOQ CODE GEN incl. FLYWAY-->
+        <!--        JOOQ CODE GEN incl. FLYWAY
+             core and pipeline generate their jOOQ sources the same way: start a database
+             (start-codegen-db.groovy sets codegen.db.url), migrate it with db/schema, generate.
+             A module that declares the three plugins gets these executions; it only adds what
+             it generates (includes, forced types, package). -->
         <plugin>
           <groupId>org.codehaus.gmaven</groupId>
           <artifactId>groovy-maven-plugin</artifactId>
@@ -337,6 +341,18 @@
               <version>${testcontainers.postgres.version}</version>
             </dependency>
           </dependencies>
+          <executions>
+            <execution>
+              <id>start-codegen-db</id>
+              <goals>
+                <goal>execute</goal>
+              </goals>
+              <phase>generate-sources</phase>
+              <configuration>
+                <source>${project.basedir}/../db/codegen/start-codegen-db.groovy</source>
+              </configuration>
+            </execution>
+          </executions>
         </plugin>
         <plugin>
           <groupId>org.springdoc</groupId>
@@ -365,6 +381,23 @@
               <version>${flyway.version}</version>
             </dependency>
           </dependencies>
+          <executions>
+            <execution>
+              <!-- Migrates the one database as its owner monteis, like every other Flyway run -->
+              <id>flyway-migrate</id>
+              <goals>
+                <goal>migrate</goal>
+              </goals>
+              <phase>generate-sources</phase>
+              <configuration>
+                <!--suppress UnresolvedMavenProperty -->
+                <url>${codegen.db.url}</url>
+                <locations>
+                  <location>filesystem:${maven.multiModuleProjectDirectory}/db/schema</location>
+                </locations>
+              </configuration>
+            </execution>
+          </executions>
         </plugin>
 
         <plugin>
@@ -384,6 +417,36 @@
               </target>
             </generator>
           </configuration>
+          <executions>
+            <execution>
+              <id>generate-jooq</id>
+              <goals>
+                <goal>generate</goal>
+              </goals>
+              <phase>generate-sources</phase>
+              <configuration>
+                <jdbc>
+                  <!--suppress UnresolvedMavenProperty -->
+                  <url>${codegen.db.url}</url>
+                  <user>user</user>
+                  <password>pwd</password>
+                </jdbc>
+                <generator>
+                  <database>
+                    <forcedTypes>
+                      <forcedType>
+                        <!-- measurement_status uses the constant names of the contract's enum, so jOOQ maps it
+                             by name and the code only ever sees MeasurementStatus. -->
+                        <userType>ch.swisstopo.monteis.contracts.MeasurementStatus</userType>
+                        <enumConverter>true</enumConverter>
+                        <includeTypes>(?i:(public\.)?measurement_status)</includeTypes>
+                      </forcedType>
+                    </forcedTypes>
+                  </database>
+                </generator>
+              </configuration>
+            </execution>
+          </executions>
         </plugin>
         <plugin>
           <groupId>org.codehaus.mojo</groupId>

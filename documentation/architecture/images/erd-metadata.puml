@@ -44,7 +44,7 @@ note as AuditNote
   * <color:#1976D2><&link-intact></color> deleted_by : UUID
   * version : INTEGER
   ----
-  //Alle Primary Keys der Metadaten-DB sind UUIDv7//
+  //Alle Primary Keys der Metadaten-Tabellen sind UUIDv7//
   //(anwendungsseitig generiert, siehe ADR "UUID v7//
   //als einheitlicher Primärschlüsseltyp"). Ausnahme://
   //flyway_schema_history (von Flyway verwaltet).//
@@ -189,7 +189,7 @@ entity "Sensor_Parameter" as sensor_param {
   --
   //Ein Sensor kann mehrere Parameter (Messgrössen) mit je//
   //eigener Formel/Grenzwerten besitzen. id wird 1:1 im//
-  //Config-Objekt an die Pipeline/TimescaleDB durchgereicht//
+  //Config-Objekt an die Pipeline durchgereicht//
   //und dient dort als FK statt einer textuellen sensor_code-//
   //Abbildung (siehe Kapitel "Datenbankschemata").//
 }
@@ -234,17 +234,21 @@ entity "Data_Uploads" as data_up {
 }
 
 ' ==========================================
-' TIMESCALEDB (Getrenntes System)
+' TIMESCALEDB HYPERTABLE (dieselbe Datenbank)
 ' ==========================================
-package "TimeScaleDB" <<Database>> {
-    entity "Sensor_Data" as ts_data #E3F2FD {
-      * <color:#1976D2><&link-intact></color> sensor_parameter_id : UUID
-      * timestamp : TIMESTAMPTZ
+package "Hypertable (TimescaleDB)" <<Database>> {
+    entity "Sensor_Reading" as ts_data #E3F2FD {
+      * <color:#D32F2F><&key></color> timestamp : TIMESTAMPTZ
+      * <color:#D32F2F><&key></color> das_key : VARCHAR(500)
       --
-      //Composite PK (timestamp, sensor_parameter_id) - siehe//
-      //TimeScaleDB Schema. sensor_parameter_id wird der Pipeline//
-      //via Kafka Config-Objekt mitgeteilt (kein DB-FK, separates//
-      //System) und referenziert fachlich Sensor_Parameter.id.//
+      - <color:#1976D2><&link-intact></color> sensor_parameter_id : UUID
+      --
+      //Composite PK (timestamp, das_key) - siehe TimeScaleDB//
+      //Schema. sensor_parameter_id wird der Pipeline via Kafka//
+      //Config-Objekt mitgeteilt, ist NULL bis zum Backfill und//
+      //ist ein FK auf Sensor_Parameter.id (ON DELETE SET NULL).//
+      //core liest nur ueber sichtbare Sensor_Parameter (Join auf//
+      //sensor_parameter_id, deleted_at IS NULL), ohne RLS.//
     }
 }
 
@@ -288,8 +292,8 @@ sensors "1 " --- " m" j_alert_sensor
 users "1 " --- " m" j_user_alert
 alerts "1 " --- " m" j_user_alert
 
-' --- FDW Verbindung ---
-sensor_param "1 " .down. " m" ts_data : " FDW Tunnel"
+' --- FK von der Hypertable auf die Metadaten ---
+sensor_param "1 " -down- " m" ts_data : " FK (ON DELETE SET NULL)"
 
 AuditNote -[hidden]down-> sensors
 AuditNote -[hidden]right-> sensors

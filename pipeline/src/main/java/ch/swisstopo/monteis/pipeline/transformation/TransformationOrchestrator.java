@@ -1,7 +1,6 @@
 package ch.swisstopo.monteis.pipeline.transformation;
 
 import ch.swisstopo.monteis.contracts.MeasurementStatus;
-import ch.swisstopo.monteis.pipeline.jooq.generated.enums.RangeCategory;
 import ch.swisstopo.monteis.pipeline.jooq.generated.tables.records.SensorReadingRecord;
 import ch.swisstopo.monteis.pipeline.transformation.processing.cache.ActiveSensorConfig;
 import ch.swisstopo.monteis.pipeline.transformation.standardization.SIStandardizer;
@@ -65,18 +64,9 @@ public class TransformationOrchestrator {
     sensorReading.setTimestamp(timestamp);
     sensorReading.setRawValue(rawValue);
     sensorReading.setNormValue(standardizedToSI);
-    sensorReading.setStatus(toRangeCategory(status));
+    sensorReading.setStatus(status);
     sensorReading.setVersion(activeConfig.getConfig().getVersion().shortValue());
 
     return sensorReading;
-  }
-
-  // Exhaustive switch: a new MeasurementStatus fails compilation (lookupLiteral would yield null).
-  private static RangeCategory toRangeCategory(MeasurementStatus status) {
-    return switch (status) {
-      case TOO_LOW -> RangeCategory.too_low;
-      case CORRECT -> RangeCategory.correct;
-      case TOO_HIGH -> RangeCategory.too_high;
-    };
   }
 }

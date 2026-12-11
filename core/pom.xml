@@ -208,11 +208,6 @@
       </plugin>
 
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-surefire-plugin</artifactId>
-      </plugin>
-
-      <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
       </plugin>
@@ -223,16 +218,6 @@
       </plugin>
 
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-compiler-plugin</artifactId>
-      </plugin>
-
-      <plugin>
-        <groupId>com.diffplug.spotless</groupId>
-        <artifactId>spotless-maven-plugin</artifactId>
-      </plugin>
-
-      <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>build-helper-maven-plugin</artifactId>
       </plugin>
@@ -240,89 +225,11 @@
       <plugin>
         <groupId>org.codehaus.gmaven</groupId>
         <artifactId>groovy-maven-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>start-testcontainers</id>
-            <goals>
-              <goal>execute</goal>
-            </goals>
-            <phase>generate-sources</phase>
-            <configuration>
-              <source>import org.testcontainers.containers.PostgreSQLContainer
-                            import org.testcontainers.utility.DockerImageName
-                            import org.testcontainers.utility.MountableFile
-
-                            if ("${jooq.codegen.skip}" == "true") {
-                                println "[INFO] Skipping Testcontainers setup for jOOQ."
-                            } else {
-                                println "[INFO] Spinning up TimescaleDB and MetaDB on shared network..."
-
-                                def network = org.testcontainers.containers.Network.SHARED
-
-                                def tsDb = new PostgreSQLContainer(DockerImageName.parse("timescale/timescaledb:latest-pg18").asCompatibleSubstituteFor("postgres"))
-                                        .withNetwork(network)
-                                        .withNetworkAliases("ts_db")
-                                        .withDatabaseName("monteis-tsdb")
-                                        .withUsername("user")
-                                        .withPassword("pwd")
-                                        .withCopyFileToContainer(MountableFile.forHostPath("${project.basedir}/../docker/dataset-tsdb/init_tsdb.sql"), "/docker-entrypoint-initdb.d/init_tsdb.sql")
-                                tsDb.start()
-
-                                def metaDb = new PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"))
-                                        .withNetwork(network)
-                                        .withDatabaseName("monteis-meta-db")
-                                        .withUsername("user")
-                                        .withPassword("pwd")
-                                        .withCopyFileToContainer(MountableFile.forHostPath("${project.basedir}/../docker/dataset-meta/init_meta.sql"), "/docker-entrypoint-initdb.d/init_meta.sql")
-                                        .dependsOn(tsDb)
-                                metaDb.start()
-
-                                project.properties.setProperty('codegen.ts.url', tsDb.getJdbcUrl())
-                                project.properties.setProperty('codegen.meta.url', metaDb.getJdbcUrl())
-                            }</source>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
 
       <plugin>
         <groupId>org.flywaydb</groupId>
         <artifactId>flyway-maven-plugin</artifactId>
-        <executions>
-          <execution>
-            <!-- Cares only for migration of the TimeScaleDB -->
-            <id>flyway-migrate-timescale</id>
-            <goals>
-              <goal>migrate</goal>
-            </goals>
-            <phase>generate-sources</phase>
-            <configuration>
-              <!--suppress UnresolvedMavenProperty -->
-              <url>${codegen.ts.url}</url>
-              <locations>
-                <location>filesystem:${maven.multiModuleProjectDirectory}/db/timescale/schema</location>
-              </locations>
-              <placeholders>
-                <fdw_read_user>fdw_user</fdw_read_user>
-              </placeholders>
-            </configuration>
-          </execution>
-          <execution>
-            <!-- Cares only for migration of the Metadata PostgreSQL DB -->
-            <id>flyway-migrate-meta</id>
-            <goals>
-              <goal>migrate</goal>
-            </goals>
-            <phase>generate-sources</phase>
-            <configuration>
-              <!--suppress UnresolvedMavenProperty -->
-              <url>${codegen.meta.url}</url>
-              <locations>
-                <location>filesystem:${maven.multiModuleProjectDirectory}/db/meta/schema</location>
-              </locations>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
 
       <plugin>
@@ -331,26 +238,22 @@
         <executions>
           <execution>
             <id>generate-jooq</id>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <phase>generate-sources</phase>
             <configuration>
-              <jdbc>
-                <!-- Only connect to metadata DB for JOOQ -->
-                <!--suppress UnresolvedMavenProperty -->
-                <url>${codegen.meta.url}</url>
-                <user>user</user>
-                <password>pwd</password>
-              </jdbc>
               <generator>
                 <database>
+                  <!-- TimescaleDB installs its API functions (show_chunks, time_bucket, ...) into
+                       public; leave everything that belongs to an extension out of the codegen. -->
+                  <excludeSql>SELECT 'public.' || p.proname
+                    FROM pg_proc p
+                    JOIN pg_depend d ON d.objid = p.oid AND d.deptype = 'e'
+                    WHERE p.pronamespace = 'public'::regnamespace</excludeSql>
                   <recordVersionFields>VERSION|version</recordVersionFields>
-                  <forcedTypes>
+                  <!-- append: keeps the MeasurementStatus forced type of the parent -->
+                  <forcedTypes combine.children="append">
                     <forcedType>
                       <userType>ch.swisstopo.monteis.core.modules.sensor.domain.Unit</userType>
                       <enumConverter>true</enumConverter>
-                      <includeExpression>(?i:sensors\.unit)</includeExpression>
+                      <includeExpression>(?i:sensor_parameter\.unit)</includeExpression>
                     </forcedType>
                   </forcedTypes>
                 </database>

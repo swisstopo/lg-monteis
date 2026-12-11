@@ -1,6 +1,6 @@
 package ch.swisstopo.monteis.core.modules.measurement.jooq;
 
-import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading.SENSOR_READING;
 import static org.junit.jupiter.api.Assertions.*;
 
 import ch.swisstopo.monteis.contracts.Das;
@@ -44,7 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Exercises {@link MeasurementQueryRepository} against the seeded dev dataset (see {@code
- * db/meta/seed} and {@code db/timescale/seed}). {@code findMeasurements} takes a {@code
+ * db/seed}). {@code findMeasurements} takes a {@code
  * sensor_parameter.id}, not a sensor id - each sensor below is seeded with exactly one parameter:
  *
  * <ul>
@@ -138,13 +138,10 @@ class MeasurementQueryRepositoryIT {
     SecurityContextTestSupport.runAsAdmin(() -> {
       // Arrange: read the earliest raw reading directly, bypassing the mapping under test
       Record3<OffsetDateTime, Double, Double> earliestReading =
-          dsl.select(
-                  SENSOR_READING_SECURED.TIMESTAMP,
-                  SENSOR_READING_SECURED.RAW_VALUE,
-                  SENSOR_READING_SECURED.NORM_VALUE)
-              .from(SENSOR_READING_SECURED)
-              .where(SENSOR_READING_SECURED.DAS_KEY.eq("SOL_EXPERTS__TEMP-1__temperature"))
-              .orderBy(SENSOR_READING_SECURED.TIMESTAMP.asc())
+          dsl.select(SENSOR_READING.TIMESTAMP, SENSOR_READING.RAW_VALUE, SENSOR_READING.NORM_VALUE)
+              .from(SENSOR_READING)
+              .where(SENSOR_READING.DAS_KEY.eq("SOL_EXPERTS__TEMP-1__temperature"))
+              .orderBy(SENSOR_READING.TIMESTAMP.asc())
               .limit(1)
               .fetchOne();
       OffsetDateTime timestamp = earliestReading.value1();
@@ -254,23 +251,27 @@ class MeasurementQueryRepositoryIT {
 
   /**
    * Guards the row-level-security boundary at the reading level rather than the sensor level: a
-   * caller who cannot see DISP-2 must also not see any of its readings leak into another sensor's
-   * series through the secured view's join.
+   * caller who cannot see DISP-2 must also not see any of its readings leak into the measurement
+   * table, which reads the readings directly from sensor_reading, only through the parameters the
+   * caller can see.
    */
   @Test
   @Transactional
-  void should_not_leak_readings_of_invisible_sensors_through_the_secured_view() {
+  void should_not_leak_readings_of_invisible_sensors_into_the_measurement_table() {
     SecurityContextTestSupport.runAsUser(
         EXPERIMENT_1_ONLY,
         () -> {
-          List<String> visibleParameterAliases =
-              dsl.selectDistinct(SENSOR_READING_SECURED.DAS_KEY)
-                  .from(SENSOR_READING_SECURED)
-                  .fetch(SENSOR_READING_SECURED.DAS_KEY);
+          List<String> dasKeysOfShownReadings =
+              repository.findPaged(new PagedRequest(0, 100, List.of(), Map.of())).rows().stream()
+                  .filter(row -> row.newestMeasurement() != null)
+                  .map(MeasurementResponseDto::dasKey)
+                  .distinct()
+                  .sorted()
+                  .toList();
 
           assertEquals(
               List.of("SOL_EXPERTS__PRESS-1&2__pressure", "SOL_EXPERTS__TEMP-1__temperature"),
-              visibleParameterAliases.stream().sorted().toList());
+              dasKeysOfShownReadings);
         });
   }
 
@@ -424,11 +425,11 @@ class MeasurementQueryRepositoryIT {
       for (MeasurementResponseDto row : rows) {
         OffsetDateTime trendFrom = OffsetDateTime.now().minusDays(4);
         List<ChartPointDto> expectedTrend =
-            dsl.select(SENSOR_READING_SECURED.TIMESTAMP, SENSOR_READING_SECURED.NORM_VALUE)
-                .from(SENSOR_READING_SECURED)
-                .where(SENSOR_READING_SECURED.SENSOR_PARAMETER_ID.eq(row.sensorParameterId()))
-                .and(SENSOR_READING_SECURED.TIMESTAMP.ge(trendFrom))
-                .orderBy(SENSOR_READING_SECURED.TIMESTAMP.asc())
+            dsl.select(SENSOR_READING.TIMESTAMP, SENSOR_READING.NORM_VALUE)
+                .from(SENSOR_READING)
+                .where(SENSOR_READING.SENSOR_PARAMETER_ID.eq(row.sensorParameterId()))
+                .and(SENSOR_READING.TIMESTAMP.ge(trendFrom))
+                .orderBy(SENSOR_READING.TIMESTAMP.asc())
                 .fetch(r -> new ChartPointDto(r.value1(), r.value2()));
 
         assertEquals(

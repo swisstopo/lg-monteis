@@ -1,7 +1,7 @@
 package ch.swisstopo.monteis.core.modules.measurement.jooq;
 
 import static ch.swisstopo.monteis.core.jooq.generated.Tables.*;
-import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReadingSecured.SENSOR_READING_SECURED;
+import static ch.swisstopo.monteis.core.jooq.generated.tables.SensorReading.SENSOR_READING;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.DAS_KEY;
 import static ch.swisstopo.monteis.core.modules.measurement.jooq.LatestReadingProjections.LATEST_READINGS;
 
@@ -61,11 +61,11 @@ public class JooqMeasurementCsvExportQueryRepository
           "comment");
 
   private static final Field<OffsetDateTime> NEWEST_MEASUREMENT =
-      LATEST_READINGS.field(SENSOR_READING_SECURED.TIMESTAMP);
+      LATEST_READINGS.field(SENSOR_READING.TIMESTAMP);
   private static final Field<Double> MEASURE_VALUE =
-      LATEST_READINGS.field(SENSOR_READING_SECURED.NORM_VALUE);
-  private static final Field<String> MEASUREMENT_STATUS =
-      LATEST_READINGS.field(SENSOR_READING_SECURED.STATUS);
+      LATEST_READINGS.field(SENSOR_READING.NORM_VALUE);
+  private static final Field<MeasurementStatus> MEASUREMENT_STATUS =
+      LATEST_READINGS.field(SENSOR_READING.STATUS);
 
   private final DSLContext dsl;
 
@@ -125,7 +125,7 @@ public class JooqMeasurementCsvExportQueryRepository
         r.get(SENSOR_TYPES.NAME),
         r.get(NEWEST_MEASUREMENT),
         r.get(MEASURE_VALUE),
-        MeasurementStatus.fromDbValue(r.get(MEASUREMENT_STATUS)),
+        r.get(MEASUREMENT_STATUS),
         r.get(SENSOR_PARAMETER.UNIT),
         r.get(SENSOR_PARAMETER.LOWER_ALARM_LIMIT),
         r.get(SENSOR_PARAMETER.UPPER_ALARM_LIMIT),
