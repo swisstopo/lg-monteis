@@ -6,7 +6,7 @@ import { OrganisationService } from '@features/admin/organisatoin/services/organ
 import { ExperimentDialog } from '@features/experiment/experiment-dialog/experiment-dialog';
 import { ExperimentService } from '@features/experiment/services/experiment.service';
 import { provideTranslateService } from '@ngx-translate/core';
-import { WorkbenchView } from '@scion/workbench';
+import { WorkbenchRouter, WorkbenchView } from '@scion/workbench';
 import { FormDialogService } from '@ui/dialog/form-dialog.service';
 import { FileDownloadService } from '@ui/file-download/file-download.service';
 import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';
@@ -37,6 +37,7 @@ describe('ExperimentTable', () => {
   };
   let fileDownload: { download: ReturnType<typeof vi.fn> };
   let toast: { error: ReturnType<typeof vi.fn> };
+  let workbenchRouter: { navigate: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     formDialog = { open: vi.fn() };
@@ -47,6 +48,7 @@ describe('ExperimentTable', () => {
     };
     fileDownload = { download: vi.fn() };
     toast = { error: vi.fn() };
+    workbenchRouter = { navigate: vi.fn(() => Promise.resolve(true)) };
   });
 
   async function render(caller: Caller) {
@@ -61,6 +63,7 @@ describe('ExperimentTable', () => {
         { provide: OrganisationService, useValue: { allOrganisations: signal([]) } },
         { provide: FileDownloadService, useValue: fileDownload },
         { provide: ToastService, useValue: toast },
+        { provide: WorkbenchRouter, useValue: workbenchRouter },
         {
           provide: PermissionsService,
           useValue: {
@@ -159,6 +162,26 @@ describe('ExperimentTable', () => {
     expect(fileDownload.download.mock.calls[0][1]).toBe('experiments.csv');
   });
 
+  it('shows the measurements of an experiment in a new tab, even without sensors', async () => {
+    experimentService.getExperiments.mockResolvedValue({
+      rows: [{ id: READ_ONLY, name: 'Gas Path', sensorCount: 0 }],
+      totalCount: 1,
+    });
+    const view = await render(EXPERIMENT_USER);
+
+    await view.showMeasurements(0);
+
+    expect(workbenchRouter.navigate).toHaveBeenCalledWith(
+      [
+        '/measurements-table',
+        {
+          filter: JSON.stringify({ experimentName: { filterType: 'set', values: ['Gas Path'] } }),
+        },
+      ],
+      { target: 'blank' },
+    );
+  });
+
   it('toasts a failed CSV download', async () => {
     experimentService.getExperimentsCsv.mockRejectedValue(new Error('500'));
     const view = await render(EXPERIMENT_USER);
@@ -201,6 +224,29 @@ class TableView {
 
   async settle(): Promise<void> {
     await this.fixture.whenStable();
+  }
+
+  async showMeasurements(rowIndex: number): Promise<void> {
+    // ag-grid column virtualisation skips the last column in the narrow test bed
+    this.element.style.display = 'block';
+    this.element.style.width = '4000px';
+    const trigger = await vi.waitFor(() => {
+      const trigger = this.element.querySelector<HTMLElement>(
+        `.ag-row[row-index="${rowIndex}"] .ag-cell[col-id="actions"] button[aria-label="common.rowActions"]`,
+      );
+      if (!trigger) throw new Error('row actions not shown');
+      return trigger;
+    });
+    trigger.click();
+    const item = await vi.waitFor(() => {
+      const item = [...document.querySelectorAll<HTMLButtonElement>('[mat-menu-item]')].find(
+        (button) => button.textContent?.includes('experiment.table.showMeasurements'),
+      );
+      if (!item) throw new Error('show measurements menu item not shown');
+      return item;
+    });
+    expect(item.disabled).toBe(false);
+    item.click();
   }
 
   async select(experimentId: string): Promise<void> {
