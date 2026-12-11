@@ -48,7 +48,7 @@ services:
       POSTGRES_PASSWORD: pwd
       POSTGRES_DB: ${META_DB_NAME}
     ports:
-      - "5432:5432"
+      - "${META_DB_PORT}:5432"
     profiles: [ core ]
     volumes:
       - ./dataset-meta:/docker-entrypoint-initdb.d
@@ -68,7 +68,7 @@ services:
       - ./../db/meta/schema:/flyway/sql/schema
       - ./../db/meta/seed:/flyway/sql/seed
     command: >
-      -url=jdbc:postgresql://metadata_db:5432/${META_DB_NAME}
+      -url=jdbc:postgresql://metadata_db:${META_DB_PORT}/${META_DB_NAME}
       -user=${META_FLYWAY_USER}
       -password=${META_FLYWAY_PWD}
       -locations=filesystem:/flyway/sql/schema,filesystem:/flyway/sql/seed
