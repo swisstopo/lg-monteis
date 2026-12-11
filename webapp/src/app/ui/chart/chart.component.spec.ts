@@ -34,6 +34,7 @@ vi.mock('chart.js', async (importOriginal) => {
   class MockChart {
     // Intercepts Chart.register() called in chart-registry.ts
     static register = vi.fn();
+    static defaults = { font: {}, plugins: { tooltip: {} } };
 
     // Mirror the real Chart.js behaviour of retaining the config it was constructed with.
     config: any;
@@ -233,7 +234,11 @@ describe('Chart', () => {
 
         expect(instance.toBase64Image).toHaveBeenCalledWith('image/png');
         expect(titleDuringExport).toEqual(
-          expect.objectContaining({ display: true, text: 'TestChart' }),
+          expect.objectContaining({
+            display: true,
+            text: 'TestChart',
+            font: { size: 20, weight: 500 },
+          }),
         );
         expect(exportingDuringExport).toBe(true);
         expect(instance.config.options.plugins.title).toEqual({ display: false });

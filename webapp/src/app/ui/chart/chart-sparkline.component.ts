@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { ChartConfiguration, Chart as ChartJs, TooltipModel } from 'chart.js';
 import { format } from 'date-fns';
-import { registerChartJs } from './chart-registry';
+import { registerChartJs, whenChartFontReady } from './chart-registry';
 import { resolveThemePalette } from './chart-theme.util';
 import { ChartPoint } from './chart.types';
 
@@ -52,13 +52,19 @@ export class ChartSparklineComponent {
   private chart?: ChartJs<'line', ChartPoint[]>;
   private tooltipEl?: HTMLDivElement;
   private viewReady = false;
+  private destroyed = false;
 
   constructor() {
     afterNextRender(() => {
-      this.viewReady = true;
-      this.render();
+      whenChartFontReady(() => {
+        // the font may arrive after the grid recycled this cell
+        if (this.destroyed) return;
+        this.viewReady = true;
+        this.render();
+      });
     });
     this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
       this.chart?.destroy();
       this.tooltipEl?.remove();
     });
@@ -157,7 +163,7 @@ export class ChartSparklineComponent {
     el.style.zIndex = '10000';
     el.style.padding = '4px 8px';
     el.style.borderRadius = '4px';
-    el.style.fontSize = '12px';
+    el.style.font = 'var(--mat-sys-body-small)';
     el.style.whiteSpace = 'nowrap';
     el.style.opacity = '0';
     el.style.transition = 'opacity 0.1s ease';
