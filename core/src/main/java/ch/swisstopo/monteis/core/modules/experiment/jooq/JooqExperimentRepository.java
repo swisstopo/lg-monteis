@@ -18,6 +18,7 @@ import ch.swisstopo.monteis.core.modules.experiment.domain.Period;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -27,6 +28,7 @@ import org.jooq.Record;
 import org.jooq.SelectSelectStep;
 import org.jooq.exception.DataChangedException;
 import org.jooq.impl.DSL;
+import org.postgresql.util.PSQLException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Repository;
@@ -235,16 +237,25 @@ public class JooqExperimentRepository implements ExperimentRepository {
   // name and abbreviation are both unique, only the violated index tells them apart
   private static FieldBusinessValidationException uniqueViolationOf(
       Experiment experiment, DuplicateKeyException duplicate) {
-    String message = duplicate.getMostSpecificCause().getMessage();
-    if (message != null && message.contains(ABBREVIATION_UNIQUE_INDEX)) {
-      return new FieldBusinessValidationException(
-          "abbreviation",
-          experiment.getAbbreviation(),
-          "experiment.abbreviation.validation.unique",
-          Map.of());
+    return switch (constraintOf(duplicate).orElse("")) {
+      case ABBREVIATION_UNIQUE_INDEX ->
+          new FieldBusinessValidationException(
+              "abbreviation",
+              experiment.getAbbreviation(),
+              "experiment.abbreviation.validation.unique",
+              Map.of());
+      default ->
+          new FieldBusinessValidationException(
+              "name", experiment.getName(), "validation.unique", Map.of());
+    };
+  }
+
+  private static Optional<String> constraintOf(DuplicateKeyException duplicate) {
+    if (duplicate.getMostSpecificCause() instanceof PSQLException psql
+        && psql.getServerErrorMessage() != null) {
+      return Optional.ofNullable(psql.getServerErrorMessage().getConstraint());
     }
-    return new FieldBusinessValidationException(
-        "name", experiment.getName(), "validation.unique", Map.of());
+    return Optional.empty();
   }
 
   @Override
