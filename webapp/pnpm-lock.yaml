@@ -274,6 +274,9 @@ importers:
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
+      web-ifc:
+        specifier: ^0.0.81
+        version: 0.0.81
     devDependencies:
       '@analogjs/vite-plugin-angular':
         specifier: ^3.0.1
@@ -4052,6 +4055,9 @@ packages:
   weak-lru-cache@1.2.3:
     resolution: {integrity: sha512-pF0uTATIDYJFeEX4GDD5zjOe2jU9EJbBRcpcGPonUcao7eSp2hl6VA0b2Ims9jisMX33x6zgnozvaBCEsXNGPw==}
 
+  web-ifc@0.0.81:
+    resolution: {integrity: sha512-1RV6EGpny6im7USgSXMn0HYavy4VCNZCp9UV+zfy1xffku3OBLL5DxQR475HMgs1CCfMvxG41dqGtQYAkGS5lw==}
+
   web-worker@1.5.0:
     resolution: {integrity: sha512-RiMReJrTAiA+mBjGONMnjVDP2u3p9R1vkcGz6gDIrOMT3oGuYwX2WRMYI9ipkphSuE5XKEhydbhNEJh4NY9mlw==}
 
@@ -7564,6 +7570,8 @@ snapshots:
 
   weak-lru-cache@1.2.3:
     optional: true
+
+  web-ifc@0.0.81: {}
 
   web-worker@1.5.0: {}
 

@@ -30,6 +30,11 @@
                 "glob": "**/*",
                 "input": "public",
                 "ignore": ["e2e/**"]
+              },
+              {
+                "glob": "web-ifc.wasm",
+                "input": "./node_modules/web-ifc/",
+                "output": "wasm/"
               }
             ],
             "styles": ["src/styles.scss"]
