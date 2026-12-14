@@ -7,4 +7,9 @@ export const ADMIN_ROUTES: Routes = [
     canActivate: [authorizationGuard(ADMIN)],
     loadComponent: () => import('./organisatoin/organisation-table/organisation-table'),
   },
+  {
+    path: 'resources',
+    canActivate: [authorizationGuard(ADMIN)],
+    loadComponent: () => import('./resources-3dmodel/resources-3dmodel'),
+  },
 ];

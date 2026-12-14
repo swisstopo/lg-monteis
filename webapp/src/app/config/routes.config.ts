@@ -5,7 +5,6 @@ import { EXPERIMENT_ROUTES } from '@features/experiment/experiment.routes';
 import { FULCRUM_DOCUMENT_ROUTES } from '@features/fulcrum-document/fulcrum-document.routes';
 import { MEASUREMENTS_ROUTES } from '@features/measurements/measurements.routes';
 import { NOTIFICATION_ROUTES } from '@features/notification/notification.routes';
-import { RESOURCES_ROUTES } from '@features/resources/resources.routes';
 import { SENSOR_ROUTES } from '@features/sensor/sensor.routes';
 import { MENU_ROUTES } from '@ui/menus/menu.routes';
 
@@ -15,7 +14,6 @@ export const APP_ROUTES: Routes = [
     canActivateChild: [authGuard],
     children: [
       // Spread both arrays into the main application routing table
-      ...RESOURCES_ROUTES,
       ...MEASUREMENTS_ROUTES,
       ...SENSOR_ROUTES,
       ...EXPERIMENT_ROUTES,
