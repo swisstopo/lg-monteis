@@ -13,8 +13,10 @@
   min-width: 50rem;
 }
 
-.mat-mdc-form-field {
-  min-width: 30rem;
+.file-picker {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 
 .mdc-button {

@@ -697,7 +697,7 @@
     "title": "Latest IFC file",
     "form": {
       "button-label": "Upload a new IFC file",
-      "filepicker-label": "Drop or select a file",
+      "filepicker-label": "Select IFC file",
       "filepicker-ifcrequired": "The ifc file is required",
       "consent-label": "I am aware that this action <em>cannot</em> be undone"
     },

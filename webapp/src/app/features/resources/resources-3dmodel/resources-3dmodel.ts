@@ -4,11 +4,9 @@ import { form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatChipsModule } from '@angular/material/chips';
-import { MatError, MatFormFieldModule } from '@angular/material/form-field';
+import { MatError } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
-import { FileInputDirective } from '@ngx-dropzone/cdk';
-import { MatDropzone } from '@ngx-dropzone/material';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkbenchView } from '@scion/workbench';
 import { firstValueFrom } from 'rxjs';
@@ -33,15 +31,12 @@ const TILING_CONFIG: TilingConfig = {
 @Component({
   selector: 'app-resources-3dmodelsensor-table',
   imports: [
-    FileInputDirective,
     FormField,
     FormRoot,
     MatButtonModule,
     MatCheckboxModule,
     MatChipsModule,
-    MatDropzone,
     MatError,
-    MatFormFieldModule,
     MatIconModule,
     MatProgressSpinner,
     TranslatePipe,
@@ -88,8 +83,14 @@ export default class Resources3dModel implements OnDestroy {
     this.tilingWorker?.terminate();
   }
 
+  protected selectFile(fileInput: HTMLInputElement): void {
+    const ifcFile = fileInput.files?.[0] ?? null;
+    fileInput.value = '';
+    this.uploadModel.update((model) => ({ ...model, ifcFile }));
+  }
+
   removeFile() {
-    this.uploadModel().ifcFile = null;
+    this.uploadModel.update((model) => ({ ...model, ifcFile: null }));
   }
 
   get selectedFile(): File | null {

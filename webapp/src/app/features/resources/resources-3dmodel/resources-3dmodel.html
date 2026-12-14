@@ -3,27 +3,26 @@
     <h1>{{ 'resources-3dmodel.title' | translate }}</h1>
   </div>
   <form class="resources-form" [formRoot]="uploadForm">
-    <div>
-      <mat-form-field appearance="outline">
-        <mat-label>{{ 'resources-3dmodel.form.filepicker-label' | translate }}</mat-label>
-        <ngx-mat-dropzone class="file-picker">
-          <input type="file" fileInput accept=".ifc" [formField]="uploadForm.ifcFile" />
-
-          @if (selectedFile !== null) {
-            <mat-chip-row (removed)="removeFile()">
-              {{ selectedFile.name }}
-              <button matChipRemove>
-                <mat-icon>cancel</mat-icon>
-              </button>
-            </mat-chip-row>
-          }
-        </ngx-mat-dropzone>
-        <mat-error>
-          {{ 'resources-3dmodel.form.filepicker-ifcrequired' | translate }}
-        </mat-error>
-        <mat-icon matSuffix fontIcon="cloud_upload"></mat-icon>
-      </mat-form-field>
+    <div class="file-picker">
+      <input #fileInput type="file" accept=".ifc" hidden (change)="selectFile(fileInput)" />
+      <button matButton="outlined" type="button" (click)="fileInput.click()">
+        <mat-icon fontIcon="upload" />
+        {{ 'resources-3dmodel.form.filepicker-label' | translate }}
+      </button>
+      @if (selectedFile; as file) {
+        <mat-chip-row (removed)="removeFile()">
+          {{ file.name }}
+          <button matChipRemove>
+            <mat-icon>cancel</mat-icon>
+          </button>
+        </mat-chip-row>
+      }
     </div>
+    @if (uploadForm.ifcFile().touched() && uploadForm.ifcFile().invalid()) {
+      <mat-error>
+        {{ 'resources-3dmodel.form.filepicker-ifcrequired' | translate }}
+      </mat-error>
+    }
     <div>
       <mat-checkbox [formField]="uploadForm.consent">
         <span [innerHtml]="'resources-3dmodel.form.consent-label' | translate"></span>

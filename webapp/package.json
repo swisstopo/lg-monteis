@@ -34,8 +34,6 @@
     "@angular/platform-browser": "^22.3.2",
     "@angular/router": "^22.3.2",
     "@giro3d/giro3d": "^2.0.9",
-    "@ngx-dropzone/cdk": "^22.1.0",
-    "@ngx-dropzone/material": "^22.1.0",
     "@ngx-translate/core": "^18.1.0",
     "@scion/components": "^22.9.1",
     "@scion/microfrontend-platform": "^3.0.0",
