@@ -38,9 +38,9 @@ class TilesetServiceTest {
 
   @Test
   void store_rejectsMissingTileset() {
-    MultipartFile tile = file("tile_1.glb", "model/gltf-binary", "tile bytes");
+    List<MultipartFile> tiles = List.of(file("tile_1.glb", "model/gltf-binary", "tile bytes"));
 
-    assertThrows(ObjectBusinessValidationException.class, () -> service.store(List.of(tile)));
+    assertThrows(ObjectBusinessValidationException.class, () -> service.store(tiles));
 
     verifyNoInteractions(storage);
   }
@@ -49,9 +49,9 @@ class TilesetServiceTest {
   void store_rejectsUnsupportedFilename() {
     MultipartFile tileset = file("tileset.json", "application/json", "{}");
     MultipartFile invalid = file("../other.json", "application/json", "{}");
+    List<MultipartFile> tiles = List.of(tileset, invalid);
 
-    assertThrows(
-        ObjectBusinessValidationException.class, () -> service.store(List.of(tileset, invalid)));
+    assertThrows(ObjectBusinessValidationException.class, () -> service.store(tiles));
 
     verifyNoInteractions(storage);
   }

@@ -4,7 +4,6 @@ import ch.swisstopo.monteis.core.infrastructure.document.DocumentMetadata;
 import ch.swisstopo.monteis.core.infrastructure.exception.ObjectBusinessValidationException;
 import ch.swisstopo.monteis.core.infrastructure.s3.InputStreamWithByteSize;
 import ch.swisstopo.monteis.core.infrastructure.tileset.TilesetStorage;
-import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -44,8 +43,7 @@ public class TilesetService {
    *
    * @param files the tileset and GLB files to store
    */
-  public void store(List<MultipartFile> files)
-      throws IOException, EOFException, NumberFormatException {
+  public void store(List<MultipartFile> files) throws IOException, NumberFormatException {
     if (files.isEmpty()) {
       throw new ObjectBusinessValidationException("tiles.upload.empty", Map.of());
     }
@@ -95,9 +93,8 @@ public class TilesetService {
    */
   protected int getCurrentId() throws IOException {
     try {
-      int currentId = this.storage.loadInt("", "current");
-      return currentId;
-    } catch (NoSuchKeyException e) {
+      return this.storage.loadInt("", "current");
+    } catch (NoSuchKeyException _) {
       // The first time we store a tileset, we don't have this current file yet
       return -1;
     }
@@ -110,7 +107,7 @@ public class TilesetService {
 
   public InputStreamWithByteSize getTileset() throws IOException {
     int current = getCurrentId();
-    return this.storage.load(String.valueOf(current), "tileset.json");
+    return this.storage.load(String.valueOf(current), TILESET_FILENAME);
   }
 
   private static boolean isAllowedFilename(String filename) {

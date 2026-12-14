@@ -7,7 +7,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import java.io.EOFException;
 import java.io.IOException;
 import java.util.List;
 import org.springframework.core.io.InputStreamResource;
@@ -46,7 +45,7 @@ public class TilesetController {
   @ApiResponse(responseCode = "201", description = "Tileset stored and now being served")
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<Void> upload(@RequestParam("files") List<MultipartFile> files)
-      throws IOException, EOFException, NumberFormatException {
+      throws IOException, NumberFormatException {
     service.store(files);
     return ResponseEntity.status(HttpStatus.CREATED).build();
   }

@@ -13,9 +13,7 @@ import org.springframework.stereotype.Component;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.Delete;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
-import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
@@ -43,7 +41,7 @@ public class S3TilesetStorage implements TilesetStorage {
    *
    */
   private String getPrefix(String prefix) {
-    return this.keyPrefix + prefix + (prefix == "" ? "" : "/");
+    return this.keyPrefix + prefix + (prefix.isEmpty() ? "" : "/");
   }
 
   private String objectKeyOf(String prefix, String filename) {
@@ -101,8 +99,7 @@ public class S3TilesetStorage implements TilesetStorage {
         throw new EOFException("Expected 4 bytes");
       }
 
-      int result = ByteBuffer.wrap(bytes).getInt();
-      return result;
+      return ByteBuffer.wrap(bytes).getInt();
     }
   }
 
@@ -146,11 +143,7 @@ public class S3TilesetStorage implements TilesetStorage {
 
       DeleteObjectsResponse response =
           s3.deleteObjects(
-              DeleteObjectsRequest.builder()
-                  .bucket(bucket)
-                  .delete(Delete.builder().objects(keys).quiet(true).build())
-                  .build());
-
+              request -> request.bucket(bucket).delete(delete -> delete.objects(keys).quiet(true)));
       if (!response.errors().isEmpty()) {
         throw new IllegalStateException("S3 reported deletion errors: " + response.errors());
       }

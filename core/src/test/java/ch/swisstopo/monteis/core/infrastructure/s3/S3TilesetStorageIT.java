@@ -20,6 +20,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.S3Object;
 
 @Testcontainers
 class S3TilesetStorageIT {
@@ -85,7 +86,7 @@ class S3TilesetStorageIT {
   }
 
   @Test
-  void loadIntThrowsEofExceptionWhenStoredValueIsShorterThanFourBytes() throws Exception {
+  void loadIntThrowsEofExceptionWhenStoredValueIsShorterThanFourBytes() {
     String prefix = uniquePrefix();
     byte[] tooShort = {0x01, 0x02};
 
@@ -138,7 +139,7 @@ class S3TilesetStorageIT {
                 .build())
         .contents()
         .stream()
-        .map(object -> object.key())
+        .map(S3Object::key)
         .toList();
   }
 }

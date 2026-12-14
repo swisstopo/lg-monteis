@@ -2,7 +2,6 @@ package ch.swisstopo.monteis.core.infrastructure.tileset;
 
 import ch.swisstopo.monteis.core.infrastructure.document.DocumentMetadata;
 import ch.swisstopo.monteis.core.infrastructure.s3.InputStreamWithByteSize;
-import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -21,7 +20,7 @@ public interface TilesetStorage {
   /** Opens the stored content under {@code key}. The caller closes it, it holds a connection. */
   InputStreamWithByteSize load(String prefix, String filename);
 
-  int loadInt(String prefix, String filename) throws IOException, EOFException;
+  int loadInt(String prefix, String filename) throws IOException;
 
   void delete(String prefix, String filename);
 
