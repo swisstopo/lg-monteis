@@ -15,9 +15,10 @@
       --sci-color-gray-900: var(--mat-sys-on-surface),
       --sci-color-accent: var(--mat-sys-primary),
       // activity bar (Nav-Icon-Button)
-      --sci-workbench-activity-bar-padding: 0.75rem 0.5rem,
-      --sci-workbench-activity-item-padding: 6px 10px,
-      --sci-workbench-activity-item-gap: 0.75rem,
+      --sci-workbench-activity-bar-padding: 0,
+      --sci-workbench-activity-item-padding: 16px 36px,
+      --sci-workbench-activity-item-gap: 0,
+      --sci-workbench-activity-item-border-width: 0,
       --sci-workbench-activity-item-border-radius: 0,
       --sci-workbench-activity-item-text-color: var(--mat-sys-on-surface),
       --sci-workbench-activity-item-background-color-hover: var(--app-hover-background-color),
@@ -26,7 +27,7 @@
       --sci-workbench-activity-item-text-color-focus: var(--mat-sys-on-surface),
       // part bar (docked part header: Nav-Button header)
       --sci-workbench-part-bar-background-color: var(--mat-sys-surface-container),
-      --sci-workbench-part-bar-padding-top: 1rem,
+      --sci-workbench-part-bar-padding-top: 0,
       --sci-workbench-part-bar-padding-inline: 1.75rem,
       --sci-workbench-part-peripheral-bar-background-color: var(--mat-sys-primary-container),
       // view tabs (Tab-Bar)
@@ -60,9 +61,10 @@
       --sci-color-gray-900: var(--mat-sys-on-surface),
       --sci-color-accent: var(--mat-sys-primary),
       // activity bar (Nav-Icon-Button)
-      --sci-workbench-activity-bar-padding: 0.75rem 0.5rem,
-      --sci-workbench-activity-item-padding: 6px 10px,
-      --sci-workbench-activity-item-gap: 0.75rem,
+      --sci-workbench-activity-bar-padding: 0,
+      --sci-workbench-activity-item-padding: 16px 36px,
+      --sci-workbench-activity-item-gap: 0,
+      --sci-workbench-activity-item-border-width: 0,
       --sci-workbench-activity-item-border-radius: 0,
       --sci-workbench-activity-item-text-color: var(--mat-sys-on-surface),
       --sci-workbench-activity-item-background-color-hover: var(--app-hover-background-color),
@@ -71,7 +73,7 @@
       --sci-workbench-activity-item-text-color-focus: var(--mat-sys-on-surface),
       // part bar (docked part header: Nav-Button header)
       --sci-workbench-part-bar-background-color: var(--mat-sys-surface-container),
-      --sci-workbench-part-bar-padding-top: 1rem,
+      --sci-workbench-part-bar-padding-top: 0,
       --sci-workbench-part-bar-padding-inline: 1.75rem,
       --sci-workbench-part-bar-border-bottom-width: 0,
       --sci-workbench-part-peripheral-bar-background-color: var(--mat-sys-primary-container),
@@ -117,6 +119,7 @@ $styleguide-disabled-opacity: 0.6;
 
 html {
   height: 100%;
+  --sci-workbench-layout-panel-left-width: 220px;
   @include mat.theme(
     (
       color: (
@@ -155,7 +158,7 @@ body {
   // Set a default background, font and text colors for the application using
   // Angular Material's system-level CSS variables. Learn more about these
   // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
+  background-color: var(--sci-workbench-activity-bar-background-color);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
   letter-spacing: var(--mat-sys-body-medium-tracking);
@@ -340,6 +343,8 @@ h3 {
   display: flex;
   justify-content: flex-start;
   width: 100%;
+  height: 56px;
+  border-radius: 0;
 
   --mat-button-text-label-text-color: var(--mat-sys-on-surface);
   --mat-button-text-state-layer-color: var(--mat-sys-on-surface);
@@ -360,9 +365,9 @@ h3 {
   );
 }
 
-// i.e. the menu's 0.5rem margin plus the text button's 12px padding
+// i.e. the text button's 12px padding, aligns the header with the menu labels
 wb-part[data-peripheral] {
-  --sci-workbench-part-bar-padding-inline: calc(0.5rem + 12px);
+  --sci-workbench-part-bar-padding-inline: 12px;
 }
 
 // icons in the part header and the tab bar are 24px, the icon font inherits it
