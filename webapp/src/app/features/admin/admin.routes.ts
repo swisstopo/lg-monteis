@@ -8,8 +8,8 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./organisatoin/organisation-table/organisation-table'),
   },
   {
-    path: 'resources',
+    path: '3d-model-replace',
     canActivate: [authorizationGuard(ADMIN)],
-    loadComponent: () => import('./resources-3dmodel/resources-3dmodel'),
+    loadComponent: () => import('./model-replace/model-replace'),
   },
 ];

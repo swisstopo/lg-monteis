@@ -38,10 +38,10 @@ describe('AdminMenu', () => {
     expect(entry?.textContent).toContain('/organisation-table');
   });
 
-  it('links to the 3D model resources', async () => {
+  it('links to replacing the 3D model', async () => {
     const element = await render();
 
-    const entry = element.querySelector('[data-testid="admin-menu-resources-entry"]');
-    expect(entry?.textContent).toContain('/resources');
+    const entry = element.querySelector('[data-testid="admin-menu-model-replace-entry"]');
+    expect(entry?.textContent).toContain('/3d-model-replace');
   });
 });

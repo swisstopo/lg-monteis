@@ -1,13 +1,13 @@
-<div class="resources-panel">
-  <div class="resources-latest">
-    <h1>{{ 'resources-3dmodel.title' | translate }}</h1>
+<div class="model-replace-panel">
+  <div class="model-replace-latest">
+    <h1>{{ 'modelReplace.title' | translate }}</h1>
   </div>
-  <form class="resources-form" [formRoot]="uploadForm">
+  <form class="model-replace-form" [formRoot]="uploadForm">
     <div class="file-picker">
       <input #fileInput type="file" accept=".ifc" hidden (change)="selectFile(fileInput)" />
       <button matButton="outlined" type="button" (click)="fileInput.click()">
         <mat-icon fontIcon="upload" />
-        {{ 'resources-3dmodel.form.filepicker-label' | translate }}
+        {{ 'modelReplace.form.filepicker-label' | translate }}
       </button>
       @if (selectedFile; as file) {
         <mat-chip-row (removed)="removeFile()">
@@ -20,12 +20,12 @@
     </div>
     @if (uploadForm.ifcFile().touched() && uploadForm.ifcFile().invalid()) {
       <mat-error>
-        {{ 'resources-3dmodel.form.filepicker-ifcrequired' | translate }}
+        {{ 'modelReplace.form.filepicker-ifcrequired' | translate }}
       </mat-error>
     }
     <div>
       <mat-checkbox [formField]="uploadForm.consent">
-        <span [innerHtml]="'resources-3dmodel.form.consent-label' | translate"></span>
+        <span [innerHtml]="'modelReplace.form.consent-label' | translate"></span>
       </mat-checkbox>
     </div>
     <div>
@@ -37,7 +37,7 @@
         @if (busy()) {
           <mat-spinner diameter="16"></mat-spinner>
         } @else {
-          {{ 'resources-3dmodel.form.button-label' | translate }}
+          {{ 'modelReplace.form.button-label' | translate }}
         }
       </button>
     </div>

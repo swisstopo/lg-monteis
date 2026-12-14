@@ -29,7 +29,7 @@ const TILING_CONFIG: TilingConfig = {
 };
 
 @Component({
-  selector: 'app-resources-3dmodelsensor-table',
+  selector: 'app-model-replace',
   imports: [
     FormField,
     FormRoot,
@@ -41,10 +41,10 @@ const TILING_CONFIG: TilingConfig = {
     MatProgressSpinner,
     TranslatePipe,
   ],
-  templateUrl: './resources-3dmodel.html',
-  styleUrl: './resources-3dmodel.scss',
+  templateUrl: './model-replace.html',
+  styleUrl: './model-replace.scss',
 })
-export default class Resources3dModel implements OnDestroy {
+export default class ModelReplace implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly translateService = inject(TranslateService);
 
@@ -75,7 +75,7 @@ export default class Resources3dModel implements OnDestroy {
 
   constructor(view: WorkbenchView) {
     effect(() => {
-      view.title = this.translateService.translate('tab.resources-3dmodel')();
+      view.title = this.translateService.translate('tab.modelReplace')();
     });
   }
 
@@ -105,7 +105,7 @@ export default class Resources3dModel implements OnDestroy {
   protected async onSubmit(ifcFile: File): Promise<void> {
     this.errorMessage.set(null);
     this.busy.set(true);
-    this.statusMessage.set(this.translateService.translate('resources-3dmodel.status.reading')());
+    this.statusMessage.set(this.translateService.translate('modelReplace.status.reading')());
 
     return ifcFile
       .arrayBuffer()
@@ -128,12 +128,12 @@ export default class Resources3dModel implements OnDestroy {
         switch (data.type) {
           case 'progress':
             this.statusMessage.set(
-              this.translateService.translate(`resources-3dmodel.status.${data.phase}`)(),
+              this.translateService.translate(`modelReplace.status.${data.phase}`)(),
             );
             break;
           case 'done':
             this.statusMessage.set(
-              this.translateService.translate('resources-3dmodel.status.uploading')(),
+              this.translateService.translate('modelReplace.status.uploading')(),
             );
             this.uploadTiles(data.files, data.skippedCount)
               .finally(() => this.disposeTilingWorker())
@@ -177,10 +177,10 @@ export default class Resources3dModel implements OnDestroy {
       // TODO reload 3d scene?
       this.statusMessage.set(
         skippedCount > 0
-          ? this.translateService.translate('resources-3dmodel.status.done-with-skipped', {
+          ? this.translateService.translate('modelReplace.status.done-with-skipped', {
               skippedCount: `${skippedCount}`,
             })()
-          : this.translateService.translate('resources-3dmodel.status.done')(),
+          : this.translateService.translate('modelReplace.status.done')(),
       );
     } finally {
       this.busy.set(false);

@@ -511,7 +511,7 @@
     "notifications": "Notifications",
     "notificationsOf": "Notifications – {{name}}",
     "closelyMonitored": "Closely monitored",
-    "resources": "Resources"
+    "modelReplace": "Replace 3D model"
   },
   "chart": {
     "error": {
@@ -542,7 +542,7 @@
     "fulcrumDocument": "Fulcrum Documents",
     "notification": "Notifications {{name}}",
     "closelyMonitored": "Closely monitored",
-    "resources-3dmodel": "3D model"
+    "modelReplace": "Replace 3D model"
   },
   "tableHeader": {
     "search": "Search"
@@ -693,7 +693,7 @@
       }
     }
   },
-  "resources-3dmodel": {
+  "modelReplace": {
     "title": "Latest IFC file",
     "form": {
       "button-label": "Upload a new IFC file",
