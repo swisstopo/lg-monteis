@@ -20,6 +20,7 @@ public record DocumentStorageProperties(
     @DefaultValue("experiment-documents/") String experimentDocumentKeyPrefix,
     @DefaultValue("sensor-documents/") String sensorDocumentKeyPrefix,
     @DefaultValue("fulcrum-documents/") String fulcrumDocumentKeyPrefix,
+    @DefaultValue("tilesets/") String tilesetKeyPrefix,
     @DefaultValue("60s") Duration callTimeout,
     @DefaultValue("30s") Duration attemptTimeout,
     @Nullable URI localEndpoint) {}
