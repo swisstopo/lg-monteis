@@ -7,4 +7,9 @@ export const ADMIN_ROUTES: Routes = [
     canActivate: [authorizationGuard(ADMIN)],
     loadComponent: () => import('./organisatoin/organisation-table/organisation-table'),
   },
+  {
+    path: '3d-model-replace',
+    canActivate: [authorizationGuard(ADMIN)],
+    loadComponent: () => import('./model-replace/model-replace'),
+  },
 ];

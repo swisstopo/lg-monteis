@@ -51,6 +51,7 @@ class S3DocumentStorageIT {
             EXPERIMENT_KEY_PREFIX,
             SENSOR_KEY_PREFIX,
             "fulcrum-documents/",
+            "tilesets/",
             Duration.ofSeconds(60),
             Duration.ofSeconds(30),
             URI.create(S3TestcontainersConfiguration.endpointOf(S3_MOCK)));

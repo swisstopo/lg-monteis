@@ -1,0 +1,24 @@
+:host {
+  display: flex;
+  flex-direction: column;
+
+  height: 100%;
+  padding: 2rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+.model-replace-form {
+  display: flex;
+  flex-direction: column;
+  min-width: 50rem;
+}
+
+.file-picker {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.mdc-button {
+  width: 15rem;
+}
