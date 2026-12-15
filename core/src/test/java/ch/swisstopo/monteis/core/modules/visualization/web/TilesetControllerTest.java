@@ -42,7 +42,7 @@ class TilesetControllerTest {
 
     mockMvc
         .perform(
-            multipart("/api/tiles")
+            multipart("/api/tilesets")
                 .file(tileset)
                 .file(tile)
                 .with(csrf())
@@ -63,7 +63,7 @@ class TilesetControllerTest {
 
     mockMvc
         .perform(
-            multipart("/api/tiles")
+            multipart("/api/tilesets")
                 .file(tileset)
                 .with(csrf())
                 .with(authentication(PrivilegeLevel.MONTEIS_ADMIN.authentication())))
@@ -81,7 +81,7 @@ class TilesetControllerTest {
 
     mockMvc
         .perform(
-            get("/api/tiles/tileset.json")
+            get("/api/tilesets/tileset.json")
                 .with(csrf())
                 .with(authentication(PrivilegeLevel.MONTEIS_ADMIN.authentication())))
         .andExpect(status().isOk())
@@ -101,7 +101,7 @@ class TilesetControllerTest {
 
     mockMvc
         .perform(
-            get("/api/tiles/tile-123.glb", tileId)
+            get("/api/tilesets/tile-123.glb", tileId)
                 .with(csrf())
                 .with(authentication(PrivilegeLevel.MONTEIS_ADMIN.authentication())))
         .andExpect(status().isOk())
@@ -117,7 +117,7 @@ class TilesetControllerTest {
 
     mockMvc
         .perform(
-            get("/api/tiles/tile-123.glb", tileId)
+            get("/api/tilesets/tile-123.glb", tileId)
                 .with(csrf())
                 .with(authentication(PrivilegeLevel.MONTEIS_ADMIN.authentication())))
         .andExpect(status().is5xxServerError())

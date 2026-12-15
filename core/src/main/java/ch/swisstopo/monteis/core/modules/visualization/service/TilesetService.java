@@ -68,10 +68,11 @@ public class TilesetService {
     // then store all the files there
     for (MultipartFile file : files) {
 
-      InputStream in = file.getInputStream();
-      DocumentMetadata metadata =
-          DocumentMetadata.of(file.getOriginalFilename(), file.getContentType(), file.getSize());
-      storage.store(prefix, metadata, in);
+      try (InputStream in = file.getInputStream()) {
+        DocumentMetadata metadata =
+            DocumentMetadata.of(file.getOriginalFilename(), file.getContentType(), file.getSize());
+        storage.store(prefix, metadata, in);
+      }
     }
     // when it's done, update the pointer
     storage.storeInt("", "current", current);
