@@ -435,6 +435,10 @@
       "edit": "Edit Experiment",
       "view": "View"
     },
+    "table": {
+      "details": "Details",
+      "showMeasurements": "Show measurements"
+    },
     "button": {
       "saveAndCreate": "Save and create new",
       "save": "Save"

@@ -8,3 +8,7 @@ export function measurementsTableLink(filterModel: FilterModel = {}): unknown[] 
 export function dasKeyFilterModel(dasKey: string): FilterModel {
   return { dasKey: { filterType: 'text', type: 'equals', filter: dasKey } };
 }
+
+export function experimentFilterModel(experimentName: string): FilterModel {
+  return { experimentName: { filterType: 'set', values: [experimentName] } };
+}
