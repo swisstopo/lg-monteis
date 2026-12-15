@@ -515,7 +515,8 @@
     "monitoring": "Monitoring",
     "notifications": "Notifications",
     "notificationsOf": "Notifications – {{name}}",
-    "closelyMonitored": "Closely monitored"
+    "closelyMonitored": "Closely monitored",
+    "modelReplace": "Replace 3D model"
   },
   "chart": {
     "error": {
@@ -545,7 +546,8 @@
     "measurements-visualization": "Measurements 3D View",
     "fulcrumDocument": "Fulcrum Documents",
     "notification": "Notifications {{name}}",
-    "closelyMonitored": "Closely monitored"
+    "closelyMonitored": "Closely monitored",
+    "modelReplace": "Replace 3D model"
   },
   "tableHeader": {
     "search": "Search"
@@ -694,6 +696,24 @@
         "empty": "No one is currently receiving alerts for closely monitored sensors.",
         "not-eligible": "At least one selected user is no longer a Monteis-Admin. Reload the page and select again."
       }
+    }
+  },
+  "modelReplace": {
+    "title": "Latest IFC file",
+    "form": {
+      "button-label": "Upload a new IFC file",
+      "filepicker-label": "Select IFC file",
+      "filepicker-ifcrequired": "The ifc file is required",
+      "consent-label": "I am aware that this action <em>cannot</em> be undone"
+    },
+    "status": {
+      "reading": "Reading file...",
+      "parsing": "Parsing IFC file...",
+      "triangulating": "Triangulating geometry...",
+      "partitioning": "Building spatial tiles...",
+      "writing": "Writing glTF tiles...",
+      "uploading": "Uploading tiles...",
+      "done-with-skipped": "Done - {{skippedCount}} element(s) could not be triangulated and were skipped.`"
     }
   }
 }
