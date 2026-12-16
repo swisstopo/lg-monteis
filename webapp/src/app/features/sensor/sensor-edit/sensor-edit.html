@@ -8,13 +8,7 @@
             <mat-option [value]="das">{{ dasMetadata[das].label() }}</mat-option>
           }
         </mat-select>
-        @if (sensorForm.das().touched() && sensorForm.das().invalid()) {
-          <mat-error>
-            @for (error of sensorForm.das().errors(); track error) {
-              {{ error.message }}
-            }
-          </mat-error>
-        }
+        <mat-error [appFieldErrors]="sensorForm.das" />
       </mat-form-field>
 
       <mat-form-field appearance="outline">
@@ -36,15 +30,7 @@
             </mat-option>
           }
         </mat-autocomplete>
-        @if (
-          sensorForm.mainExperiment.name().touched() && sensorForm.mainExperiment.name().invalid()
-        ) {
-          <mat-error>
-            @for (error of sensorForm.mainExperiment.name().errors(); track error) {
-              {{ error.message }}
-            }
-          </mat-error>
-        }
+        <mat-error [appFieldErrors]="sensorForm.mainExperiment.name" />
       </mat-form-field>
 
       <mat-form-field appearance="outline">
@@ -64,13 +50,7 @@
           [formField]="sensorForm.name"
           [placeholder]="'sensor.name.placeholder' | translate"
         />
-        @if (sensorForm.name().touched() && sensorForm.name().invalid()) {
-          <mat-error>
-            @for (error of sensorForm.name().errors(); track error) {
-              {{ error.message }}
-            }
-          </mat-error>
-        }
+        <mat-error [appFieldErrors]="sensorForm.name" />
       </mat-form-field>
 
       <mat-form-field appearance="outline">
@@ -80,13 +60,7 @@
           [formField]="sensorForm.dasSensorAlias"
           [placeholder]="'sensor.dasSensorAlias.placeholder' | translate"
         />
-        @if (sensorForm.dasSensorAlias().touched() && sensorForm.dasSensorAlias().invalid()) {
-          <mat-error>
-            @for (error of sensorForm.dasSensorAlias().errors(); track error) {
-              {{ error.message }}
-            }
-          </mat-error>
-        }
+        <mat-error [appFieldErrors]="sensorForm.dasSensorAlias" />
       </mat-form-field>
 
       <mat-form-field appearance="outline">
@@ -96,13 +70,7 @@
           [formField]="sensorForm.fulcrumId"
           [placeholder]="'sensor.fulcrumId.placeholder' | translate"
         />
-        @if (sensorForm.fulcrumId().touched() && sensorForm.fulcrumId().invalid()) {
-          <mat-error>
-            @for (error of sensorForm.fulcrumId().errors(); track error) {
-              {{ error.message }}
-            }
-          </mat-error>
-        }
+        <mat-error [appFieldErrors]="sensorForm.fulcrumId" />
       </mat-form-field>
     </div>
 
@@ -110,37 +78,19 @@
       <mat-form-field appearance="outline">
         <mat-label>{{ 'sensor.coordinate.xLocal.label' | translate }}</mat-label>
         <input matInput type="number" [formField]="sensorForm.coordinates.x" />
-        @if (sensorForm.coordinates.x().touched() && sensorForm.coordinates.x().invalid()) {
-          <mat-error>
-            @for (error of sensorForm.coordinates.x().errors(); track error) {
-              {{ error.message }}
-            }
-          </mat-error>
-        }
+        <mat-error [appFieldErrors]="sensorForm.coordinates.x" />
       </mat-form-field>
 
       <mat-form-field appearance="outline">
         <mat-label>{{ 'sensor.coordinate.yLocal.label' | translate }}</mat-label>
         <input matInput type="number" [formField]="sensorForm.coordinates.y" />
-        @if (sensorForm.coordinates.y().touched() && sensorForm.coordinates.y().invalid()) {
-          <mat-error>
-            @for (error of sensorForm.coordinates.y().errors(); track error) {
-              {{ error.message }}
-            }
-          </mat-error>
-        }
+        <mat-error [appFieldErrors]="sensorForm.coordinates.y" />
       </mat-form-field>
 
       <mat-form-field appearance="outline">
         <mat-label>{{ 'sensor.coordinate.zLocal.label' | translate }}</mat-label>
         <input matInput type="number" [formField]="sensorForm.coordinates.z" />
-        @if (sensorForm.coordinates.z().touched() && sensorForm.coordinates.z().invalid()) {
-          <mat-error>
-            @for (error of sensorForm.coordinates.z().errors(); track error) {
-              {{ error.message }}
-            }
-          </mat-error>
-        }
+        <mat-error [appFieldErrors]="sensorForm.coordinates.z" />
       </mat-form-field>
     </div>
 
@@ -197,13 +147,7 @@
               [formField]="parameter.name"
               [placeholder]="'sensor.parameter.name.placeholder' | translate"
             />
-            @if (parameter.name().touched() && parameter.name().invalid()) {
-              <mat-error>
-                @for (error of parameter.name().errors(); track error) {
-                  {{ error.message }}
-                }
-              </mat-error>
-            }
+            <mat-error [appFieldErrors]="parameter.name" />
           </mat-form-field>
 
           <mat-form-field appearance="outline">
@@ -233,13 +177,7 @@
                 </mat-option>
               }
             </mat-autocomplete>
-            @if (parameter.type.name().touched() && parameter.type.name().invalid()) {
-              <mat-error>
-                @for (error of parameter.type.name().errors(); track error) {
-                  {{ error.message }}
-                }
-              </mat-error>
-            }
+            <mat-error [appFieldErrors]="parameter.type.name" />
           </mat-form-field>
 
           <mat-form-field appearance="outline">
@@ -274,43 +212,19 @@
                 </mat-option>
               }
             </mat-autocomplete>
-            @if (
-              parameter.formula.expression().touched() && parameter.formula.expression().invalid()
-            ) {
-              <mat-error>
-                @for (error of parameter.formula.expression().errors(); track error) {
-                  {{ error.message }}
-                }
-              </mat-error>
-            }
+            <mat-error [appFieldErrors]="parameter.formula.expression" />
           </mat-form-field>
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'sensor.rangeLimit.low.label' | translate }}</mat-label>
             <input matInput type="number" [formField]="parameter.rangeLimits.lower" />
-            @if (
-              parameter.rangeLimits.lower().touched() && parameter.rangeLimits.lower().invalid()
-            ) {
-              <mat-error>
-                @for (error of parameter.rangeLimits.lower().errors(); track error) {
-                  {{ error.message }}
-                }
-              </mat-error>
-            }
+            <mat-error [appFieldErrors]="parameter.rangeLimits.lower" />
           </mat-form-field>
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'sensor.rangeLimit.high.label' | translate }}</mat-label>
             <input matInput type="number" [formField]="parameter.rangeLimits.upper" />
-            @if (
-              parameter.rangeLimits.upper().touched() && parameter.rangeLimits.upper().invalid()
-            ) {
-              <mat-error>
-                @for (error of parameter.rangeLimits.upper().errors(); track error) {
-                  {{ error.message }}
-                }
-              </mat-error>
-            }
+            <mat-error [appFieldErrors]="parameter.rangeLimits.upper" />
           </mat-form-field>
         </div>
 
@@ -325,13 +239,7 @@
             <mat-label>{{ 'sensor.parameter.timeout.label' | translate }}</mat-label>
             <input matInput type="number" step="any" [formField]="parameter.timeout" />
             <span matTextSuffix>{{ 'sensor.parameter.timeout.suffix' | translate }}</span>
-            @if (parameter.timeout().touched() && parameter.timeout().invalid()) {
-              <mat-error>
-                @for (error of parameter.timeout().errors(); track error) {
-                  {{ error.message }}
-                }
-              </mat-error>
-            }
+            <mat-error [appFieldErrors]="parameter.timeout" />
           </mat-form-field>
 
           <mat-form-field appearance="outline">
@@ -347,44 +255,19 @@
             <span matTextSuffix>{{
               'sensor.parameter.notificationTriggerCount.suffix' | translate
             }}</span>
-            @if (
-              parameter.notificationTriggerCount().touched() &&
-              parameter.notificationTriggerCount().invalid()
-            ) {
-              <mat-error>
-                @for (error of parameter.notificationTriggerCount().errors(); track error) {
-                  {{ error.message }}
-                }
-              </mat-error>
-            }
+            <mat-error [appFieldErrors]="parameter.notificationTriggerCount" />
           </mat-form-field>
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'sensor.alarmLimit.low.label' | translate }}</mat-label>
             <input matInput type="number" [formField]="parameter.alarmLimits.lower" />
-            @if (
-              parameter.alarmLimits.lower().touched() && parameter.alarmLimits.lower().invalid()
-            ) {
-              <mat-error>
-                @for (error of parameter.alarmLimits.lower().errors(); track error) {
-                  {{ error.message }}
-                }
-              </mat-error>
-            }
+            <mat-error [appFieldErrors]="parameter.alarmLimits.lower" />
           </mat-form-field>
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'sensor.alarmLimit.high.label' | translate }}</mat-label>
             <input matInput type="number" [formField]="parameter.alarmLimits.upper" />
-            @if (
-              parameter.alarmLimits.upper().touched() && parameter.alarmLimits.upper().invalid()
-            ) {
-              <mat-error>
-                @for (error of parameter.alarmLimits.upper().errors(); track error) {
-                  {{ error.message }}
-                }
-              </mat-error>
-            }
+            <mat-error [appFieldErrors]="parameter.alarmLimits.upper" />
           </mat-form-field>
         </div>
 
@@ -399,31 +282,13 @@
             <mat-form-field appearance="outline">
               <mat-label>{{ 'sensor.specialAlarmLimit.low.label' | translate }}</mat-label>
               <input matInput type="number" [formField]="parameter.specialAlarmLimits.lower" />
-              @if (
-                parameter.specialAlarmLimits.lower().touched() &&
-                parameter.specialAlarmLimits.lower().invalid()
-              ) {
-                <mat-error>
-                  @for (error of parameter.specialAlarmLimits.lower().errors(); track error) {
-                    {{ error.message }}
-                  }
-                </mat-error>
-              }
+              <mat-error [appFieldErrors]="parameter.specialAlarmLimits.lower" />
             </mat-form-field>
 
             <mat-form-field appearance="outline">
               <mat-label>{{ 'sensor.specialAlarmLimit.high.label' | translate }}</mat-label>
               <input matInput type="number" [formField]="parameter.specialAlarmLimits.upper" />
-              @if (
-                parameter.specialAlarmLimits.upper().touched() &&
-                parameter.specialAlarmLimits.upper().invalid()
-              ) {
-                <mat-error>
-                  @for (error of parameter.specialAlarmLimits.upper().errors(); track error) {
-                    {{ error.message }}
-                  }
-                </mat-error>
-              }
+              <mat-error [appFieldErrors]="parameter.specialAlarmLimits.upper" />
             </mat-form-field>
           }
         </div>

@@ -164,8 +164,6 @@ body {
     )
   );
 
-  // MON-181: dialog titles are MONT_h1, Material's default is headline-small
-  --mat-dialog-headline-padding: 11px 23px 33px;
   @include mat.dialog-overrides(
     (
       subhead-font: var(--mat-sys-title-large-font),
@@ -247,7 +245,21 @@ h3 {
   }
 }
 
-// Nav-Button: full width menu entry with a left aligned label, grey on hover.
+.mat-mdc-dialog-actions {
+  gap: 1rem;
+}
+
+// error icon in every invalid field
+.mat-form-field-invalid .mat-mdc-form-field-flex::after {
+  content: 'error_outline' / '';
+  flex: none;
+  align-self: center;
+  margin-inline-start: 8px;
+  font: 24px / 1 'Material Icons';
+  font-feature-settings: 'liga';
+  color: var(--mat-sys-error);
+}
+
 // `.mat-mdc-button` is needed to outrank Material's centered button layout
 .navigation-button.mat-mdc-button {
   display: flex;

@@ -718,10 +718,11 @@
   "modelReplace": {
     "title": "Latest IFC file",
     "form": {
-      "button-label": "Upload a new IFC file",
-      "filepicker-label": "Select IFC file",
-      "filepicker-ifcrequired": "The ifc file is required",
-      "consent-label": "I am aware that this action <em>cannot</em> be undone"
+      "button-label": "Overwrite IFC file",
+      "file-label": "Upload a new IFC file",
+      "filepicker-label": "Click to upload, or drag the file into this field.",
+      "filepicker-remove": "Remove IFC file",
+      "consent-label": "I am aware that this action <b>cannot</b> be undone"
     },
     "status": {
       "reading": "Reading file...",
@@ -730,7 +731,13 @@
       "partitioning": "Building spatial tiles...",
       "writing": "Writing glTF tiles...",
       "uploading": "Uploading tiles...",
-      "done-with-skipped": "Done - {{skippedCount}} element(s) could not be triangulated and were skipped.`"
+      "done": "The IFC file was uploaded",
+      "done-with-skipped": "Done - {{skippedCount}} element(s) could not be triangulated and were skipped."
+    },
+    "error": {
+      "fileType": "Only IFC files (.ifc) can be uploaded.",
+      "tiling": "The file could not be processed. Check that it is a valid IFC file.",
+      "upload": "The 3D model could not be uploaded. Please try again."
     }
   }
 }

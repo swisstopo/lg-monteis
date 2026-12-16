@@ -56,6 +56,7 @@ import { SubmitButton } from '@ui/dialog/submit-button';
 import { DismissButton } from '@ui/dismiss-button/dismiss-button';
 import { DocumentSource } from '@ui/documents/document-source';
 import { Documents } from '@ui/documents/documents';
+import { FieldErrors } from '@ui/field-errors/field-errors';
 
 // Canonical 8-4-4-4-12 form, the only shape java.util.UUID round-trips. Deliberately not
 // version-restricted: the backend accepts any UUID here, and Fulcrum owns the ids we store.
@@ -200,6 +201,7 @@ function domainModelToFormModel(domainModel: SensorResponseDto): SensorFormData 
   standalone: true,
   providers: [{ provide: DocumentSource, useExisting: SensorDocumentSource }],
   imports: [
+    FieldErrors,
     MatError,
     MatFormField,
     MatFormFieldModule,

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { FieldTree } from '@angular/forms/signals';
 
 /**
@@ -7,11 +7,17 @@ import { FieldTree } from '@angular/forms/signals';
  */
 @Component({
   selector: 'mat-error[appFieldErrors]',
-  template: `@for (error of field()().errors(); track error) {
-    {{ error.message }}
-  }`,
+  template: '{{ messages() }}',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FieldErrors {
   readonly field = input.required<FieldTree<unknown>>({ alias: 'appFieldErrors' });
+
+  protected readonly messages = computed(() =>
+    this.field()()
+      .errors()
+      .map((error) => error.message)
+      .filter(Boolean)
+      .join(' '),
+  );
 }

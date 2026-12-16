@@ -8,7 +8,7 @@ import {
   outputBinding,
   signal,
 } from '@angular/core';
-import { form, FormField, required, schema } from '@angular/forms/signals';
+import { form, FormField, required, schema, validate } from '@angular/forms/signals';
 import { MatButton } from '@angular/material/button';
 import {
   MatDatepicker,
@@ -35,13 +35,14 @@ import { MeasurementsService } from '@features/measurements/services/measurement
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkbenchView } from '@scion/workbench';
 import { ChartComponent, ChartOptions, ChartRangeEvent, createTimeChartOptions } from '@ui/chart';
+import { FieldErrors } from '@ui/field-errors/field-errors';
 import { InlineMessage } from '@ui/inline-message/inline-message';
 import { createCsvDownload } from '@ui/table/csv-download';
 import { createPagedDatasource } from '@ui/table/paged-datasource.factory';
 import Table from '@ui/table/table';
 import { UrlFilter } from '@ui/table/url-filter';
 import { GridApi, GridOptions, TooltipCallbackParams } from 'ag-grid-community';
-import { subDays } from 'date-fns';
+import { isValid, subDays } from 'date-fns';
 import { createColumns } from './columns';
 import { StateTooltip } from './state-tooltip';
 
@@ -71,6 +72,11 @@ function combineDateAndTime(date: Date | null, time: Date | null): Date | null {
   return combined;
 }
 
+/** Unparseable text reaches the model as an `Invalid Date`, which `required` accepts. */
+function parsedTimeError(time: Date | null, message: string) {
+  return time && !isValid(time) ? { kind: 'invalidTime', message } : undefined;
+}
+
 @Component({
   selector: 'app-measurements-table',
   imports: [
@@ -90,6 +96,7 @@ function combineDateAndTime(date: Date | null, time: Date | null): Date | null {
     MatTimepickerInput,
     MatTimepickerToggle,
     FormField,
+    FieldErrors,
     MatError,
     InlineMessage,
     MatProgressSpinner,
@@ -116,10 +123,26 @@ export default class MeasurementsTable {
   readonly rangeForm = form(
     this.dateRangeModel,
     schema((path) => {
-      required(path.start.date, { message: 'Start date is required' });
-      required(path.end.date, { message: 'End date is required' });
-      required(path.start.time, { message: 'Start time is required' });
-      required(path.end.time, { message: 'End time is required' });
+      required(path.start.date, {
+        message: this.translateService.translate(
+          'measurements-table.form.startDate.validation.required',
+        ),
+      });
+      required(path.end.date, {
+        message: this.translateService.translate(
+          'measurements-table.form.endDate.validation.required',
+        ),
+      });
+      const startTimeMessage = this.translateService.translate(
+        'measurements-table.form.startTime.validation.required',
+      );
+      required(path.start.time, { message: startTimeMessage });
+      validate(path.start.time, ({ value }) => parsedTimeError(value(), startTimeMessage()));
+      const endTimeMessage = this.translateService.translate(
+        'measurements-table.form.endTime.validation.required',
+      );
+      required(path.end.time, { message: endTimeMessage });
+      validate(path.end.time, ({ value }) => parsedTimeError(value(), endTimeMessage()));
     }),
   );
 
