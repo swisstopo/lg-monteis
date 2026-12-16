@@ -17,13 +17,13 @@ const commonLayout = (factory: WorkbenchLayoutFactory) =>
     )
     .navigatePart('measurements-menu', ['measurements-menu'])
     .activatePart('measurements-menu')
-    .addPart('setup-menu', { dockTo: 'left-top' }, { label: '%menu.setup', icon: 'settings' })
+    .addPart('setup-menu', { dockTo: 'left-top' }, { label: '%menu.setup', icon: 'app.setup' })
     .navigatePart('setup-menu', ['setup-menu'])
     .activatePart('setup-menu')
     .addPart(
       'knowledge-menu',
       { dockTo: 'left-top' },
-      { label: '%menu.knowledge', icon: 'menu_book' },
+      { label: '%menu.knowledge', icon: 'app.knowledge' },
     )
     .navigatePart('knowledge-menu', ['knowledge-menu']);
 
@@ -31,11 +31,7 @@ const baseLayout = (factory: WorkbenchLayoutFactory) => addMonitoringMenu(common
 
 const adminLayout = async (factory: WorkbenchLayoutFactory) =>
   (await baseLayout(factory))
-    .addPart(
-      'admin-menu',
-      { dockTo: 'left-top' },
-      { label: '%menu.admin', icon: 'admin_panel_settings' },
-    )
+    .addPart('admin-menu', { dockTo: 'left-top' }, { label: '%menu.admin', icon: 'app.admin' })
     .navigatePart('admin-menu', ['admin-menu']);
 
 const isAdmin = () =>

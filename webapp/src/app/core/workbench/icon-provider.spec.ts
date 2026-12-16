@@ -1,6 +1,10 @@
 import { WorkbenchIconDescriptor } from '@scion/workbench';
+import { AdminIcon } from '@ui/icons/admin-icon';
+import { KnowledgeIcon } from '@ui/icons/knowledge-icon';
 import { MaterialIcon } from '@ui/icons/material-icon';
 import { MeasurementsIcon } from '@ui/icons/measurements-icon';
+import { MonitoringIcon } from '@ui/icons/monitoring-icon';
+import { SetupIcon } from '@ui/icons/setup-icon';
 import { appIconProvider } from './icon-provider';
 
 describe('appIconProvider', () => {
@@ -11,8 +15,14 @@ describe('appIconProvider', () => {
     expect(descriptor.inputs).toEqual({ ligature: 'settings' });
   });
 
-  it('resolves a custom application icon', () => {
-    expect(appIconProvider('app.measurements')).toBe(MeasurementsIcon);
+  it.each([
+    ['app.measurements', MeasurementsIcon],
+    ['app.setup', SetupIcon],
+    ['app.knowledge', KnowledgeIcon],
+    ['app.monitoring', MonitoringIcon],
+    ['app.admin', AdminIcon],
+  ])('resolves the custom application icon %s', (key, component) => {
+    expect(appIconProvider(key)).toBe(component);
   });
 
   it('replaces the minimize icon of a docked part with the styleguide icon', () => {

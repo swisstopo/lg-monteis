@@ -1,13 +1,21 @@
 import { ComponentType } from '@angular/cdk/portal';
 import { WorkbenchIconProviderFn } from '@scion/workbench';
+import { AdminIcon } from '@ui/icons/admin-icon';
+import { KnowledgeIcon } from '@ui/icons/knowledge-icon';
 import { MaterialIcon } from '@ui/icons/material-icon';
 import { MeasurementsIcon } from '@ui/icons/measurements-icon';
+import { MonitoringIcon } from '@ui/icons/monitoring-icon';
+import { SetupIcon } from '@ui/icons/setup-icon';
 
 /**
  * Custom application icons, keyed with an `app.` prefix to distinguish them from Material ligatures.
  */
 const APP_ICONS: Record<string, ComponentType<unknown>> = {
   'app.measurements': MeasurementsIcon,
+  'app.setup': SetupIcon,
+  'app.knowledge': KnowledgeIcon,
+  'app.monitoring': MonitoringIcon,
+  'app.admin': AdminIcon,
 };
 
 /**

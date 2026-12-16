@@ -18,7 +18,7 @@ export async function addMonitoringMenu(layout: WorkbenchLayout): Promise<Workbe
     .addPart(
       MONITORING_MENU,
       { dockTo: 'left-top' },
-      { label: '%menu.monitoring', icon: 'notifications' },
+      { label: '%menu.monitoring', icon: 'app.monitoring' },
     )
     .navigatePart(MONITORING_MENU, [MONITORING_MENU]);
 }
