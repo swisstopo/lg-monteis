@@ -1,0 +1,147 @@
+// Everything specific to the SCION workbench lives here: its theme tokens and the overrides
+// of its internal elements (wb-*). The rest of the app only uses the app-owned --app-nav-*
+// tokens from styles.scss. Replacing the workbench means replacing this file (and the
+// .nav-footer positioning in app.scss), nothing else.
+@use '@scion/workbench' with (
+  $themes: (
+    light: (
+      color-scheme: light,
+      --sci-color-gray-50: var(--mat-sys-surface-container-lowest),
+      --sci-color-gray-75: var(--mat-sys-surface-container-low),
+      --sci-color-gray-100: var(--mat-sys-surface-container),
+      --sci-color-gray-200: var(--mat-sys-surface-container-high),
+      --sci-color-gray-300: var(--mat-sys-surface-container-highest),
+      --sci-color-gray-400: var(--mat-sys-outline-variant),
+      --sci-color-gray-500: var(--mat-sys-outline),
+      --sci-color-gray-600: var(--mat-sys-on-surface-variant),
+      --sci-color-gray-700: var(--mat-sys-on-surface),
+      --sci-color-gray-800: var(--mat-sys-on-surface),
+      --sci-color-gray-900: var(--mat-sys-on-surface),
+      --sci-color-accent: var(--mat-sys-primary),
+      // activity bar (Nav-Icon-Button)
+      --sci-workbench-activity-bar-background-color: var(--app-nav-background-color),
+      --sci-workbench-activity-bar-padding: 0,
+      // centers the 24px icon in an --app-nav-width x --app-nav-item-height cell
+      --sci-workbench-activity-item-padding: calc((var(--app-nav-item-height) - 24px) / 2)
+        calc((var(--app-nav-width) - 24px) / 2),
+      --sci-workbench-activity-item-gap: 0,
+      --sci-workbench-activity-item-border-width: 0,
+      --sci-workbench-activity-item-border-radius: 0,
+      --sci-workbench-activity-item-text-color: var(--mat-sys-on-surface),
+      --sci-workbench-activity-item-background-color-hover: var(--app-hover-background-color),
+      --sci-workbench-activity-item-background-color-active: var(--mat-sys-primary-container),
+      --sci-workbench-activity-item-background-color-focus: var(--mat-sys-primary-container),
+      --sci-workbench-activity-item-text-color-focus: var(--mat-sys-on-surface),
+      // part bar (docked part header: Nav-Button header)
+      --sci-workbench-part-bar-background-color: var(--mat-sys-surface-container),
+      --sci-workbench-part-bar-padding-top: 0,
+      --sci-workbench-part-bar-padding-inline: 1.75rem,
+      --sci-workbench-part-peripheral-bar-background-color: var(--mat-sys-primary-container),
+      // view tabs (Tab-Bar)
+      --sci-workbench-tab-height: 3.5rem,
+      --sci-workbench-tab-min-width: 11rem,
+      --sci-workbench-tab-max-width: none,
+      --sci-workbench-tab-border-radius: 0,
+      --sci-workbench-tab-padding-inline: 1em,
+      --sci-workbench-tab-border-color: var(--mat-sys-outline-variant),
+      --sci-workbench-tab-font-family: var(--mat-sys-title-medium-font),
+      --sci-workbench-tab-font-size: var(--mat-sys-title-medium-size),
+      --sci-workbench-tab-font-weight: var(--mat-sys-title-medium-weight),
+      --sci-workbench-tab-text-color: var(--mat-sys-on-surface),
+      --sci-workbench-tab-text-color-active: var(--mat-sys-on-surface),
+      --sci-workbench-part-active-tab-text-color-active: var(--mat-sys-on-surface),
+      --sci-workbench-part-bar-divider-color: none,
+    ),
+    dark: (
+      color-scheme: dark,
+      // colors
+      --sci-color-gray-50: var(--mat-sys-surface-container-lowest),
+      --sci-color-gray-75: var(--mat-sys-surface-container-low),
+      --sci-color-gray-100: var(--mat-sys-surface-container),
+      --sci-color-gray-200: var(--mat-sys-surface-container-high),
+      --sci-color-gray-300: var(--mat-sys-surface-container-highest),
+      --sci-color-gray-400: var(--mat-sys-outline-variant),
+      --sci-color-gray-500: var(--mat-sys-outline),
+      --sci-color-gray-600: var(--mat-sys-on-surface-variant),
+      --sci-color-gray-700: var(--mat-sys-on-surface),
+      --sci-color-gray-800: var(--mat-sys-on-surface),
+      --sci-color-gray-900: var(--mat-sys-on-surface),
+      --sci-color-accent: var(--mat-sys-primary),
+      // activity bar (Nav-Icon-Button)
+      --sci-workbench-activity-bar-background-color: var(--app-nav-background-color),
+      --sci-workbench-activity-bar-padding: 0,
+      // centers the 24px icon in an --app-nav-width x --app-nav-item-height cell
+      --sci-workbench-activity-item-padding: calc((var(--app-nav-item-height) - 24px) / 2)
+        calc((var(--app-nav-width) - 24px) / 2),
+      --sci-workbench-activity-item-gap: 0,
+      --sci-workbench-activity-item-border-width: 0,
+      --sci-workbench-activity-item-border-radius: 0,
+      --sci-workbench-activity-item-text-color: var(--mat-sys-on-surface),
+      --sci-workbench-activity-item-background-color-hover: var(--app-hover-background-color),
+      --sci-workbench-activity-item-background-color-active: var(--mat-sys-primary-container),
+      --sci-workbench-activity-item-background-color-focus: var(--mat-sys-primary-container),
+      --sci-workbench-activity-item-text-color-focus: var(--mat-sys-on-surface),
+      // part bar (docked part header: Nav-Button header)
+      --sci-workbench-part-bar-background-color: var(--mat-sys-surface-container),
+      --sci-workbench-part-bar-padding-top: 0,
+      --sci-workbench-part-bar-padding-inline: 1.75rem,
+      --sci-workbench-part-bar-border-bottom-width: 0,
+      --sci-workbench-part-peripheral-bar-background-color: var(--mat-sys-primary-container),
+      // view tabs (Tab-Bar)
+      --sci-workbench-tab-height: 3.5rem,
+      --sci-workbench-tab-min-width: 11rem,
+      --sci-workbench-tab-max-width: none,
+      --sci-workbench-tab-border-radius: 0,
+      --sci-workbench-tab-padding-inline: 1em,
+      --sci-workbench-tab-border-color: var(--mat-sys-outline-variant),
+      --sci-workbench-tab-font-family: var(--mat-sys-title-medium-font),
+      --sci-workbench-tab-font-size: var(--mat-sys-title-medium-size),
+      --sci-workbench-tab-font-weight: var(--mat-sys-title-medium-weight),
+      --sci-workbench-tab-text-color: var(--mat-sys-on-surface),
+      --sci-workbench-tab-text-color-active: var(--mat-sys-on-surface),
+      --sci-workbench-part-active-tab-text-color-active: var(--mat-sys-on-surface),
+      --sci-workbench-part-bar-divider-color: none,
+    ),
+  )
+);
+
+html {
+  --sci-workbench-layout-panel-left-width: 220px;
+}
+
+// i.e. the text button's 12px padding, aligns the header with the menu labels
+wb-part[data-peripheral] {
+  --sci-workbench-part-bar-padding-inline: 12px;
+}
+
+// icons in the part header and the tab bar are 24px, the icon font inherits it
+wb-part-bar wb-icon,
+wb-view-tab wb-icon {
+  font-size: 24px !important;
+
+  > * {
+    font-size: inherit !important;
+  }
+}
+
+wb-part-bar wb-view-tab {
+  padding-right: 4.25em !important;
+}
+
+// only inactive tabs have a border; the active tab has none
+wb-part-bar wb-view-tab[data-active] {
+  border-color: transparent !important;
+}
+
+wb-part-bar wb-view-tab:not([data-active]) {
+  background-color: var(--mat-sys-surface-container-low);
+  border-left-color: var(--sci-workbench-tab-border-color);
+  border-right-color: var(--sci-workbench-tab-border-color);
+  border-top-color: var(--sci-workbench-tab-border-color);
+}
+
+wb-view-tab > button.close {
+  right: calc(var(--sci-workbench-tab-padding-inline) - 0.125em) !important;
+  top: 50% !important;
+  transform: translateY(calc(-50% - var(--sci-workbench-tab-border-top-width))) !important;
+}

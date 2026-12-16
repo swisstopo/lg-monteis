@@ -1,17 +1,52 @@
+// Workbench coupling: scion's activity bar has no slot for custom content, so .nav-footer is
+// position:fixed over its empty bottom end. Both share --app-nav-* tokens (styles.scss).
+// Replacing the workbench: give the new nav a footer slot and drop the fixed positioning.
 wb-workbench {
   position: absolute;
-  inset: 0;
+  inset: 1em 0 0; // 1em gap above activity bar, part bars and tab bars
+  background-color: var(--app-nav-background-color);
 }
 
-.logout-button {
+.nav-footer {
   position: fixed;
-  bottom: 0.5rem;
-  right: 0.5rem;
+  left: 0;
+  bottom: 1em; // same gap as the workbench top offset
+  width: var(--app-nav-width);
   z-index: 1000;
-  background-color: var(--mat-sys-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
 
-  --mat-button-outlined-label-text-color: var(--mat-sys-tertiary);
-  --mat-button-outlined-outline-color: var(--mat-sys-tertiary);
-  --mat-button-outlined-state-layer-color: var(--mat-sys-tertiary);
-  --mat-button-outlined-ripple-color: var(--mat-sys-tertiary);
+.brand {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg); // reads bottom-to-top
+  font: var(--mat-sys-title-medium);
+  font-size: 24px;
+  letter-spacing: 0.1em;
+  color: var(--mat-sys-on-surface);
+}
+
+// same 96x56 cell and hover as the activity items above it
+.logout-button {
+  display: grid;
+  place-items: center;
+  width: var(--app-nav-width);
+  height: var(--app-nav-item-height);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--app-hover-background-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
 }

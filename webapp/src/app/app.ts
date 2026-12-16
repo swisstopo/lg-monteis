@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import translationsEN from '@public/i18n/en.json';
 import { WorkbenchComponent } from '@scion/workbench';
@@ -8,7 +8,7 @@ import { OAuthService } from 'angular-oauth2-oidc';
 
 @Component({
   selector: 'app-root',
-  imports: [WorkbenchComponent, MatButton, ToastComponent, TranslatePipe],
+  imports: [WorkbenchComponent, MatIcon, ToastComponent, TranslatePipe],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
