@@ -552,8 +552,8 @@
     }
   },
   "tab": {
-    "sensor": "Setup Sensors",
-    "experiment": "Setup Experiment",
+    "sensor": "Sensors",
+    "experiment": "Experiments",
     "organisation": "Organisations",
     "measurements-table": "Measurements",
     "measurements-visualization": "Measurements 3D View",
