@@ -30,6 +30,11 @@
   --ag-tooltip-text-color: var(--mat-sys-inverse-on-surface);
   --ag-tooltip-border: none;
 
+  // centered like the button of rowActionsColumn below it
+  ::ng-deep .ag-header-cell[col-id='actions'] .ag-header-cell-label {
+    justify-content: center;
+  }
+
   // this is needed since ag-grid does not expose a style token for their built in tool tip
   ::ng-deep .ag-tooltip {
     max-width: 260px;

@@ -40,7 +40,7 @@ export function showMeasurementsColumn<T extends ParameterAlarmRowResponseDto>(
     ...rowActionsColumn<T>([
       {
         labelKey,
-        icon: 'open_in_new',
+        icon: 'text-link--analysis',
         disabled: (row) => !row.dasKey,
         // blank, not auto: auto would re-filter every open measurement table tab
         run: ({ dasKey }) => {

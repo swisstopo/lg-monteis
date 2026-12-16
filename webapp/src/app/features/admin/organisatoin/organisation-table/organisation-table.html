@@ -9,13 +9,13 @@
       @if (csvDownload.downloading()) {
         <mat-spinner diameter="16"></mat-spinner>
       } @else {
-        <mat-icon fontIcon="download"></mat-icon>
+        <mat-icon svgIcon="download"></mat-icon>
       }
       {{ 'organisation.tableHeader.download' | translate }}
     </button>
 
     <button write-action matButton="tonal" (click)="onCreate()">
-      <mat-icon fontIcon="add"></mat-icon>
+      <mat-icon svgIcon="add"></mat-icon>
       {{ 'organisation.tableHeader.create' | translate }}
     </button>
 
@@ -25,7 +25,7 @@
       [disabled]="selectedOrganisationId() === undefined"
       (click)="onEdit()"
     >
-      <mat-icon fontIcon="edit"></mat-icon>
+      <mat-icon svgIcon="edit"></mat-icon>
       {{ 'organisation.tableHeader.edit' | translate }}
     </button>
   </app-table-header>

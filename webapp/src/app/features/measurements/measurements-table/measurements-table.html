@@ -49,18 +49,8 @@
       <mat-error [appFieldErrors]="rangeForm.end.time" />
     </mat-form-field>
 
-    <button
-      matButton="filled"
-      class="plot-button"
-      (click)="onPlot()"
-      [disabled]="measurementsService.chartData.isLoading() || selectedRows().length === 0"
-    >
-      <mat-icon fontIcon="add_chart"></mat-icon>
-      {{ 'measurements-table.plot' | translate }}
-    </button>
-
     <button matButton="text" class="reload-button" (click)="onReload()">
-      <mat-icon fontIcon="refresh"></mat-icon>
+      <mat-icon svgIcon="renew"></mat-icon>
       {{ 'measurements-table.reload' | translate }}
     </button>
 
@@ -73,9 +63,19 @@
       @if (csvDownload.downloading()) {
         <mat-spinner diameter="16"></mat-spinner>
       } @else {
-        <mat-icon fontIcon="download"></mat-icon>
+        <mat-icon svgIcon="download"></mat-icon>
       }
       {{ 'measurements-table.download' | translate }}
+    </button>
+
+    <button
+      matButton="filled"
+      class="plot-button"
+      (click)="onPlot()"
+      [disabled]="measurementsService.chartData.isLoading() || selectedRows().length === 0"
+    >
+      <mat-icon svgIcon="image--reference"></mat-icon>
+      {{ 'measurements-table.plot' | translate }}
     </button>
   </div>
 

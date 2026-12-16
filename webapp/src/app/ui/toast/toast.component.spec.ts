@@ -49,7 +49,7 @@ describe('ToastComponent', () => {
           message: 'Operation completed',
           header: 'Success',
           classname: 'snackbar-success',
-          icon: 'check_circle',
+          icon: 'checkmark--filled',
         }),
       }),
     );

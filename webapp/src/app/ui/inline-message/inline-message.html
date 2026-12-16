@@ -1,4 +1,8 @@
 <div class="inline-message" [attr.role]="role()">
-  <mat-icon [fontIcon]="icon()" class="inline-message_icon" aria-hidden="true"></mat-icon>
+  <mat-icon
+    [svgIcon]="severity() === 'warning' ? 'warning--filled' : 'warning'"
+    class="inline-message_icon"
+    aria-hidden="true"
+  ></mat-icon>
   <p class="inline-message_text">{{ message() }}</p>
 </div>

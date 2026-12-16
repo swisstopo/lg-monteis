@@ -8,7 +8,7 @@
 
   @if (!isLoading() && hasError()) {
     <div class="filter-state-container">
-      <mat-icon color="warn">error_outline</mat-icon>
+      <mat-icon color="warn" svgIcon="warning" />
       <span>{{ 'common.multiSelectFilter.loadError' | translate }}</span>
     </div>
   }
@@ -17,7 +17,7 @@
     @if (showFilter()) {
       <mat-form-field class="search-field" appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'common.multiSelectFilter.search' | translate }}</mat-label>
-        <mat-icon matPrefix>search</mat-icon>
+        <mat-icon matPrefix svgIcon="search" />
         <input matInput [(ngModel)]="searchText" autocomplete="off" />
       </mat-form-field>
     }

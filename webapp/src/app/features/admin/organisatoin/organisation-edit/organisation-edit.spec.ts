@@ -204,7 +204,7 @@ class DialogView {
   }
 }
 
-// the icons render through fontIcon classes, the button's text is its label alone
+// the icons are SVGs without text, the button's text is its label alone
 function labelOf(button: HTMLButtonElement): string {
   return button.textContent?.trim() ?? '';
 }

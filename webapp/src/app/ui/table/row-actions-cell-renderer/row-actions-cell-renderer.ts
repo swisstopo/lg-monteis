@@ -53,7 +53,7 @@ export function rowActionsColumn<TData>(actions: RowAction<TData>[]): TableColum
       [matMenuTriggerFor]="menu"
       [attr.aria-label]="'common.rowActions' | translate"
     >
-      <mat-icon fontIcon="more_vert"></mat-icon>
+      <mat-icon svgIcon="overflow-menu--vertical"></mat-icon>
     </button>
     <mat-menu #menu="matMenu">
       @for (action of actions(); track action.labelKey) {
@@ -64,13 +64,21 @@ export function rowActionsColumn<TData>(actions: RowAction<TData>[]): TableColum
         >
           <button mat-menu-item type="button" [disabled]="isDisabled(action)" (click)="run(action)">
             @if (action.icon) {
-              <mat-icon [fontIcon]="action.icon"></mat-icon>
+              <mat-icon [svgIcon]="action.icon"></mat-icon>
             }
             <span>{{ action.labelKey | translate }}</span>
           </button>
         </div>
       }
     </mat-menu>
+  `,
+  styles: `
+    :host {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

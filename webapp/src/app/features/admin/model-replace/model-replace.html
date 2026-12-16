@@ -23,7 +23,7 @@
           [attr.aria-label]="'modelReplace.form.filepicker-remove' | translate"
           (click)="setFile(null)"
         >
-          <mat-icon fontIcon="delete" />
+          <mat-icon svgIcon="trash-can" />
         </button>
       </div>
     }
@@ -39,7 +39,7 @@
         @if (busy()) {
           <mat-spinner diameter="18" />
         } @else {
-          <mat-icon fontIcon="save" />
+          <mat-icon svgIcon="save" />
         }
         {{ 'modelReplace.form.button-label' | translate }}
       </button>

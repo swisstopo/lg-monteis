@@ -484,10 +484,7 @@ class PageView {
   recipientChips(): string[] {
     return [
       ...this.element.querySelectorAll<HTMLElement>('[data-testid="recipients"] mat-chip'),
-    ].map((chip) => {
-      const removeIcon = chip.querySelector('mat-icon')?.textContent ?? '';
-      return (chip.textContent ?? '').replace(removeIcon, '').trim();
-    });
+    ].map((chip) => (chip.textContent ?? '').trim());
   }
 
   hasTable(): boolean {

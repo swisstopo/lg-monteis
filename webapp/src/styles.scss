@@ -4,7 +4,6 @@
 @use 'typography';
 @use 'fonts';
 @use 'workbench';
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded');
 
 // styleguide (Figma "Styling Farben")
 $styleguide-primary: #446bbd;
@@ -244,15 +243,21 @@ h3 {
   gap: 1rem;
 }
 
+// an inline svg gets the line height below it, which lifts the icon in buttons
+.mat-icon svg {
+  display: block;
+}
+
 // error icon in every invalid field
 .mat-form-field-invalid .mat-mdc-form-field-flex::after {
-  content: 'error_outline' / '';
+  content: '';
   flex: none;
+  width: 24px;
+  height: 24px;
   align-self: center;
   margin-inline-start: 8px;
-  font: 24px / 1 'Material Icons';
-  font-feature-settings: 'liga';
-  color: var(--mat-sys-error);
+  background-color: var(--mat-sys-error);
+  mask: url('/icons/warning.svg') center / contain no-repeat;
 }
 
 // `.mat-mdc-button` is needed to outrank Material's centered button layout

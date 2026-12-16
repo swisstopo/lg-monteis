@@ -103,7 +103,7 @@
       <h3>{{ 'sensor.parameter.heading' | translate }}</h3>
       @if (!readOnly()) {
         <button matButton="tonal" type="button" (click)="addParameter()">
-          <mat-icon fontIcon="add"></mat-icon>
+          <mat-icon svgIcon="add"></mat-icon>
           {{ 'sensor.parameter.addButton' | translate }}
         </button>
       }
@@ -121,7 +121,7 @@
               [attr.aria-label]="'sensor.parameter.deleteButton' | translate"
               (click)="removeParameter(i)"
             >
-              <mat-icon fontIcon="delete"></mat-icon>
+              <mat-icon svgIcon="trash-can"></mat-icon>
               {{ 'sensor.parameter.deleteButton' | translate }}
             </button>
           </div>

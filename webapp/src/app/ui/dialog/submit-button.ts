@@ -19,7 +19,7 @@ import { MatIcon } from '@angular/material/icon';
       [disabled]="form()().submitting() || form()().invalid()"
       (click)="pressed.emit()"
     >
-      <mat-icon fontIcon="save" />
+      <mat-icon svgIcon="save" />
       <ng-content />
     </button>
   `,

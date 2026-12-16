@@ -10,7 +10,7 @@
       [disabled]="!selectedDocument()"
       (click)="onDownload()"
     >
-      <mat-icon fontIcon="download"></mat-icon>
+      <mat-icon svgIcon="download"></mat-icon>
       {{ 'fulcrumDocument.tableHeader.download' | translate }}
     </button>
 
@@ -22,7 +22,7 @@
       [disabled]="!selectedDocument()?.file?.viewable"
       (click)="onView()"
     >
-      <mat-icon fontIcon="visibility"></mat-icon>
+      <mat-icon svgIcon="view"></mat-icon>
       {{ 'fulcrumDocument.tableHeader.view' | translate }}
     </button>
   </app-table-header>

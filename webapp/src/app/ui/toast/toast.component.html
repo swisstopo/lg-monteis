@@ -1,7 +1,7 @@
 <ng-template #toastTemplate let-data>
   <div class="toast-content">
     @if (data.icon) {
-      <mat-icon class="material-icons toast-icon">{{ data.icon }}</mat-icon>
+      <mat-icon class="toast-icon" [svgIcon]="data.icon" />
     }
     <span matSnackBarLabel>
       @if (data.header) {
@@ -15,7 +15,7 @@
           {{ data.action.label }}
         </button>
       }
-      <button matMiniFab matSnackBarAction (click)="dismiss()"><mat-icon>close</mat-icon></button>
+      <button matMiniFab matSnackBarAction (click)="dismiss()"><mat-icon svgIcon="close" /></button>
     </span>
   </div>
 </ng-template>
