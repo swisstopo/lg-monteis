@@ -12,6 +12,7 @@ function elementNamed(name: string): IfcElement {
     indices: new Uint32Array(),
     baseColor: [0.7, 0.7, 0.7, 1],
     bounds: new AabbZUp(),
+    properties: undefined,
   };
 }
 

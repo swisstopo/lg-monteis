@@ -17,6 +17,7 @@ function elementWithPositions(positions: number[]): RawIfcElement {
     indices: new Uint32Array(),
     baseColor: [0.7, 0.7, 0.7, 1],
     bounds: bounds.transformToZUp(),
+    properties: undefined,
   };
 }
 
@@ -49,6 +50,6 @@ describe('recenterElements', () => {
   });
 
   it('returns an empty array for an empty element list', () => {
-    expect(recenterElements([])).toEqual([]);
+    expect(recenterElements([], [0, 0, 0])).toEqual([]);
   });
 });

@@ -1,3 +1,5 @@
+import type { IfcLineObject } from 'web-ifc';
+
 import { AabbZUp } from './aabb';
 
 /**
@@ -22,7 +24,7 @@ export interface IfcElement {
 
   bounds: AabbZUp;
 
-  properties: any;
+  properties: IfcLineObject | undefined;
 }
 
 /**
