@@ -11,6 +11,7 @@ import java.util.UUID;
 public record ExperimentResponseDto(
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
     String name,
+    String abbreviation,
     String comment,
     PeriodDto period,
     Status status,

@@ -8,6 +8,7 @@ import { ExperimentOwnerPickerHarness } from './experiment-owner-picker.harness'
 
 const FIELD_LABELS = {
   name: 'experiment.name.label',
+  abbreviation: 'experiment.abbreviation.label',
   start: 'experiment.period.start.label',
   end: 'experiment.period.end.label',
   comment: 'experiment.comment.label',

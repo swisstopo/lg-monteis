@@ -364,6 +364,14 @@
         "maxLength": "Name must be at most {{max}} characters long"
       }
     },
+    "abbreviation": {
+      "label": "Abbreviation",
+      "placeholder": "e.g., HG-A",
+      "validation": {
+        "maxLength": "Abbreviation must be at most {{max}} characters long",
+        "unique": "This abbreviation is already used by another experiment"
+      }
+    },
     "status": {
       "label": "Status",
       "option": {

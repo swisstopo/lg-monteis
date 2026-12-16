@@ -11,6 +11,16 @@
     </mat-form-field>
 
     <mat-form-field appearance="outline">
+      <mat-label>{{ 'experiment.abbreviation.label' | translate }}</mat-label>
+      <input
+        matInput
+        [formField]="experimentForm.abbreviation"
+        [placeholder]="'experiment.abbreviation.placeholder' | translate"
+      />
+      <mat-error [appFieldErrors]="experimentForm.abbreviation" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
       <mat-label>{{ 'experiment.period.start.label' | translate }}</mat-label>
       <input matInput [matDatepicker]="startPicker" [formField]="experimentForm.period.start" />
       <mat-datepicker-toggle matSuffix [for]="startPicker" [disabled]="readOnly()" />

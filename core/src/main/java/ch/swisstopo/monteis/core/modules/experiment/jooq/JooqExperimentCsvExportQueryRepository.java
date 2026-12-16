@@ -38,7 +38,15 @@ public class JooqExperimentCsvExportQueryRepository implements ExperimentCsvExpo
 
   private static final List<String> HEADER =
       List.of(
-          "name", "status", "period.start", "period.end", "sensorCount", "owners", "comment", "id");
+          "name",
+          "abbreviation",
+          "status",
+          "period.start",
+          "period.end",
+          "sensorCount",
+          "owners",
+          "comment",
+          "id");
   private static final String OWNER_SEPARATOR = "; ";
 
   private final DSLContext dsl;
@@ -69,6 +77,7 @@ public class JooqExperimentCsvExportQueryRepository implements ExperimentCsvExpo
     try (var cursor =
         dsl.select(
                 EXPERIMENTS.NAME,
+                EXPERIMENTS.ABBREVIATION,
                 EXPERIMENTS.START,
                 EXPERIMENTS.END,
                 JooqExperimentRepository.SENSOR_COUNT_FIELD.as(
@@ -96,6 +105,7 @@ public class JooqExperimentCsvExportQueryRepository implements ExperimentCsvExpo
     VisibleOwners visibleOwners = owners.getOrDefault(r.get(EXPERIMENTS.ID), VisibleOwners.NONE);
     return Arrays.asList(
         r.get(EXPERIMENTS.NAME),
+        r.get(EXPERIMENTS.ABBREVIATION),
         period.getStatus(today),
         r.get(EXPERIMENTS.START),
         r.get(EXPERIMENTS.END),

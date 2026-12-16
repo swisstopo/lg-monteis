@@ -9,6 +9,9 @@ public final class SeedData {
   public static final UUID EXPERIMENT_ALPHA =
       UUID.fromString("00000000-0000-7000-8000-000000000301");
 
+  /** Abbreviation of Alpha; Beta and Gamma have none. */
+  public static final String EXPERIMENT_ALPHA_ABBREVIATION = "MTA";
+
   /** "Mont Terri Beta", 3 sensors. */
   public static final UUID EXPERIMENT_BETA =
       UUID.fromString("00000000-0000-7000-8000-000000000302");
