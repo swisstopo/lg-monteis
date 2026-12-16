@@ -22,7 +22,7 @@
     "tiler": "./dist-cli/tiler.js"
   },
   "private": true,
-  "packageManager": "pnpm@12.27.0",
+  "packageManager": "pnpm@12.29.0",
   "dependencies": {
     "@angular/animations": "^22.3.3",
     "@angular/cdk": "^22.3.3",
@@ -54,26 +54,26 @@
     "web-ifc": "^0.0.81"
   },
   "devDependencies": {
-    "@analogjs/vite-plugin-angular": "^3.0.1",
+    "@analogjs/vite-plugin-angular": "^3.1.0",
     "@angular-eslint/builder": "22.8.0",
     "@angular/build": "^22.3.1",
     "@angular/cli": "^22.3.1",
     "@angular/compiler-cli": "^22.3.3",
     "@eslint/js": "^10.0.1",
-    "@openapitools/openapi-generator-cli": "^2.44.0",
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^26.6.11",
+    "@openapitools/openapi-generator-cli": "^2.44.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
     "@types/three": "^0.187.0",
     "@vitest/browser-playwright": "^5.1.2",
     "angular-eslint": "22.8.0",
     "corepack": "^0.37.0",
-    "eslint": "^10.16.0",
-    "jsdom": "^31.0.1",
-    "playwright": "^1.65.2",
+    "eslint": "^10.17.0",
+    "jsdom": "^31.3.0",
+    "playwright": "^1.66.0",
     "prettier": "^3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
     "typescript": "~6.0.3",
-    "typescript-eslint": "8.74.0",
+    "typescript-eslint": "8.75.0",
     "vitest": "^5.1.2"
   }
 }
