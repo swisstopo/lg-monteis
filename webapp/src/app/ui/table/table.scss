@@ -18,7 +18,6 @@
   --ag-foreground-color: var(--mat-sys-on-surface);
 
   --ag-border-color: var(--mat-sys-outline-variant);
-  --ag-row-border-color: var(--mat-sys-outline-variant);
 
   --ag-header-background-color: var(--mat-sys-surface-container-low);
   --ag-header-text-color: var(--mat-sys-on-surface);
@@ -27,7 +26,8 @@
 
   --ag-selected-row-background-color: var(--mat-sys-primary-container);
 
-  --ag-checkbox-checked-color: var(--mat-sys-primary);
+  --ag-checkbox-checked-border-color: var(--mat-sys-primary);
+  --ag-checkbox-checked-shape-color: var(--mat-sys-primary);
 
   --ag-tooltip-background-color: var(--mat-sys-inverse-surface);
   --ag-tooltip-text-color: var(--mat-sys-inverse-on-surface);

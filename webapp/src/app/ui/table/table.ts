@@ -100,6 +100,7 @@ export default class Table<T = any> {
       suppressCellFocus: true,
       domLayout: 'autoHeight',
       rowSelection,
+      enableFilterHandlers: true,
       getRowId: (params: GetRowIdParams<T>) => this.getRowId()(params.data),
       ...this.gridOptions(),
       ...(providedState && {
