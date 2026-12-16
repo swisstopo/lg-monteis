@@ -37,7 +37,7 @@ import { matchesSearch } from './search';
     UrlFilter,
   ],
   templateUrl: './fulcrum-document-table.html',
-  styleUrl: './fulcrum-document-table.scss',
+  styleUrl: '../../../ui/table/table-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class FulcrumDocumentTable {

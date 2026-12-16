@@ -44,7 +44,7 @@ describe('ToastComponent', () => {
         horizontalPosition: 'end',
         verticalPosition: 'top',
         panelClass: 'snackbar-success',
-        duration: 5000,
+        duration: 8000,
         data: expect.objectContaining({
           message: 'Operation completed',
           header: 'Success',

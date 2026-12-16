@@ -6,6 +6,5 @@ import { RouteButton } from '@ui/buttons/route-button/route-button';
   selector: 'app-sensor-menu',
   imports: [RouteButton, TranslatePipe],
   templateUrl: './setup-menu.html',
-  styleUrl: './setup-menu.scss',
 })
 export default class SetupMenu {}

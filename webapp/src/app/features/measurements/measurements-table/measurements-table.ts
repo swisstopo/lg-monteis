@@ -103,7 +103,7 @@ function parsedTimeError(time: Date | null, message: string) {
   ],
   providers: [DatePipe],
   templateUrl: './measurements-table.html',
-  styleUrl: './measurements-table.scss',
+  styleUrls: ['../../../ui/table/table-page.scss', './measurements-table.scss'],
 })
 export default class MeasurementsTable {
   private readonly datePipe = inject(DatePipe);

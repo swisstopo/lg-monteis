@@ -33,7 +33,7 @@ const MAX_NAMED_SENSORS = 10;
     InlineMessage,
   ],
   templateUrl: './sensor-table.html',
-  styleUrl: './sensor-table.scss',
+  styleUrl: '../../../ui/table/table-page.scss',
   providers: [DatePipe],
 })
 export default class SensorTable {

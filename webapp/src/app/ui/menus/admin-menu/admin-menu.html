@@ -1,12 +1,11 @@
-<div class="side-panel-container" data-testid="admin-menu-organisation-entry">
-  <app-route-button
-    [route]="['/organisation-table']"
-    [label]="'menu.organisation' | translate"
-  ></app-route-button>
-</div>
-<div class="side-panel-container" data-testid="admin-menu-model-replace-entry">
-  <app-route-button
-    [route]="['/3d-model-replace']"
-    [label]="'menu.modelReplace' | translate"
-  ></app-route-button>
-</div>
+<app-route-button
+  data-testid="admin-menu-organisation-entry"
+  [route]="['/organisation-table']"
+  [label]="'menu.organisation' | translate"
+></app-route-button>
+
+<app-route-button
+  data-testid="admin-menu-model-replace-entry"
+  [route]="['/3d-model-replace']"
+  [label]="'menu.modelReplace' | translate"
+></app-route-button>

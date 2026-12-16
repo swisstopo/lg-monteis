@@ -35,7 +35,7 @@ import { GridApi, GridOptions } from 'ag-grid-community';
     InlineMessage,
   ],
   templateUrl: './organisation-table.html',
-  styleUrl: './organisation-table.scss',
+  styleUrl: '../../../../ui/table/table-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class OrganisationTable {

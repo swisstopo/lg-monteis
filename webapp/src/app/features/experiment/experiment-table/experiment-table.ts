@@ -40,7 +40,7 @@ import { createColumns } from './columns';
   ],
   providers: [DatePipe],
   templateUrl: './experiment-table.html',
-  styleUrl: './experiment-table.scss',
+  styleUrl: '../../../ui/table/table-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class ExperimentTable {
