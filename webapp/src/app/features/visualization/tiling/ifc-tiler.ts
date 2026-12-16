@@ -52,7 +52,7 @@ export async function tileIfcFile(
 
   try {
     onProgress?.('triangulating');
-    const { elements: allElements, skippedExpressIds } = await extractElements(api, modelID);
+    const { elements: allElements, skippedExpressIds } = extractElements(api, modelID);
     if (allElements.length === 0) {
       throw new Error('No triangulated elements found in IFC file');
     }
