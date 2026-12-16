@@ -1,5 +1,14 @@
-<button mat-stroked-button class="logout-button" type="button" (click)="logout()">
-  {{ 'app.logout' | translate }}
-</button>
 <wb-workbench />
+<footer class="nav-footer">
+  <span class="brand">{{ title() }}</span>
+  <button
+    class="logout-button"
+    type="button"
+    (click)="logout()"
+    [attr.aria-label]="'app.logout' | translate"
+    [title]="'app.logout' | translate"
+  >
+    <mat-icon fontIcon="logout" />
+  </button>
+</footer>
 <app-toast />

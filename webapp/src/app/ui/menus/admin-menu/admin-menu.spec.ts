@@ -17,7 +17,7 @@ class RouteButtonStub {
 }
 
 describe('AdminMenu', () => {
-  it('links to the organisation table', async () => {
+  async function render(): Promise<HTMLElement> {
     TestBed.configureTestingModule({
       imports: [AdminMenu],
       providers: [provideTranslateService()],
@@ -28,9 +28,20 @@ describe('AdminMenu', () => {
     });
     const fixture = TestBed.createComponent(AdminMenu);
     await fixture.whenStable();
-    const element = fixture.nativeElement as HTMLElement;
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('links to the organisation table', async () => {
+    const element = await render();
 
     const entry = element.querySelector('[data-testid="admin-menu-organisation-entry"]');
     expect(entry?.textContent).toContain('/organisation-table');
+  });
+
+  it('links to replacing the 3D model', async () => {
+    const element = await render();
+
+    const entry = element.querySelector('[data-testid="admin-menu-model-replace-entry"]');
+    expect(entry?.textContent).toContain('/3d-model-replace');
   });
 });

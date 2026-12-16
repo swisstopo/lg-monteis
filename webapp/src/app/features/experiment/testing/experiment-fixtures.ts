@@ -21,6 +21,7 @@ export function anExperiment(
     id: 'experiment-1',
     version: 3,
     name: 'Mont Terri Alpha',
+    abbreviation: 'HG-A',
     comment: 'borehole',
     period: { start: '2030-01-01', end: '2030-05-05' },
     owners: [ALICE],

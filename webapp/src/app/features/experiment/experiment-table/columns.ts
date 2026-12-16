@@ -5,9 +5,15 @@ import { userDisplayName } from '@core/user-directory/user-name';
 import { OrganisationService } from '@features/admin/organisatoin/services/organisation.service';
 import { OwnersCellRenderer } from '@features/experiment/owners/owners-cell-renderer';
 import { ExperimentService } from '@features/experiment/services/experiment.service';
+import {
+  experimentFilterModel,
+  measurementsTableLink,
+} from '@features/measurements/measurements-table-link';
 import { TranslateService } from '@ngx-translate/core';
+import { WorkbenchRouter } from '@scion/workbench';
 import { MultiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
 import { CopyCellRenderer } from '@ui/table/copy-cell-renderer/copy-cell-renderer';
+import { rowActionsColumn } from '@ui/table/row-actions-cell-renderer/row-actions-cell-renderer';
 import { TableColumn } from '@ui/table/table.types';
 import StatusEnum = ExperimentResponseDto.StatusEnum;
 
@@ -18,11 +24,18 @@ export function createColumns(
   const translateService = inject(TranslateService);
   const experimentService = inject(ExperimentService);
   const organisationService = inject(OrganisationService);
+  const workbenchRouter = inject(WorkbenchRouter);
 
   return [
     {
       field: 'name',
       headerName: translateService.translate('experiment.name.label')(),
+      sortable: true,
+      filter: 'agTextColumnFilter',
+    },
+    {
+      field: 'abbreviation',
+      headerName: translateService.translate('experiment.abbreviation.label')(),
       sortable: true,
       filter: 'agTextColumnFilter',
     },
@@ -134,6 +147,23 @@ export function createColumns(
       sortable: false,
       filter: false,
       cellRenderer: CopyCellRenderer,
+    },
+    {
+      ...rowActionsColumn<ExperimentResponseDto>([
+        {
+          labelKey: 'experiment.table.showMeasurements',
+          icon: 'open_in_new',
+          // blank, not auto: auto would re-filter every open measurement table tab
+          run: ({ name }) => {
+            if (!name) return;
+            void workbenchRouter.navigate(measurementsTableLink(experimentFilterModel(name)), {
+              target: 'blank',
+            });
+          },
+        },
+      ]),
+      headerName: translateService.translate('experiment.table.details')(),
+      width: 96,
     },
   ];
 }

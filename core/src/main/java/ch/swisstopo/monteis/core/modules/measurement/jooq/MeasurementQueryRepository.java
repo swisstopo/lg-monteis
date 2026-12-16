@@ -60,6 +60,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
           Map.entry("sensorParameterId", SENSOR_PARAMETER.ID),
           Map.entry("dasKey", DAS_KEY),
           Map.entry("experimentName", EXPERIMENTS.NAME),
+          Map.entry("experimentAbbreviation", EXPERIMENTS.ABBREVIATION),
           Map.entry("sensorParameterName", SENSOR_PARAMETER.NAME),
           Map.entry("sensorName", SENSORS.NAME),
           Map.entry(
@@ -76,11 +77,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
           Map.entry("alarmLimits.lower", SENSOR_PARAMETER.LOWER_ALARM_LIMIT),
           Map.entry("alarmLimits.upper", SENSOR_PARAMETER.UPPER_ALARM_LIMIT),
           Map.entry("notificationActive", SENSOR_PARAMETER.NOTIFICATION_ACTIVE),
-          Map.entry("notificationTriggerCount", SENSOR_PARAMETER.NOTIFICATION_TRIGGER_COUNT),
           Map.entry("timeout", SENSOR_PARAMETER.TIMEOUT),
-          Map.entry("closelyMonitored", SENSOR_PARAMETER.CLOSELY_MONITORED),
-          Map.entry("specialAlarmLimits.lower", SENSOR_PARAMETER.LOWER_SPECIAL_ALARM_LIMIT),
-          Map.entry("specialAlarmLimits.upper", SENSOR_PARAMETER.UPPER_SPECIAL_ALARM_LIMIT),
           Map.entry("rangeLimits.lower", SENSOR_PARAMETER.LOWER_RANGE_LIMIT),
           Map.entry("rangeLimits.upper", SENSOR_PARAMETER.UPPER_RANGE_LIMIT),
           Map.entry("active", SENSORS.ACTIVE),
@@ -200,6 +197,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                 SENSOR_PARAMETER.ID,
                 DAS_KEY,
                 EXPERIMENTS.NAME,
+                EXPERIMENTS.ABBREVIATION,
                 SENSORS.NAME,
                 SENSOR_PARAMETER.NAME,
                 LATEST_READINGS.field(SENSOR_READING.TIMESTAMP),
@@ -213,11 +211,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                 SENSOR_PARAMETER.LOWER_ALARM_LIMIT,
                 SENSOR_PARAMETER.UPPER_ALARM_LIMIT,
                 SENSOR_PARAMETER.NOTIFICATION_ACTIVE,
-                SENSOR_PARAMETER.NOTIFICATION_TRIGGER_COUNT,
                 SENSOR_PARAMETER.TIMEOUT,
-                SENSOR_PARAMETER.CLOSELY_MONITORED,
-                SENSOR_PARAMETER.LOWER_SPECIAL_ALARM_LIMIT,
-                SENSOR_PARAMETER.UPPER_SPECIAL_ALARM_LIMIT,
                 SENSOR_PARAMETER.LOWER_RANGE_LIMIT,
                 SENSOR_PARAMETER.UPPER_RANGE_LIMIT,
                 TIMED_OUT,
@@ -239,6 +233,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                     row.sensorParameterId(),
                     row.dasKey(),
                     row.experimentName(),
+                    row.experimentAbbreviation(),
                     row.sensorName(),
                     row.sensorParameterName(),
                     row.newestMeasurement(),
@@ -250,13 +245,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                         ? null
                         : new AlarmLimitsDto(row.alarmLimitFrom(), row.alarmLimitTo()),
                     row.notificationActive(),
-                    row.notificationTriggerCount(),
                     row.timeout(),
-                    row.closelyMonitored(),
-                    row.specialAlarmLimitFrom() == null
-                        ? null
-                        : new AlarmLimitsDto(
-                            row.specialAlarmLimitFrom(), row.specialAlarmLimitTo()),
                     row.rangeLimitFrom() == null
                         ? null
                         : new RangeLimitsDto(row.rangeLimitFrom(), row.rangeLimitTo()),
@@ -264,9 +253,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                     row.comment(),
                     trendByParamId.getOrDefault(row.sensorParameterId(), List.of()),
                     row.measurementStatus(),
-                    // TODO: read from the latest reading once the pipeline stores these statuses
-                    // in sensor_reading (special alarm limits, sensor range)
-                    null,
+                    // TODO: read from the latest reading once the pipeline stores this status in
+                    // sensor_reading (sensor range)
                     null,
                     row.timedOut()))
             .toList();
@@ -324,6 +312,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       UUID sensorParameterId,
       String dasKey,
       String experimentName,
+      String experimentAbbreviation,
       String sensorName,
       String sensorParameterName,
       OffsetDateTime newestMeasurement,
@@ -337,11 +326,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
       Double alarmLimitFrom,
       Double alarmLimitTo,
       Boolean notificationActive,
-      Integer notificationTriggerCount,
       Integer timeout,
-      Boolean closelyMonitored,
-      Double specialAlarmLimitFrom,
-      Double specialAlarmLimitTo,
       Double rangeLimitFrom,
       Double rangeLimitTo,
       Boolean timedOut,
@@ -353,6 +338,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
         r.get(SENSOR_PARAMETER.ID),
         r.get(DAS_KEY),
         r.get(EXPERIMENTS.NAME),
+        r.get(EXPERIMENTS.ABBREVIATION),
         r.get(SENSORS.NAME),
         r.get(SENSOR_PARAMETER.NAME),
         r.get(LATEST_READINGS.field(SENSOR_READING.TIMESTAMP)),
@@ -366,11 +352,7 @@ public class MeasurementQueryRepository implements MeasurementQuery {
         r.get(SENSOR_PARAMETER.LOWER_ALARM_LIMIT),
         r.get(SENSOR_PARAMETER.UPPER_ALARM_LIMIT),
         r.get(SENSOR_PARAMETER.NOTIFICATION_ACTIVE),
-        r.get(SENSOR_PARAMETER.NOTIFICATION_TRIGGER_COUNT),
         r.get(SENSOR_PARAMETER.TIMEOUT),
-        r.get(SENSOR_PARAMETER.CLOSELY_MONITORED),
-        r.get(SENSOR_PARAMETER.LOWER_SPECIAL_ALARM_LIMIT),
-        r.get(SENSOR_PARAMETER.UPPER_SPECIAL_ALARM_LIMIT),
         r.get(SENSOR_PARAMETER.LOWER_RANGE_LIMIT),
         r.get(SENSOR_PARAMETER.UPPER_RANGE_LIMIT),
         r.get(TIMED_OUT),

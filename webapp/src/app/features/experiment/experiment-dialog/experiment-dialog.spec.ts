@@ -105,6 +105,8 @@ describe('ExperimentDialog', () => {
 
       expect(await dialog.getTitle()).toBe('experiment.dialog.title.create');
       expect(await dialog.getValue('name')).toBe('');
+      expect(await dialog.getValue('abbreviation')).toBe('');
+      expect(await dialog.isDisabled('abbreviation')).toBe(false);
       expect(documents()).toBeUndefined();
       expect(experimentService.getExperiment).not.toHaveBeenCalled();
     });
@@ -129,12 +131,13 @@ describe('ExperimentDialog', () => {
     it('creates the experiment and closes', async () => {
       const { dialog, experimentService, toast, dialogRef } = await setup();
       await dialog.enter('name', 'Mont Terri Beta');
+      await dialog.enter('abbreviation', ' MTB ');
 
       await dialog.save();
 
       await vi.waitFor(() => expect(dialogRef.close).toHaveBeenCalled());
       expect(experimentService.saveExperiment).toHaveBeenCalledWith(
-        expect.objectContaining({ id: undefined, name: 'Mont Terri Beta' }),
+        expect.objectContaining({ id: undefined, name: 'Mont Terri Beta', abbreviation: 'MTB' }),
       );
       expect(toast.success).toHaveBeenCalledWith('experiment.success');
     });
@@ -142,10 +145,12 @@ describe('ExperimentDialog', () => {
     it('stays open after "save and create new", ready for the next experiment', async () => {
       const { dialog, toast, dialogRef } = await setup();
       await dialog.enter('name', 'Mont Terri Beta');
+      await dialog.enter('abbreviation', 'MTB');
 
       await dialog.saveAndCreateNew();
 
       await vi.waitFor(async () => expect(await dialog.getValue('name')).toBe(''));
+      expect(await dialog.getValue('abbreviation')).toBe('');
       expect(dialogRef.close).not.toHaveBeenCalled();
       expect(toast.success).toHaveBeenCalled();
     });
@@ -176,6 +181,36 @@ describe('ExperimentDialog', () => {
       );
       expect(dialogRef.close).not.toHaveBeenCalled();
     });
+
+    it('shows a too long abbreviation under its field', async () => {
+      const { dialog } = await setup();
+      await dialog.enter('name', 'Mont Terri Beta');
+
+      await dialog.enter('abbreviation', 'x'.repeat(21));
+
+      expect(await dialog.canSave()).toBe(false);
+      expect(await dialog.getErrors('abbreviation')).toEqual([
+        'experiment.abbreviation.validation.maxLength',
+      ]);
+    });
+
+    it('shows an abbreviation another experiment uses under its field', async () => {
+      const { dialog, experimentService, dialogRef } = await setup();
+      experimentService.saveExperiment.mockRejectedValue(
+        saveFailsWith('abbreviation', 'experiment.abbreviation.validation.unique'),
+      );
+      await dialog.enter('name', 'Mont Terri Beta');
+      await dialog.enter('abbreviation', 'hg-a');
+
+      await dialog.save();
+
+      await vi.waitFor(async () =>
+        expect(await dialog.getErrors('abbreviation')).toEqual([
+          'experiment.abbreviation.validation.unique',
+        ]),
+      );
+      expect(dialogRef.close).not.toHaveBeenCalled();
+    });
   });
 
   describe('edit', () => {
@@ -185,8 +220,10 @@ describe('ExperimentDialog', () => {
       expect(experimentService.getExperiment).toHaveBeenCalledWith('experiment-1');
       expect(await dialog.getTitle()).toBe('experiment.dialog.title.edit');
       expect(await dialog.getValue('name')).toBe('Mont Terri Alpha');
+      expect(await dialog.getValue('abbreviation')).toBe('HG-A');
       expect(await dialog.getValue('comment')).toBe('borehole');
       expect(await dialog.isDisabled('name')).toBe(false);
+      expect(await dialog.isDisabled('abbreviation')).toBe(false);
     });
 
     it('shows the documents with upload', async () => {
@@ -207,6 +244,20 @@ describe('ExperimentDialog', () => {
       await vi.waitFor(() => expect(dialogRef.close).toHaveBeenCalled());
       expect(experimentService.saveExperiment).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'experiment-1', version: 3, name: 'Mont Terri Alpha 2' }),
+      );
+    });
+
+    it('saves a cleared abbreviation as none', async () => {
+      const { dialog, experimentService, dialogRef } = await setup({
+        experimentId: 'experiment-1',
+      });
+      await dialog.enter('abbreviation', '');
+
+      await dialog.save();
+
+      await vi.waitFor(() => expect(dialogRef.close).toHaveBeenCalled());
+      expect(experimentService.saveExperiment).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'experiment-1', abbreviation: undefined }),
       );
     });
 
@@ -338,6 +389,7 @@ describe('ExperimentDialog', () => {
 
       expect(await dialog.getTitle()).toBe('experiment.dialog.title.view');
       expect(await dialog.getValue('name')).toBe('Mont Terri Alpha');
+      expect(await dialog.getValue('abbreviation')).toBe('HG-A');
       for (const field of EXPERIMENT_FIELDS) {
         expect(await dialog.isDisabled(field)).toBe(true);
       }

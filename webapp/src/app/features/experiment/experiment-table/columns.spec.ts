@@ -6,6 +6,7 @@ import { OwnersCellRenderer } from '@features/experiment/owners/owners-cell-rend
 import { ExperimentService } from '@features/experiment/services/experiment.service';
 import { ALICE, BOB } from '@features/experiment/testing/experiment-fixtures';
 import { provideTranslateService } from '@ngx-translate/core';
+import { WorkbenchRouter } from '@scion/workbench';
 import { ValueFormatterParams } from 'ag-grid-community';
 import { beforeEach, describe, expect, it, Mocked, vi } from 'vitest';
 import { createColumns } from './columns';
@@ -21,6 +22,7 @@ describe('experiment columns', () => {
       providers: [
         provideTranslateService(),
         { provide: ExperimentService, useValue: experimentService },
+        { provide: WorkbenchRouter, useValue: { navigate: vi.fn() } },
         {
           provide: OrganisationService,
           useValue: {
@@ -34,11 +36,14 @@ describe('experiment columns', () => {
     });
   });
 
-  function column(field: string) {
-    const columns = TestBed.runInInjectionContext(() =>
+  function columns() {
+    return TestBed.runInInjectionContext(() =>
       createColumns(new DatePipe('en-US'), (id) => ORGANISATION_NAMES[id] ?? id),
     );
-    return columns.find((column) => column.field === field)!;
+  }
+
+  function column(field: string) {
+    return columns().find((column) => column.field === field)!;
   }
 
   function ownerColumn() {
@@ -48,6 +53,20 @@ describe('experiment columns', () => {
   function organisationColumn() {
     return column('organisationIds');
   }
+
+  it('shows the abbreviation right after the name, sortable and text-filterable', () => {
+    const columns = TestBed.runInInjectionContext(() =>
+      createColumns(new DatePipe('en-US'), (id) => id),
+    );
+    const fields = columns.map((column) => column.field);
+
+    expect(fields.indexOf('abbreviation')).toBe(fields.indexOf('name') + 1);
+    expect(column('abbreviation')).toMatchObject({
+      headerName: 'experiment.abbreviation.label',
+      sortable: true,
+      filter: 'agTextColumnFilter',
+    });
+  });
 
   it('cannot sort by owner, the names live in Keycloak', () => {
     const column = ownerColumn();
@@ -101,5 +120,14 @@ describe('experiment columns', () => {
     expect(organisationColumn().filterParams.blankOptionLabel).toBe(
       'experiment.organisations.none',
     );
+  });
+
+  it('ends with the row actions, under a Details header', () => {
+    const column = columns().at(-1)!;
+
+    expect(column.colId).toBe('actions');
+    expect(column.headerName).toBe('experiment.table.details');
+    expect(column.sortable).toBe(false);
+    expect(column.filter).toBe(false);
   });
 });

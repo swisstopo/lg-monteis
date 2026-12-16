@@ -44,6 +44,7 @@ public class JooqMeasurementCsvExportQueryRepository
   private static final List<String> HEADER =
       List.of(
           "experimentName",
+          "experimentAbbreviation",
           "dasKey",
           "sensorName",
           "sensorParameterName",
@@ -85,6 +86,7 @@ public class JooqMeasurementCsvExportQueryRepository
     var rows =
         dsl.select(
                 EXPERIMENTS.NAME,
+                EXPERIMENTS.ABBREVIATION,
                 DAS_KEY,
                 SENSORS.NAME,
                 SENSOR_PARAMETER.NAME,
@@ -119,6 +121,7 @@ public class JooqMeasurementCsvExportQueryRepository
   private static List<Object> rowOf(Record r) {
     return Arrays.asList(
         r.get(EXPERIMENTS.NAME),
+        r.get(EXPERIMENTS.ABBREVIATION),
         r.get(DAS_KEY),
         r.get(SENSORS.NAME),
         r.get(SENSOR_PARAMETER.NAME),
