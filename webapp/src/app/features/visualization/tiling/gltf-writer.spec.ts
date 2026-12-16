@@ -18,6 +18,7 @@ function triangleElement(overrides: Partial<IfcElement> = {}): IfcElement {
     indices: new Uint32Array([0, 1, 2]),
     baseColor: [0.5, 0.6, 0.7, 1],
     bounds,
+    properties: undefined,
     ...overrides,
   };
 }
