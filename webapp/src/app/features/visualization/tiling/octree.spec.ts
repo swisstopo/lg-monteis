@@ -19,6 +19,7 @@ function elementAt(x: number, y: number, z: number): IfcElement {
     indices: new Uint32Array(),
     baseColor: [0.7, 0.7, 0.7, 1],
     bounds: boxAt(x, y, z),
+    properties: undefined,
   };
 }
 
