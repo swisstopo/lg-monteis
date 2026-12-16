@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: pwd
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5432:5432"
+      - "${DB_PORT}:5432"
     profiles: [ core, pipeline ]
     volumes:
       - ./dataset-init:/docker-entrypoint-initdb.d
