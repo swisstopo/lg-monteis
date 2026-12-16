@@ -11,7 +11,6 @@ $styleguide-primary: #446bbd;
 $styleguide-secondary: #686868;
 $styleguide-highlight: #d0e2ff;
 $styleguide-light-background: #f4f4f4;
-$styleguide-inactive-tab-border: #e4e2e1;
 $styleguide-red: #c20009;
 $styleguide-orange: #b26200;
 $styleguide-green: #288703;
@@ -128,10 +127,6 @@ body {
       outlined-label-text-size: var(--mat-sys-title-medium-size),
       outlined-label-text-tracking: var(--mat-sys-title-medium-tracking),
       outlined-label-text-weight: var(--mat-sys-title-medium-weight),
-      protected-label-text-font: var(--mat-sys-title-medium-font),
-      protected-label-text-size: var(--mat-sys-title-medium-size),
-      protected-label-text-tracking: var(--mat-sys-title-medium-tracking),
-      protected-label-text-weight: var(--mat-sys-title-medium-weight),
       // Primary button: matButton="filled"
       filled-hover-state-layer-opacity: 0,
       filled-disabled-container-color: var(--app-disabled-background-color),
