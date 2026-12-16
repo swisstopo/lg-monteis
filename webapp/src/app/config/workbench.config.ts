@@ -1,9 +1,9 @@
 import { inject } from '@angular/core';
 import { PermissionsService } from '@core/auth/permissions.service';
 import { appIconProvider } from '@core/workbench/icon-provider';
-import { addMonitoringMenu } from '@features/notification/monitoring-menu/add-monitoring-menu';
 import { translate } from '@ngx-translate/core';
 import { MAIN_AREA, provideWorkbench, WorkbenchLayoutFactory } from '@scion/workbench';
+import { addMonitoringMenu } from '@ui/menus/monitoring-menu/add-monitoring-menu';
 import { firstValueFrom, map } from 'rxjs';
 
 const commonLayout = (factory: WorkbenchLayoutFactory) =>
@@ -43,7 +43,7 @@ export const workbenchConfig = provideWorkbench({
   // Delegates SCION Workbench's `%key` translation syntax to ngx-translate, so part labels use
   // the same translation keys and service as the rest of the application.
   textProvider: (key, params) => translate(key, params),
-  // Resolves custom application icons, in addition to Material ligatures.
+  // Resolves the icons of public/icons.
   iconProvider: appIconProvider,
   // one perspective per role with opposite checks, so only one gets registered. scion stores the
   // layout per perspective and never restores an unregistered one, an admin layout can't leak to a
