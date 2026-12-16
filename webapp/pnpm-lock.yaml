@@ -244,11 +244,11 @@ importers:
         specifier: 1.0.0-beta.44
         version: 1.0.0-beta.44(@scion/microfrontend-platform@3.0.0(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2))(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2)
       ag-grid-angular:
-        specifier: ^36.3.0
-        version: 36.3.0(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))
+        specifier: ^37.0.0
+        version: 37.0.0(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))
       ag-grid-community:
-        specifier: ^36.3.0
-        version: 36.3.0
+        specifier: ^37.0.0
+        version: 37.0.0
       angular-eslint:
         specifier: ^22.8.0
         version: 22.8.0(chokidar@6.0.0)(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript-eslint@8.74.0(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(typescript@6.0.3)
@@ -2308,20 +2308,20 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
-  ag-charts-types@14.3.0:
-    resolution: {integrity: sha512-6VtzUYBKN5mFY24/Eye3RUn1AAq7s+/B4hEu83ZOK/Pjqx26tHq2MoxiXlBE8F7oQO0VpjV5rZZaw6wxSpMNJg==}
+  ag-charts-types@15.0.0:
+    resolution: {integrity: sha512-L4f3T+Lh4ae8fTMN6eHkwxd4UYb4M1STNSZuBXpbMBJc0qVLTx23nUlvjbJ7aoFtkLoHlV0WnEgizfLJP4m/PQ==}
 
-  ag-grid-angular@36.3.0:
-    resolution: {integrity: sha512-Ci+C0Me8TtxwxHVeWGqBY/6buaLB+Yq4W8EAfyhuJzpqt3L9R65k8NThELL7HwWQq4Qz83Df1ZiBXLFrK+8dow==}
+  ag-grid-angular@37.0.0:
+    resolution: {integrity: sha512-HP789NV5dKIrMsGtu7hj7HwZMrvNKxAVmvdHshhqxz8JbrJFw4Kud6ycr1qtPBjXpBll6GMNnYovJNWrBbE6rA==}
     peerDependencies:
-      '@angular/common': '>= 20.0.0'
-      '@angular/core': '>= 20.0.0'
+      '@angular/common': '>= 21.0.0'
+      '@angular/core': '>= 21.0.0'
 
-  ag-grid-community@36.3.0:
-    resolution: {integrity: sha512-0JRaIwE82TuOcx+upA3OnTyhDAIUDqrMxLoBib6yVON0SyfICdpOnwD4QdiT0A1lgrC8SkzLBFRst73bTREF6Q==}
+  ag-grid-community@37.0.0:
+    resolution: {integrity: sha512-SE0FIZf7ThOEpxWdPjvf4extYWeMpCL9h/4r+m8On83SAzAeOo6Qss3AUNAYwQ+d4H1bsC5RNEaGwlTsm00KHg==}
 
-  ag-stack@36.3.0:
-    resolution: {integrity: sha512-KbX/b6cM0GIJ4cz6W3jk8YoDG/XpqOC4WurYl8CDuQtER2d4rihjPI4tOLN4LqS0yfVspZ31ED1273kfG+6m0w==}
+  ag-stack@37.0.0:
+    resolution: {integrity: sha512-/EI0CPsmFKY/9LbvHWR/jdqXeeXjht9aLQ6xTeI11JCp8l8JYu4eHSAT+fPo/DbT3+wiwN7hyjzgDUZemo7eqQ==}
 
   agent-base@6.0.2:
     resolution: {integrity: sha512-RZNwNclF7+MS/8bDg70amg32dyeZGZxiDuQmZxKLAlQjr3jGyLx+4Kkk58UO7D2QdgFIQCovuSuZESne6RG6XQ==}
@@ -5854,22 +5854,21 @@ snapshots:
 
   acorn@8.19.0: {}
 
-  ag-charts-types@14.3.0: {}
+  ag-charts-types@15.0.0: {}
 
-  ag-grid-angular@36.3.0(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2)):
+  ag-grid-angular@37.0.0(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2)):
     dependencies:
       '@angular/common': 22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2)
       '@angular/core': 22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2)
-      ag-grid-community: 36.3.0
-      ag-stack: 36.3.0
+      ag-grid-community: 37.0.0
       tslib: 2.9.1
 
-  ag-grid-community@36.3.0:
+  ag-grid-community@37.0.0:
     dependencies:
-      ag-charts-types: 14.3.0
-      ag-stack: 36.3.0
+      ag-charts-types: 15.0.0
+      ag-stack: 37.0.0
 
-  ag-stack@36.3.0: {}
+  ag-stack@37.0.0: {}
 
   agent-base@6.0.2(supports-color@10.2.2):
     dependencies:
