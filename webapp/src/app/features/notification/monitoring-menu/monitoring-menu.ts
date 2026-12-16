@@ -8,7 +8,6 @@ import { RouteButton } from '@ui/buttons/route-button/route-button';
   selector: 'app-monitoring-menu',
   imports: [RouteButton, TranslatePipe],
   templateUrl: './monitoring-menu.html',
-  styleUrl: './monitoring-menu.scss',
 })
 export default class MonitoringMenu {
   private readonly experimentService = inject(ExperimentService);

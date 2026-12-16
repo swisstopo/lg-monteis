@@ -71,15 +71,15 @@ describe('MonitoringMenu', () => {
     ]);
   });
 
-  it('shows the closely monitored entry above the notifications section to an admin', async () => {
+  it('shows the closely monitored entry above the notifications entries to an admin', async () => {
     const { element } = await render([{ id: 'b', name: 'Bentonite' }], true);
 
     const entry = element.querySelector('[data-testid="monitoring-menu-closely-monitored-entry"]');
     expect(entry?.textContent?.trim()).toBe('/monitoring/closely-monitored Closely monitored');
-    const notificationsTitle = [...element.querySelectorAll('h3')].find(
-      (title) => title.textContent?.trim() === 'Notifications',
+    const notificationsEntry = element.querySelector(
+      '[data-testid="monitoring-menu-notifications-entry"]',
     )!;
-    expect(entry!.compareDocumentPosition(notificationsTitle)).toBe(
+    expect(entry!.compareDocumentPosition(notificationsEntry)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });

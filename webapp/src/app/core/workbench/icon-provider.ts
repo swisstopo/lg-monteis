@@ -1,21 +1,17 @@
-import { ComponentType } from '@angular/cdk/portal';
 import { WorkbenchIconProviderFn } from '@scion/workbench';
-import { AdminIcon } from '@ui/icons/admin-icon';
-import { KnowledgeIcon } from '@ui/icons/knowledge-icon';
 import { MaterialIcon } from '@ui/icons/material-icon';
-import { MeasurementsIcon } from '@ui/icons/measurements-icon';
-import { MonitoringIcon } from '@ui/icons/monitoring-icon';
-import { SetupIcon } from '@ui/icons/setup-icon';
+import { SvgIcon } from '@ui/icons/svg-icon';
 
 /**
- * Custom application icons, keyed with an `app.` prefix to distinguish them from Material ligatures.
+ * Custom application icons of `public/icons`, keyed with an `app.` prefix to distinguish them from
+ * Material ligatures.
  */
-const APP_ICONS: Record<string, ComponentType<unknown>> = {
-  'app.measurements': MeasurementsIcon,
-  'app.setup': SetupIcon,
-  'app.knowledge': KnowledgeIcon,
-  'app.monitoring': MonitoringIcon,
-  'app.admin': AdminIcon,
+const APP_ICONS: Record<string, string> = {
+  'app.measurements': 'text-link--analysis',
+  'app.setup': 'software-resource--cluster',
+  'app.knowledge': 'ibm-watson--knowledge-studio',
+  'app.monitoring': 'cloud--monitoring',
+  'app.admin': 'user--avatar',
 };
 
 /**
@@ -38,7 +34,7 @@ export const appIconProvider: WorkbenchIconProviderFn = (icon) => {
     return undefined;
   }
   if (icon in APP_ICONS) {
-    return APP_ICONS[icon];
+    return { component: SvgIcon, inputs: { name: APP_ICONS[icon] } };
   }
   return { component: MaterialIcon, inputs: { ligature: icon } };
 };
