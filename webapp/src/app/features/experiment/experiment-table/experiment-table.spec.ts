@@ -182,6 +182,48 @@ describe('ExperimentTable', () => {
     );
   });
 
+  it('shows the literature of an experiment in a new tab', async () => {
+    experimentService.getExperiments.mockResolvedValue({
+      rows: [{ id: READ_ONLY, name: 'Gas Path', abbreviation: 'HG-A' }],
+      totalCount: 1,
+    });
+    const view = await render(EXPERIMENT_USER);
+
+    const item = await view.menuItem(0, 'experiment.table.showLiterature');
+    expect(item.disabled).toBe(false);
+    item.click();
+
+    expect(workbenchRouter.navigate).toHaveBeenCalledWith(
+      [
+        '/fulcrum-document-table',
+        {
+          filter: JSON.stringify({
+            keywords: { filterType: 'set', values: ['Experiment HG-A'] },
+          }),
+        },
+      ],
+      { target: 'blank' },
+    );
+  });
+
+  it('explains why an experiment without abbreviation has no literature', async () => {
+    experimentService.getExperiments.mockResolvedValue({
+      rows: [{ id: READ_ONLY, name: 'Gas Path' }],
+      totalCount: 1,
+    });
+    const view = await render(EXPERIMENT_USER);
+
+    const item = await view.menuItem(0, 'experiment.table.showLiterature');
+
+    expect(item.disabled).toBe(true);
+    item.parentElement!.dispatchEvent(new MouseEvent('mouseenter'));
+    await vi.waitFor(() =>
+      expect(document.querySelector('.mat-mdc-tooltip')?.textContent?.trim()).toBe(
+        'experiment.table.noAbbreviation',
+      ),
+    );
+  });
+
   it('toasts a failed CSV download', async () => {
     experimentService.getExperimentsCsv.mockRejectedValue(new Error('500'));
     const view = await render(EXPERIMENT_USER);
@@ -227,6 +269,12 @@ class TableView {
   }
 
   async showMeasurements(rowIndex: number): Promise<void> {
+    const item = await this.menuItem(rowIndex, 'experiment.table.showMeasurements');
+    expect(item.disabled).toBe(false);
+    item.click();
+  }
+
+  async menuItem(rowIndex: number, labelKey: string): Promise<HTMLButtonElement> {
     // ag-grid column virtualisation skips the last column in the narrow test bed
     this.element.style.display = 'block';
     this.element.style.width = '4000px';
@@ -238,15 +286,13 @@ class TableView {
       return trigger;
     });
     trigger.click();
-    const item = await vi.waitFor(() => {
+    return vi.waitFor(() => {
       const item = [...document.querySelectorAll<HTMLButtonElement>('[mat-menu-item]')].find(
-        (button) => button.textContent?.includes('experiment.table.showMeasurements'),
+        (button) => button.textContent?.includes(labelKey),
       );
-      if (!item) throw new Error('show measurements menu item not shown');
+      if (!item) throw new Error(`${labelKey} menu item not shown`);
       return item;
     });
-    expect(item.disabled).toBe(false);
-    item.click();
   }
 
   async select(experimentId: string): Promise<void> {

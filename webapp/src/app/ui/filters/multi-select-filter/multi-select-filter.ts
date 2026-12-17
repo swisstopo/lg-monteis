@@ -33,6 +33,10 @@ interface MultiSelectFilterParams extends IFilterParams {
   blankOptionLabel?: string;
 }
 
+function comparable(value: unknown): unknown {
+  return typeof value === 'string' ? value.toLowerCase() : (value ?? null);
+}
+
 @Component({
   selector: 'app-multi-select-filter',
   imports: [
@@ -64,6 +68,9 @@ export class MultiSelectFilter implements IFilterAngularComp {
   searchText = signal('');
   readonly filterOptions = signal<FilterOption[]>([]);
   readonly selectedValues = signal<Set<string | null>>(new Set());
+  private readonly comparableSelection = computed(
+    () => new Set([...this.selectedValues()].map(comparable)),
+  );
 
   readonly filteredOptions = computed(() => {
     const searchString = this.searchText().toLowerCase();
@@ -108,6 +115,9 @@ export class MultiSelectFilter implements IFilterAngularComp {
             ? [...(options || []), { displayName: blankOptionLabel, value: null }]
             : options || [],
         );
+        // URL model may arrive before the options
+        this.selectedValues.update((values) => this.withOptionSpelling(values));
+        this.initialValues = this.withOptionSpelling(this.initialValues);
       })
       .catch((error) => {
         console.error("AG Grid Filter Error: 'valuesProvider' failed.", error);
@@ -135,10 +145,11 @@ export class MultiSelectFilter implements IFilterAngularComp {
   }
 
   doesFilterPass(params: IDoesFilterPassParams): boolean {
-    const selected = this.selectedValues();
-
-    const value = this.params.getValue(params.node);
-    return selected.has(value ?? null);
+    const selected = this.comparableSelection();
+    const value: unknown = this.params.getValue(params.node);
+    const values: unknown[] = Array.isArray(value) ? value : [value];
+    if (values.length === 0) return selected.has(null);
+    return values.some((element) => selected.has(comparable(element)));
   }
 
   getModel(): SetFilterModel | null {
@@ -169,14 +180,17 @@ export class MultiSelectFilter implements IFilterAngularComp {
   }
 
   setModel(model: SetFilterModel | null): void {
-    const newSet = new Set<string | null>();
-
-    if (model?.values) {
-      model.values.forEach((value) => newSet.add(value));
-    }
-
+    const newSet = this.withOptionSpelling(new Set(model?.values ?? []));
     this.selectedValues.set(newSet);
     this.initialValues = new Set(newSet);
+  }
+
+  // hand-written link may differ in case, checkbox must still show ticked
+  private withOptionSpelling(values: Set<string | null>): Set<string | null> {
+    const optionByComparable = new Map(
+      this.filterOptions().map((option) => [comparable(option.value), option.value]),
+    );
+    return new Set([...values].map((value) => optionByComparable.get(comparable(value)) ?? value));
   }
 
   private closePopup(): void {

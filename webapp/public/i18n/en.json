@@ -445,7 +445,9 @@
     },
     "table": {
       "details": "Details",
-      "showMeasurements": "Show measurements"
+      "showMeasurements": "Show measurements",
+      "showLiterature": "Show literature",
+      "noAbbreviation": "Experiment has no abbreviation"
     },
     "button": {
       "saveAndCreate": "Save and create new",
@@ -643,6 +645,9 @@
     },
     "category": {
       "label": "Category"
+    },
+    "keywords": {
+      "label": "Keywords"
     },
     "file": {
       "label": "File Name",

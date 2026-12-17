@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { ActivatedRoute, convertToParamMap, Params } from '@angular/router';
 import { PermissionsService } from '@core/auth/permissions.service';
 import { FulcrumDocumentResponseDto } from '@core/generated';
 import { ToastService } from '@core/notifications/toast.service';
@@ -11,10 +12,12 @@ import {
   syncStatus,
 } from '@features/fulcrum-document/testing/fulcrum-document-fixtures';
 import { provideTranslateService } from '@ngx-translate/core';
-import { WorkbenchView } from '@scion/workbench';
+import { WorkbenchRouter, WorkbenchView } from '@scion/workbench';
 import { FileDownloadService } from '@ui/file-download/file-download.service';
 import Table from '@ui/table/table';
+import { AgGridAngular } from 'ag-grid-angular';
 import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';
+import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import FulcrumDocumentTable from './fulcrum-document-table';
 
@@ -33,7 +36,7 @@ const GAS = fulcrumDocument({
   title: 'Gas transport experiment',
   authors: 'Marschall, P.',
   year: 2022,
-  keywords: ['two-phase flow'],
+  keywords: ['two-phase flow', 'Experiment HG-A'],
   file: fulcrumDocumentFile({
     fileName: 'gas.xlsx',
     contentType: 'application/vnd.ms-excel',
@@ -65,7 +68,7 @@ describe('FulcrumDocumentTable', () => {
     toast = { error: vi.fn() };
   });
 
-  async function render() {
+  function configure(params: Params = {}): void {
     TestBed.configureTestingModule({
       imports: [FulcrumDocumentTable],
       providers: [
@@ -75,8 +78,14 @@ describe('FulcrumDocumentTable', () => {
         { provide: PermissionsService, useValue: { canWriteAllExperiments: signal(false) } },
         { provide: FileDownloadService, useValue: fileDownload },
         { provide: ToastService, useValue: toast },
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap(params)) } },
+        { provide: WorkbenchRouter, useValue: { navigate: vi.fn() } },
       ],
     });
+  }
+
+  async function render(params: Params = {}) {
+    configure(params);
     const fixture = TestBed.createComponent(FulcrumDocumentTable);
     await fixture.whenStable();
     const view = new TableView(fixture);
@@ -104,6 +113,13 @@ describe('FulcrumDocumentTable', () => {
 
     await view.search('');
     expect(view.titles()).toEqual([CLAY.title, GAS.title]);
+  });
+
+  it('shows only the documents with the keyword of the filter param, ignoring case', async () => {
+    const filter = { keywords: { filterType: 'set', values: ['Experiment hg-a'] } };
+    const view = await render({ filter: JSON.stringify(filter) });
+
+    await vi.waitFor(() => expect(view.shownTitles()).toEqual([GAS.title]));
   });
 
   it('offers download and view only once a document is selected', async () => {
@@ -169,15 +185,7 @@ describe('FulcrumDocumentTable', () => {
 
   it('shows an inline error when the documents cannot be loaded', async () => {
     documentService.getDocuments.mockRejectedValue(new Error('500'));
-    TestBed.configureTestingModule({
-      imports: [FulcrumDocumentTable],
-      providers: [
-        provideTranslateService(),
-        WorkbenchView,
-        { provide: FulcrumDocumentService, useValue: documentService },
-        { provide: PermissionsService, useValue: { canWriteAllExperiments: signal(false) } },
-      ],
-    });
+    configure();
     const fixture = TestBed.createComponent(FulcrumDocumentTable);
 
     await vi.waitFor(async () => {
@@ -207,6 +215,16 @@ class TableView {
       table?.componentInstance as Table<FulcrumDocumentResponseDto> | undefined
     )?.rows();
     return (rows ?? []).map((row) => row.title);
+  }
+
+  // what the grid shows after its own filters, unlike titles()
+  shownTitles(): (string | undefined)[] {
+    const grid = this.fixture.debugElement.query(By.directive(AgGridAngular));
+    const titles: (string | undefined)[] = [];
+    (
+      grid.componentInstance as AgGridAngular<FulcrumDocumentResponseDto>
+    ).api.forEachNodeAfterFilter((node) => titles.push(node.data?.title));
+    return titles;
   }
 
   find(testId: string): HTMLButtonElement | null {

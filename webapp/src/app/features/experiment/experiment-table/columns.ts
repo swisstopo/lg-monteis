@@ -6,6 +6,10 @@ import { OrganisationService } from '@features/admin/organisatoin/services/organ
 import { OwnersCellRenderer } from '@features/experiment/owners/owners-cell-renderer';
 import { ExperimentService } from '@features/experiment/services/experiment.service';
 import {
+  experimentKeywordFilterModel,
+  fulcrumDocumentTableLink,
+} from '@features/fulcrum-document/fulcrum-document-table-link';
+import {
   experimentFilterModel,
   measurementsTableLink,
 } from '@features/measurements/measurements-table-link';
@@ -159,6 +163,20 @@ export function createColumns(
             void workbenchRouter.navigate(measurementsTableLink(experimentFilterModel(name)), {
               target: 'blank',
             });
+          },
+        },
+        {
+          labelKey: 'experiment.table.showLiterature',
+          icon: 'open_in_new',
+          disabled: ({ abbreviation }) => !abbreviation,
+          tooltipKey: 'experiment.table.noAbbreviation',
+          // blank, not auto: auto would re-filter every open fulcrum document table tab
+          run: ({ abbreviation }) => {
+            if (!abbreviation) return;
+            void workbenchRouter.navigate(
+              fulcrumDocumentTableLink(experimentKeywordFilterModel(abbreviation)),
+              { target: 'blank' },
+            );
           },
         },
       ]),
