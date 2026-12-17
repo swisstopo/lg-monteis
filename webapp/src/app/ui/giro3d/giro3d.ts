@@ -45,8 +45,17 @@ function getMeshInfo(obj: Mesh) {
   if (data['type'] === 'sensor') {
     return `type: sensor\nname: ${data['name']}\ncomment: ${data['comment']}`;
   } else {
-    let { name, value } = data['Name'];
-    return `class: ${name}\nname: ${value}`;
+    let className = data['ifcType'];
+    let infos = `class: ${className}`;
+
+    // do we have a IfcLabel?
+    let properties = data['ifcProperties'];
+    let name;
+    if ('Name' in properties) {
+      name = properties['Name']['value'];
+      infos += `\nname: ${name}`;
+    }
+    return infos;
   }
 }
 

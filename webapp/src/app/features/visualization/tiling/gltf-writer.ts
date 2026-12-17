@@ -172,7 +172,7 @@ export function writeGlb(elements: IfcElement[], elementIndices: number[]): Uint
     }
     meshes.push({
       primitives: [{ attributes, indices: indicesAccessor, material: materialIndex }],
-      extras: element.properties,
+      extras: { ifcProperties: element.properties, ifcType: element.ifcType },
     });
   }
 

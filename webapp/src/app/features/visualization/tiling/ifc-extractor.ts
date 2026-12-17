@@ -159,7 +159,7 @@ function extractOneMesh(api: IfcAPI, modelID: number, mesh: FlatMesh): RawIfcEle
 
   return {
     globalId: stringAttribute(line?.GlobalId),
-    ifcType: line?.constructor.name ?? 'IfcElement',
+    ifcType: line ? api.GetNameFromTypeCode(line.type) : 'IfcElement',
     name: stringAttribute(line?.Name),
     positions,
     normals,
