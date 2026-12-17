@@ -1,4 +1,4 @@
-<div class="metrics-panel">
+<app-table-page>
   <app-table-header
     (searchAction)="onSearch($event)"
     [canWriteConditional]="permissions.hasAnyExperimentWriteAccess()"
@@ -12,13 +12,13 @@
       @if (csvDownload.downloading()) {
         <mat-spinner diameter="16"></mat-spinner>
       } @else {
-        <mat-icon fontIcon="download"></mat-icon>
+        <mat-icon svgIcon="download"></mat-icon>
       }
       {{ 'experiment.tableHeader.download' | translate }}
     </button>
 
     <button write-action matButton="tonal" (click)="onCreate()">
-      <mat-icon fontIcon="add"></mat-icon>
+      <mat-icon svgIcon="add"></mat-icon>
       {{ 'experiment.tableHeader.create' | translate }}
     </button>
 
@@ -28,7 +28,7 @@
       [disabled]="!canEditSelected()"
       (click)="onEdit()"
     >
-      <mat-icon fontIcon="edit"></mat-icon>
+      <mat-icon svgIcon="edit"></mat-icon>
       {{ 'experiment.tableHeader.edit' | translate }}
     </button>
 
@@ -38,7 +38,7 @@
       [disabled]="selectedExperimentId() === undefined"
       (click)="onView()"
     >
-      <mat-icon fontIcon="visibility"></mat-icon>
+      <mat-icon svgIcon="view"></mat-icon>
       {{ 'experiment.tableHeader.view' | translate }}
     </button>
   </app-table-header>
@@ -46,7 +46,7 @@
     <app-inline-message [message]="'experiment.error.connection' | translate"></app-inline-message>
   } @else {
     <app-table
-      class="custom-grid"
+      fill
       [checkboxes]="true"
       [multiple]="false"
       [columns]="wrappedCols"
@@ -59,4 +59,4 @@
     >
     </app-table>
   }
-</div>
+</app-table-page>

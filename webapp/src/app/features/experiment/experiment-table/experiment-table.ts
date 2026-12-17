@@ -21,6 +21,7 @@ import { WorkbenchView } from '@scion/workbench';
 import { FormDialogService } from '@ui/dialog/form-dialog.service';
 import { InlineMessage } from '@ui/inline-message/inline-message';
 import { TableHeader } from '@ui/table-header/table-header';
+import { TablePage } from '@ui/table-page/table-page';
 import { createCsvDownload } from '@ui/table/csv-download';
 import { createPagedDatasource } from '@ui/table/paged-datasource.factory';
 import Table from '@ui/table/table';
@@ -36,11 +37,11 @@ import { createColumns } from './columns';
     MatProgressSpinner,
     TranslatePipe,
     Table,
+    TablePage,
     InlineMessage,
   ],
   providers: [DatePipe],
   templateUrl: './experiment-table.html',
-  styleUrl: './experiment-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class ExperimentTable {
@@ -78,7 +79,6 @@ export default class ExperimentTable {
   });
 
   protected readonly gridOptions: GridOptions<ExperimentResponseDto> = {
-    domLayout: 'normal',
     autoSizeStrategy: {
       type: 'fitCellContents',
       scaleUpToFitGridWidth: true,

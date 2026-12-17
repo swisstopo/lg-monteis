@@ -95,8 +95,7 @@ src/
 │
 ├── config/                         <-- Application composition and framework integration
 │   ├── routes.config.ts
-│   ├── workbench.config.ts
-│   └── icon-provider.ts
+│   └── workbench.config.ts
 │
 ├── core/                           <-- Application-wide infrastructure and generated artifacts
 │   ├── api/                        <-- OpenAPI generated clients
@@ -108,13 +107,13 @@ src/
 │   └── measurements/
 │       ├── measurements.routes.ts
 │       ├── measurements-overview/
-│       ├── measurements-menu/
 │       ├── measurements-table/
 │       ├── measurements-visualization/
 │       └── services/
 │
 ├── ui/                             <-- Reusable UI building blocks and wrappers
 │   ├── table/                      <-- AG Grid wrapper
+│   ├── menus/                      <-- Menus of the navigation bar
 │   ├── route-button/               <-- Workbench navigation button
 │   └── ...
 │

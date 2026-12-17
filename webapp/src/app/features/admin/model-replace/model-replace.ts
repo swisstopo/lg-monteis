@@ -1,14 +1,15 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, OnDestroy, signal } from '@angular/core';
 import { form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatError } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { ToastService } from '@core/notifications/toast.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkbenchView } from '@scion/workbench';
+import { SidePanelLayout } from '@ui/side-panel-layout/side-panel-layout';
 import { firstValueFrom } from 'rxjs';
 import { Vector3 } from 'three';
 
@@ -35,10 +36,10 @@ const TILING_CONFIG: TilingConfig = {
     FormRoot,
     MatButtonModule,
     MatCheckboxModule,
-    MatChipsModule,
     MatError,
     MatIconModule,
     MatProgressSpinner,
+    SidePanelLayout,
     TranslatePipe,
   ],
   templateUrl: './model-replace.html',
@@ -47,6 +48,7 @@ const TILING_CONFIG: TilingConfig = {
 export default class ModelReplace implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly translateService = inject(TranslateService);
+  private readonly toastService = inject(ToastService);
 
   protected readonly uploadModel = signal<{
     ifcFile: File | null;
@@ -56,6 +58,7 @@ export default class ModelReplace implements OnDestroy {
     this.uploadModel,
     (model) => {
       required(model.ifcFile);
+      required(model.consent);
     },
     {
       submission: {
@@ -67,6 +70,7 @@ export default class ModelReplace implements OnDestroy {
     },
   );
 
+  protected readonly dragging = signal(false);
   protected readonly busy = signal(false);
   protected readonly statusMessage = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
@@ -86,15 +90,28 @@ export default class ModelReplace implements OnDestroy {
   protected selectFile(fileInput: HTMLInputElement): void {
     const ifcFile = fileInput.files?.[0] ?? null;
     fileInput.value = '';
+    this.setIfcFile(ifcFile);
+  }
+
+  protected dropFile(event: DragEvent): void {
+    // the browser would open the file otherwise
+    event.preventDefault();
+    this.dragging.set(false);
+    this.setIfcFile(event.dataTransfer?.files[0] ?? null);
+  }
+
+  /** The `accept` of the file input holds neither for a drop nor for "all files" in the dialog. */
+  private setIfcFile(file: File | null): void {
+    if (!file) return;
+    const isIfc = file.name.toLowerCase().endsWith('.ifc');
+    this.errorMessage.set(
+      isIfc ? null : this.translateService.translate('modelReplace.error.fileType')(),
+    );
+    if (isIfc) this.setFile(file);
+  }
+
+  protected setFile(ifcFile: File | null): void {
     this.uploadModel.update((model) => ({ ...model, ifcFile }));
-  }
-
-  removeFile() {
-    this.uploadModel.update((model) => ({ ...model, ifcFile: null }));
-  }
-
-  get selectedFile(): File | null {
-    return this.uploadModel().ifcFile;
   }
 
   /**
@@ -107,11 +124,21 @@ export default class ModelReplace implements OnDestroy {
     this.busy.set(true);
     this.statusMessage.set(this.translateService.translate('modelReplace.status.reading')());
 
-    return ifcFile
-      .arrayBuffer()
-      .then((buffer) => this.runTilingWorker(buffer))
-      .catch((error) => this.fail(error.message))
-      .then(() => this.statusMessage.set(null));
+    try {
+      await this.runTilingWorker(await ifcFile.arrayBuffer());
+    } catch (error) {
+      console.error('Replacing the 3D model failed', error);
+      this.errorMessage.set(
+        this.translateService.translate(
+          error instanceof HttpErrorResponse
+            ? 'modelReplace.error.upload'
+            : 'modelReplace.error.tiling',
+        )(),
+      );
+    } finally {
+      this.statusMessage.set(null);
+      this.busy.set(false);
+    }
   }
 
   private async runTilingWorker(ifcBytes: ArrayBuffer): Promise<void> {
@@ -141,16 +168,14 @@ export default class ModelReplace implements OnDestroy {
               .catch(reject);
             break;
           case 'error':
-            this.fail(data.message);
             this.disposeTilingWorker();
-            reject();
+            reject(new Error(data.message));
             break;
         }
       };
       worker.onerror = (event: ErrorEvent) => {
-        this.fail(event.message || 'Tiling worker crashed');
         this.disposeTilingWorker();
-        reject();
+        reject(new Error(event.message || 'Tiling worker crashed'));
       };
 
       const request: TilingWorkerRequest = { ifcBytes, config: TILING_CONFIG };
@@ -172,23 +197,14 @@ export default class ModelReplace implements OnDestroy {
       formData.append('files', new Blob([file.data]), file.name);
     }
 
-    try {
-      await firstValueFrom(this.http.post(TILE_UPLOAD_URL, formData));
-      // TODO reload 3d scene?
-      this.statusMessage.set(
-        skippedCount > 0
-          ? this.translateService.translate('modelReplace.status.done-with-skipped', {
-              skippedCount: `${skippedCount}`,
-            })()
-          : this.translateService.translate('modelReplace.status.done')(),
-      );
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  private fail(error: unknown): void {
-    this.errorMessage.set(error instanceof Error ? error.message : String(error));
-    this.busy.set(false);
+    await firstValueFrom(this.http.post(TILE_UPLOAD_URL, formData));
+    // TODO reload 3d scene?
+    this.toastService.success(
+      skippedCount > 0
+        ? this.translateService.translate('modelReplace.status.done-with-skipped', {
+            skippedCount: `${skippedCount}`,
+          })()
+        : this.translateService.translate('modelReplace.status.done')(),
+    );
   }
 }

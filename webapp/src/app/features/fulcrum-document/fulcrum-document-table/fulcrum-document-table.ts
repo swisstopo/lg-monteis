@@ -18,9 +18,9 @@ import { WorkbenchView } from '@scion/workbench';
 import { FileDownloadService } from '@ui/file-download/file-download.service';
 import { InlineMessage } from '@ui/inline-message/inline-message';
 import { TableHeader } from '@ui/table-header/table-header';
+import { TablePage } from '@ui/table-page/table-page';
 import Table from '@ui/table/table';
 import { UrlFilter } from '@ui/table/url-filter';
-import { GridOptions } from 'ag-grid-community';
 import { createColumns } from './columns';
 import { matchesSearch } from './search';
 
@@ -30,6 +30,7 @@ import { matchesSearch } from './search';
     TableHeader,
     TranslatePipe,
     Table,
+    TablePage,
     InlineMessage,
     FulcrumSync,
     MatButton,
@@ -37,7 +38,6 @@ import { matchesSearch } from './search';
     UrlFilter,
   ],
   templateUrl: './fulcrum-document-table.html',
-  styleUrl: './fulcrum-document-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class FulcrumDocumentTable {
@@ -64,8 +64,6 @@ export default class FulcrumDocumentTable {
     const term = this.searchTerm();
     return this.documents.value().filter((document) => matchesSearch(document, term));
   });
-
-  protected readonly gridOptions: GridOptions<FulcrumDocumentResponseDto> = { domLayout: 'normal' };
 
   constructor() {
     effect(() => {

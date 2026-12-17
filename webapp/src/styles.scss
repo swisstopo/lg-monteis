@@ -4,14 +4,12 @@
 @use 'typography';
 @use 'fonts';
 @use 'workbench';
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded');
 
 // styleguide (Figma "Styling Farben")
 $styleguide-primary: #446bbd;
 $styleguide-secondary: #686868;
 $styleguide-highlight: #d0e2ff;
 $styleguide-light-background: #f4f4f4;
-$styleguide-inactive-tab-border: #e4e2e1;
 $styleguide-red: #c20009;
 $styleguide-orange: #b26200;
 $styleguide-green: #288703;
@@ -128,10 +126,6 @@ body {
       outlined-label-text-size: var(--mat-sys-title-medium-size),
       outlined-label-text-tracking: var(--mat-sys-title-medium-tracking),
       outlined-label-text-weight: var(--mat-sys-title-medium-weight),
-      protected-label-text-font: var(--mat-sys-title-medium-font),
-      protected-label-text-size: var(--mat-sys-title-medium-size),
-      protected-label-text-tracking: var(--mat-sys-title-medium-tracking),
-      protected-label-text-weight: var(--mat-sys-title-medium-weight),
       // Primary button: matButton="filled"
       filled-hover-state-layer-opacity: 0,
       filled-disabled-container-color: var(--app-disabled-background-color),
@@ -164,8 +158,6 @@ body {
     )
   );
 
-  // MON-181: dialog titles are MONT_h1, Material's default is headline-small
-  --mat-dialog-headline-padding: 11px 23px 33px;
   @include mat.dialog-overrides(
     (
       subhead-font: var(--mat-sys-title-large-font),
@@ -247,7 +239,27 @@ h3 {
   }
 }
 
-// Nav-Button: full width menu entry with a left aligned label, grey on hover.
+.mat-mdc-dialog-actions {
+  gap: 1rem;
+}
+
+// an inline svg gets the line height below it, which lifts the icon in buttons
+.mat-icon svg {
+  display: block;
+}
+
+// error icon in every invalid field
+.mat-form-field-invalid .mat-mdc-form-field-flex::after {
+  content: '';
+  flex: none;
+  width: 24px;
+  height: 24px;
+  align-self: center;
+  margin-inline-start: 8px;
+  background-color: var(--mat-sys-error);
+  mask: url('/icons/warning.svg') center / contain no-repeat;
+}
+
 // `.mat-mdc-button` is needed to outrank Material's centered button layout
 .navigation-button.mat-mdc-button {
   display: flex;

@@ -156,7 +156,7 @@ export function createColumns(
       ...rowActionsColumn<ExperimentResponseDto>([
         {
           labelKey: 'experiment.table.showMeasurements',
-          icon: 'open_in_new',
+          icon: 'text-link--analysis',
           // blank, not auto: auto would re-filter every open measurement table tab
           run: ({ name }) => {
             if (!name) return;
@@ -167,7 +167,7 @@ export function createColumns(
         },
         {
           labelKey: 'experiment.table.showLiterature',
-          icon: 'open_in_new',
+          icon: 'ibm-watson--knowledge-studio',
           disabled: ({ abbreviation }) => !abbreviation,
           tooltipKey: 'experiment.table.noAbbreviation',
           // blank, not auto: auto would re-filter every open fulcrum document table tab

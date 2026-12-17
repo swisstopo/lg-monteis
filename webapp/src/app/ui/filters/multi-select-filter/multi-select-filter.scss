@@ -27,13 +27,6 @@
   box-sizing: border-box;
 }
 
-/*
- * Ensure the inner layout of the mat-checkbox spans the full width.
- */
-.mat-menu-item .mat-checkbox-layout {
-  width: 100%;
-}
-
 .filter-options-list {
   min-height: 85px;
   max-height: 300px; /* Adjust as needed */

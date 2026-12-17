@@ -78,6 +78,7 @@ jobs:
 
   verify-fulcrum-spec:
     name: Fulcrum Spec In Sync
+    needs: warmup-caches
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7

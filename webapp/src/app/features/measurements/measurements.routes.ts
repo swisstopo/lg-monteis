@@ -6,10 +6,6 @@ export const MEASUREMENTS_ROUTES: Routes = [
     loadComponent: () => import('./measurements-overview/measurements-overview'),
   },
   {
-    path: 'measurements-menu',
-    loadComponent: () => import('./measurements-menu/measurements-menu'),
-  },
-  {
     path: 'measurements-table',
     loadComponent: () => import('./measurements-table/measurements-table'),
   },

@@ -3,11 +3,6 @@ import { MatIcon } from '@angular/material/icon';
 
 export type InlineMessageSeverity = 'error' | 'warning';
 
-const ICONS: Record<InlineMessageSeverity, string> = {
-  error: 'error_outline',
-  warning: 'warning',
-};
-
 const ROLES: Record<InlineMessageSeverity, 'alert' | 'status'> = {
   error: 'alert',
   warning: 'status',
@@ -25,6 +20,5 @@ export class InlineMessage {
   readonly message = input.required<string>();
   readonly severity = input<InlineMessageSeverity>('error');
 
-  protected readonly icon = computed(() => ICONS[this.severity()]);
   protected readonly role = computed(() => ROLES[this.severity()]);
 }

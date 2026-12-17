@@ -24,7 +24,7 @@ describe('ToastService', () => {
         message: 'This is good',
         header: 'Good title',
         classname: 'snackbar-success',
-        icon: 'check_circle',
+        icon: 'checkmark--filled',
       },
     ]);
   });
@@ -37,7 +37,7 @@ describe('ToastService', () => {
         message: 'This is not so good',
         header: 'Not so good title',
         classname: 'snackbar-warning',
-        icon: 'warning',
+        icon: 'warning--filled',
       },
     ]);
   });
@@ -50,7 +50,7 @@ describe('ToastService', () => {
         message: 'This is bad',
         header: 'Bad title',
         classname: 'snackbar-error',
-        icon: 'error',
+        icon: 'warning--filled',
       },
     ]);
   });

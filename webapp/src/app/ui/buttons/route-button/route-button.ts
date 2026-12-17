@@ -43,6 +43,7 @@ function linkToOpenView(view: WorkbenchView): Link {
   selector: 'app-route-button',
   imports: [WorkbenchRouterLinkDirective, MatButton, MatIcon],
   templateUrl: './route-button.html',
+  styles: ':host { display: block; }',
 })
 export class RouteButton {
   route = input.required<string[]>();

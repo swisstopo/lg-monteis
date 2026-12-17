@@ -3,10 +3,6 @@ import { ADMIN, authorizationGuard, writeExperiment } from '@core/auth/authoriza
 
 export const NOTIFICATION_ROUTES: Routes = [
   {
-    path: 'monitoring-menu',
-    loadComponent: () => import('./monitoring-menu/monitoring-menu'),
-  },
-  {
     path: 'monitoring/closely-monitored',
     canActivate: [authorizationGuard(ADMIN)],
     loadComponent: () => import('./closely-monitored-page/closely-monitored-page'),
