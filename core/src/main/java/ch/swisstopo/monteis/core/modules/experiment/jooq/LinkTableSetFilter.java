@@ -53,7 +53,7 @@ record LinkTableSetFilter(
     Map<String, FilterModelItem> otherColumns = new HashMap<>(request.filterModel());
     otherColumns.remove(column);
     return new PagedRequest(
-        request.startRow(), request.endRow(), request.sortModel(), otherColumns);
+        request.startRow(), request.endRow(), request.sortModel(), otherColumns, request.search());
   }
 
   private Condition condition(FilterModelItem filter) {
