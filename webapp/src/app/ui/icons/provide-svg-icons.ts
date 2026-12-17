@@ -6,7 +6,7 @@ import { DomSanitizer } from '@angular/platform-browser';
  * The icons of `public/icons`, from the IBM Carbon Design System (Apache-2.0) under their original
  * names: https://github.com/carbon-design-system/carbon/tree/main/packages/icons/src/svg/32
  */
-const SVG_ICONS = [
+export const SVG_ICONS = [
   'add',
   'checkmark--filled',
   'close',

@@ -48,7 +48,7 @@ describe('addMonitoringMenu', () => {
     expect(layout.addPart).toHaveBeenCalledWith(
       'monitoring-menu',
       { dockTo: 'left-top' },
-      { label: '%menu.monitoring', icon: 'app.monitoring' },
+      { label: '%menu.monitoring', icon: 'cloud--monitoring' },
     );
     expect(layout.navigatePart).toHaveBeenCalledWith('monitoring-menu', ['monitoring-menu']);
   });

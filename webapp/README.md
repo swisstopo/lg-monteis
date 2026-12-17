@@ -95,8 +95,7 @@ src/
 │
 ├── config/                         <-- Application composition and framework integration
 │   ├── routes.config.ts
-│   ├── workbench.config.ts
-│   └── icon-provider.ts
+│   └── workbench.config.ts
 │
 ├── core/                           <-- Application-wide infrastructure and generated artifacts
 │   ├── api/                        <-- OpenAPI generated clients
