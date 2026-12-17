@@ -46,9 +46,9 @@ public class PagedRequestParser {
   }
 
   /**
-   * Parses a CSV export request: same sortModel/filterModel/search shape as {@link #parse}, but
-   * capped at the configured export row limit instead of the grid's page-size cap - an export has
-   * no client-driven startRow/endRow, so it always starts at 0.
+   * Parses a CSV export request: same sortModel/filterModel shape as {@link #parse}, but capped
+   * at the configured export row limit instead of the grid's page-size cap - an export has no
+   * client-driven startRow/endRow, so it always starts at 0.
    */
   public PagedRequest parseForExport(RawExportRequest raw) {
     return new PagedRequest(

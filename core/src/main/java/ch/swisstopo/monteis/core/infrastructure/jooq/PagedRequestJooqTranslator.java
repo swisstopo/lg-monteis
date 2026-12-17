@@ -4,6 +4,7 @@ import ch.swisstopo.monteis.core.infrastructure.exception.InvalidPagedRequestExc
 import ch.swisstopo.monteis.core.infrastructure.query.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +24,6 @@ import org.jspecify.annotations.Nullable;
 public final class PagedRequestJooqTranslator {
 
   private static final int MIN_SEARCH_TERM_LENGTH = 3;
-  private static final char LIKE_ESCAPE = '\\';
 
   private PagedRequestJooqTranslator() {}
 
@@ -44,13 +44,6 @@ public final class PagedRequestJooqTranslator {
     return new JooqPageCriteria(condition, sortFields);
   }
 
-  /**
-   * Builds a multi-term case-insensitive substring condition across the given fields:
-   * - Terms are split by whitespace or '+' and trimmed.
-   * - Only terms with at least 3 characters are applied.
-   * - Within each term, at least one field must match (OR).
-   * - Across terms, every active term must match (AND).
-   */
   public static Condition quickSearchCondition(
       @Nullable String search, List<Field<?>> searchableFields) {
     if (search == null
@@ -60,45 +53,18 @@ public final class PagedRequestJooqTranslator {
       return DSL.noCondition();
     }
 
-    List<String> terms =
-        List.of(search.trim().split("[+\\s]+")).stream()
-            .map(String::trim)
-            .filter(term -> term.length() >= MIN_SEARCH_TERM_LENGTH)
-            .toList();
-
-    if (terms.isEmpty()) {
-      return DSL.noCondition();
-    }
-
-    List<Field<String>> textFields =
+    List<Field<String>> fields =
         searchableFields.stream().map(field -> field.cast(String.class)).toList();
 
-    Condition allTermsCondition = DSL.noCondition();
-    for (String term : terms) {
-      String pattern = "%" + escapeLikePattern(term) + "%";
-      Condition anyFieldForTerm = DSL.falseCondition();
-      for (Field<String> textField : textFields) {
-        anyFieldForTerm =
-            anyFieldForTerm.or(
-                DSL.condition(
-                    "{0} ILIKE {1} ESCAPE {2}",
-                    textField, DSL.inline(pattern), DSL.inline(String.valueOf(LIKE_ESCAPE))));
-      }
-      allTermsCondition = allTermsCondition.and(anyFieldForTerm);
-    }
-    return allTermsCondition;
-  }
+    // TODO: split with + or white space will refactor one out
+    Condition[] termConditions =
+        Arrays.stream(search.trim().split("[+\\s]+"))
+            .map(String::trim)
+            .filter(term -> term.length() >= MIN_SEARCH_TERM_LENGTH)
+            .map(term -> DSL.or(fields.stream().map(f -> f.containsIgnoreCase(term)).toList()))
+            .toArray(Condition[]::new);
 
-  private static String escapeLikePattern(String raw) {
-    StringBuilder escaped = new StringBuilder(raw.length());
-    for (int i = 0; i < raw.length(); i++) {
-      char c = raw.charAt(i);
-      if (c == LIKE_ESCAPE || c == '%' || c == '_') {
-        escaped.append(LIKE_ESCAPE);
-      }
-      escaped.append(c);
-    }
-    return escaped.toString();
+    return termConditions.length == 0 ? DSL.noCondition() : DSL.and(termConditions);
   }
 
   private static Collection<SortField<?>> toSortFields(
@@ -151,6 +117,9 @@ public final class PagedRequestJooqTranslator {
   }
 
   private static Condition numberCondition(Field<?> raw, NumberFilterModel model) {
+    // Cast rather than an unchecked (Field<Double>) cast: the underlying column may be any
+    // numeric type (Integer, Double, ...) depending on the module, and .cast() coerces it to
+    // Double at the SQL level regardless, instead of failing at bind time on a type mismatch.
     Field<Double> field = raw.cast(Double.class);
     return switch (model.type()) {
       case AgGridFilter.EQUALS -> field.eq(model.filter());
@@ -195,6 +164,9 @@ public final class PagedRequestJooqTranslator {
       return DSL.falseCondition();
     }
 
+    // Mirrors ag-grid's own Set Filter convention: a null entry in `values` means "match blank
+    // (null) cells" - e.g. MultiSelectFilter's "No Main Experiment" pseudo-option for a sensor
+    // with no main experiment.
     List<String> nonNullValues = values.stream().filter(Objects::nonNull).toList();
     boolean includeBlanks = nonNullValues.size() != values.size();
 
@@ -213,6 +185,7 @@ public final class PagedRequestJooqTranslator {
     static final String IN_RANGE = "inRange";
     static final String BLANK = "blank";
     static final String NOT_BLANK = "notBlank";
+    // text specific
     static final String CONTAINS = "contains";
     static final String NOT_CONTAINS = "notContains";
     static final String STARTS_WITH = "startsWith";

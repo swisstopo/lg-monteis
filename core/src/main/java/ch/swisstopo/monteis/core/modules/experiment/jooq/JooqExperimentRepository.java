@@ -74,8 +74,6 @@ public class JooqExperimentRepository implements ExperimentRepository {
           .where(EXPERIMENT_ORGANISATION.EXPERIMENT_ID.eq(EXPERIMENTS.ID))
           .asField();
 
-  // Package-private (not private): also reused by JooqExperimentCsvExportQueryRepository so quick
-  // search matches the same searchable fields across grid and CSV export.
   static final List<Field<?>> SEARCHABLE_FIELDS =
       List.of(
           EXPERIMENTS.NAME,

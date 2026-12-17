@@ -2,12 +2,14 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
@@ -25,6 +27,7 @@ import { createCsvDownload } from '@ui/table/csv-download';
 import { createPagedDatasource } from '@ui/table/paged-datasource.factory';
 import Table from '@ui/table/table';
 import { GridApi, GridOptions } from 'ag-grid-community';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { createColumns } from './columns';
 
 @Component({
@@ -50,9 +53,12 @@ export default class ExperimentTable {
   private readonly organisationService = inject(OrganisationService);
   private readonly translateService = inject(TranslateService);
   private readonly view = inject(WorkbenchView);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly permissions = inject(PermissionsService);
 
+  private readonly searchInput$ = new Subject<string>();
   readonly searchTerm = signal<string>('');
+  private initializedSearch = false;
 
   private readonly organisationNames = computed(
     () => new Map(this.organisationService.allOrganisations().map((o) => [o.id, o.name])),
@@ -60,6 +66,7 @@ export default class ExperimentTable {
   protected readonly wrappedCols = createColumns(
     this.datePipe,
     (id) => this.organisationNames().get(id) ?? id,
+    () => this.searchTerm(),
   );
   protected readonly selectedExperimentId = signal<string | undefined>(undefined);
   protected readonly canEditSelected = computed(() => {
@@ -72,7 +79,7 @@ export default class ExperimentTable {
   protected readonly csvDownload = createCsvDownload({
     gridApi: this.gridApi,
     fetchCsv: (sortModel, filterModel) =>
-      this.experimentService.getExperimentsCsv(sortModel, filterModel),
+      this.experimentService.getExperimentsCsv(sortModel, filterModel, this.searchTerm()),
     fileName: 'experiments.csv',
     failedMessageKey: 'experiment.error.downloadFailed',
   });
@@ -91,12 +98,16 @@ export default class ExperimentTable {
   };
 
   protected readonly datasource = createPagedDatasource(
-    (params) => this.experimentService.getExperiments(params),
+    (params) => this.experimentService.getExperiments(params, this.searchTerm()),
     this.totalCount,
     this.loadError,
   );
 
   constructor() {
+    this.searchInput$
+      .pipe(debounceTime(250), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((term) => this.searchTerm.set(term));
+
     // SCION Workbench: Dynamically update the tab title whenever the data changes
     effect(() => {
       this.view.title = this.translateService.translate('tab.experiment')();
@@ -106,6 +117,15 @@ export default class ExperimentTable {
     effect(() => {
       this.organisationNames();
       untracked(() => this.gridApi()?.refreshCells({ force: true }));
+    });
+
+    effect(() => {
+      this.searchTerm();
+      if (!this.initializedSearch) {
+        this.initializedSearch = true;
+        return;
+      }
+      untracked(() => this.gridApi()?.refreshInfiniteCache());
     });
 
     // the infinite row model has no way to notice a save in the dialog, so the visible pages are
@@ -144,7 +164,7 @@ export default class ExperimentTable {
   }
 
   onSearch(term: string): void {
-    this.searchTerm.set(term);
+    this.searchInput$.next(term);
   }
 
   protected getExperimentRowId = (row: ExperimentResponseDto): string => String(row.id);

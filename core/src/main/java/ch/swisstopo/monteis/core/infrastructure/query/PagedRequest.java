@@ -5,10 +5,10 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Generic ag-grid Infinite Row Model request: a page (startRow/endRow), an optional sort model,
- * an optional filter model, and an optional quick-search string. Framework/DB-agnostic on purpose
- * so it can sit in a module's *Query interface without leaking jOOQ; translation to jOOQ
- * Condition/SortField happens only in the jOOQ repository layer.
+ * Generic ag-grid Infinite Row Model request: a page (startRow/endRow), an optional sort model
+ * and an optional filter model. Framework/DB-agnostic on purpose so it can sit in a module's
+ * *Query interface without leaking jOOQ; translation to jOOQ Condition/SortField happens only in
+ * the jOOQ repository layer.
  */
 public record PagedRequest(
     int startRow,
