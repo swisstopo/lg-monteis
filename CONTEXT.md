@@ -81,8 +81,12 @@ _Avoid_: member (alone), Empfänger-Kandidat
 ## Documents from Fulcrum
 
 **Fulcrum Document**:
-A document from the Mont Terri literature that is maintained in Fulcrum and marked for MONTEIS, made up of its metadata (number, title, authors, year, category, keywords) and exactly one file; it only exists in MONTEIS once that file was copied, and it belongs to no Experiment; every signed-in user can see it.
+A document from the Mont Terri literature that is maintained in Fulcrum and marked for MONTEIS, made up of its metadata (number, title, authors, year, category, keywords) and exactly one file; it only exists in MONTEIS once that file was copied, and it belongs to no Experiment, it only names Experiments in its keywords; every signed-in user can see it.
 _Avoid_: Fulcrum entry, literature reference, citation, Experiment document, Document (alone)
+
+**Experiment literature**:
+The Fulcrum Documents whose keywords name an Experiment's abbreviation as `Experiment <abbreviation>`, ignoring case; an Experiment without an abbreviation has none, and an Experiment's literature does not include that of its sub-Experiments (`FE` vs `FE-M`).
+_Avoid_: Experiment documents, related literature
 
 **Attachment**:
 Fulcrum's term for a file it holds; when Fulcrum lists several for one Fulcrum Document, the first one is taken.
