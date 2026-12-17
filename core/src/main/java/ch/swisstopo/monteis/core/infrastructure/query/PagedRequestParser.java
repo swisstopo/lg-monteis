@@ -3,6 +3,7 @@ package ch.swisstopo.monteis.core.infrastructure.query;
 import ch.swisstopo.monteis.core.infrastructure.exception.InvalidPagedRequestException;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
@@ -40,29 +41,41 @@ public class PagedRequestParser {
         raw.startRow(),
         raw.endRow(),
         parseSortModel(raw.sortModel()),
-        parseFilterModel(raw.filterModel()));
+        parseFilterModel(raw.filterModel()),
+        normalizeSearch(raw.search()));
   }
 
   /**
-   * Parses a CSV export request: same sortModel/filterModel shape as {@link #parse}, but capped
-   * at the configured export row limit instead of the grid's page-size cap - an export has no
-   * client-driven startRow/endRow, so it always starts at 0.
+   * Parses a CSV export request: same sortModel/filterModel/search shape as {@link #parse}, but
+   * capped at the configured export row limit instead of the grid's page-size cap - an export has
+   * no client-driven startRow/endRow, so it always starts at 0.
    */
   public PagedRequest parseForExport(RawExportRequest raw) {
     return new PagedRequest(
-        0, csvExportMaxRows, parseSortModel(raw.sortModel()), parseFilterModel(raw.filterModel()));
+        0,
+        csvExportMaxRows,
+        parseSortModel(raw.sortModel()),
+        parseFilterModel(raw.filterModel()),
+        normalizeSearch(raw.search()));
   }
 
-  private List<SortModelItem> parseSortModel(String sortModel) {
+  private List<SortModelItem> parseSortModel(@Nullable String sortModel) {
     return sortModel == null || sortModel.isBlank()
         ? List.of()
         : readValue(sortModel, new TypeReference<>() {});
   }
 
-  private Map<String, FilterModelItem> parseFilterModel(String filterModel) {
+  private Map<String, FilterModelItem> parseFilterModel(@Nullable String filterModel) {
     return filterModel == null || filterModel.isBlank()
         ? Map.of()
         : readValue(filterModel, new TypeReference<>() {});
+  }
+
+  private static @Nullable String normalizeSearch(@Nullable String rawSearch) {
+    if (rawSearch == null || rawSearch.isBlank()) {
+      return null;
+    }
+    return rawSearch.trim();
   }
 
   private <T> T readValue(String json, TypeReference<T> type) {
