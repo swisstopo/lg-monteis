@@ -445,7 +445,9 @@
     },
     "table": {
       "details": "Details",
-      "showMeasurements": "Show measurements"
+      "showMeasurements": "Show measurements",
+      "showLiterature": "Show literature",
+      "noAbbreviation": "Experiment has no abbreviation"
     },
     "button": {
       "saveAndCreate": "Save and create new",
