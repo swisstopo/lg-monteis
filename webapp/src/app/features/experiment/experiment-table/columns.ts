@@ -15,16 +15,40 @@ import { MultiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-
 import { CopyCellRenderer } from '@ui/table/copy-cell-renderer/copy-cell-renderer';
 import { rowActionsColumn } from '@ui/table/row-actions-cell-renderer/row-actions-cell-renderer';
 import { TableColumn } from '@ui/table/table.types';
+import { ICellRendererParams } from 'ag-grid-community';
+import { HighlightTextCellParams, HighlightTextCellRenderer } from './highlight-text-cell.renderer';
 import StatusEnum = ExperimentResponseDto.StatusEnum;
 
 export function createColumns(
   datePipe: DatePipe,
   organisationName: (id: string) => string,
+  getSearchQuery: () => string = () => '',
 ): TableColumn<ExperimentResponseDto>[] {
   const translateService = inject(TranslateService);
   const experimentService = inject(ExperimentService);
   const organisationService = inject(OrganisationService);
   const workbenchRouter = inject(WorkbenchRouter);
+
+  const highlightParams = (
+    getDisplayText?: (params: ICellRendererParams) => string,
+  ): HighlightTextCellParams =>
+    ({
+      getSearchQuery,
+      ...(getDisplayText ? { getDisplayText } : {}),
+    }) as HighlightTextCellParams;
+
+  const formatStatus = (value: unknown): string => {
+    switch (value) {
+      case StatusEnum.Active:
+        return translateService.translate('experiment.status.option.active.label')();
+      case StatusEnum.Historic:
+        return translateService.translate('experiment.status.option.historic.label')();
+      case StatusEnum.Upcoming:
+        return translateService.translate('experiment.status.option.upcoming.label')();
+      default:
+        return value != null ? String(value) : '';
+    }
+  };
 
   return [
     {
@@ -32,30 +56,25 @@ export function createColumns(
       headerName: translateService.translate('experiment.name.label')(),
       sortable: true,
       filter: 'agTextColumnFilter',
+      cellRenderer: HighlightTextCellRenderer,
+      cellRendererParams: highlightParams(),
     },
     {
       field: 'abbreviation',
       headerName: translateService.translate('experiment.abbreviation.label')(),
       sortable: true,
       filter: 'agTextColumnFilter',
+      cellRenderer: HighlightTextCellRenderer,
+      cellRendererParams: highlightParams(),
     },
     {
       field: 'status',
       headerName: translateService.translate('experiment.status.label')(),
       sortable: true,
       filter: MultiSelectFilter,
-      valueFormatter: (params) => {
-        switch (params.value) {
-          case StatusEnum.Active:
-            return translateService.translate('experiment.status.option.active.label')();
-          case StatusEnum.Historic:
-            return translateService.translate('experiment.status.option.historic.label')();
-          case StatusEnum.Upcoming:
-            return translateService.translate('experiment.status.option.upcoming.label')();
-          default:
-            return params.value ?? '';
-        }
-      },
+      valueFormatter: (params) => formatStatus(params.value),
+      cellRenderer: HighlightTextCellRenderer,
+      cellRendererParams: highlightParams((params) => formatStatus(params.value)),
       filterParams: {
         valuesProvider: () =>
           Promise.resolve([
@@ -93,6 +112,8 @@ export function createColumns(
       headerName: translateService.translate('experiment.sensorCount.label')(),
       sortable: true,
       filter: 'agNumberColumnFilter',
+      cellRenderer: HighlightTextCellRenderer,
+      cellRendererParams: highlightParams(),
     },
     {
       // names live in Keycloak, the backend can filter by owner id but not sort by name
@@ -131,6 +152,10 @@ export function createColumns(
       // sorted like the backend sorts the column, by the alphabetically first organisation
       valueFormatter: (params) => sortedNames(params.value, organisationName),
       tooltip: (params) => sortedNames(params.value, organisationName),
+      cellRenderer: HighlightTextCellRenderer,
+      cellRendererParams: highlightParams((params) =>
+        sortedNames(params.value as string[] | undefined, organisationName),
+      ),
     },
     {
       field: 'comment',
@@ -140,6 +165,8 @@ export function createColumns(
       tooltip: (params) => params.value,
       width: 450,
       suppressAutoSize: true,
+      cellRenderer: HighlightTextCellRenderer,
+      cellRendererParams: highlightParams(),
     },
     {
       field: 'id',
