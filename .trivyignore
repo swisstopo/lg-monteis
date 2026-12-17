@@ -2,7 +2,7 @@
 # It is prohibited to ignore CVEs from source code dependencies, use with caution!
 
 # Waiting for Paketo buildpacks to ship a builder built against a patched Go
-# (currently on Go 1.26.8 / 1.27.1 via paketobuildpacks/builder-jammy-java-tiny, which is
+# (currently on Go 1.27.4, fixed in 1.27.5, via paketobuildpacks/builder-jammy-java-tiny, which is
 # already unpinned/latest — there is no newer builder to bump to yet). These are
 # HIGH CVEs in the Go stdlib used by the CNB lifecycle/buildpack helper binaries
 # baked into the image (cnb/lifecycle/launcher, bellsoft-liberica helper,
@@ -20,3 +20,9 @@ CVE-2026-78667
 CVE-2026-78669
 CVE-2026-97031
 CVE-2026-111943
+CVE-2026-97044
+CVE-2026-97047
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053
