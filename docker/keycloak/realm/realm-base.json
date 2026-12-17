@@ -41,6 +41,21 @@
   },
   "clientScopes": [
     {
+      "name": "kc-admin-api",
+      "description": "Required by the Admin API since 26.8.2, without it core gets a 401 when it looks up PIs with the caller's token. Defined here because the import creates the built-in one only after the clients.",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" },
+      "protocolMappers": [
+        {
+          "name": "admin-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-admin-api-audience-mapper",
+          "consentRequired": false,
+          "config": { "access.token.claim": "true", "introspection.token.claim": "true" }
+        }
+      ]
+    },
+    {
       "name": "monteis-backend-audience",
       "description": "Adds the monteis-backend audience to access tokens",
       "protocol": "openid-connect",
@@ -181,7 +196,7 @@
       "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "+", "login_theme": "monteis" },
       "redirectUris": [],
       "webOrigins": [],
-      "defaultClientScopes": ["monteis-oidc-basic", "monteis-backend-audience", "monteis-roles", "monteis-experiment-access", "monteis-user-directory"]
+      "defaultClientScopes": ["monteis-oidc-basic", "monteis-backend-audience", "monteis-roles", "monteis-experiment-access", "monteis-user-directory", "kc-admin-api"]
     },
     {
       "clientId": "monteis-backend",
