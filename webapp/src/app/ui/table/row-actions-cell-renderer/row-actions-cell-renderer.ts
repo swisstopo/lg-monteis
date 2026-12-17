@@ -58,10 +58,9 @@ export function rowActionsColumn<TData>(actions: RowAction<TData>[]): TableColum
     <mat-menu #menu="matMenu">
       @for (action of actions(); track action.labelKey) {
         <!-- disabled item gets no pointer events, wrapper carries its tooltip -->
-        <span
-          class="row-action"
-          [matTooltip]="action.tooltipKey ? (action.tooltipKey | translate) : ''"
-          [matTooltipDisabled]="!isDisabled(action)"
+        <div
+          [matTooltip]="action.tooltipKey | translate"
+          [matTooltipDisabled]="!action.tooltipKey || !isDisabled(action)"
         >
           <button mat-menu-item type="button" [disabled]="isDisabled(action)" (click)="run(action)">
             @if (action.icon) {
@@ -69,14 +68,9 @@ export function rowActionsColumn<TData>(actions: RowAction<TData>[]): TableColum
             }
             <span>{{ action.labelKey | translate }}</span>
           </button>
-        </span>
+        </div>
       }
     </mat-menu>
-  `,
-  styles: `
-    .row-action {
-      display: block;
-    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
