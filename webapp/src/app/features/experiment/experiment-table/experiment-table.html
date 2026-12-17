@@ -1,4 +1,4 @@
-<div class="metrics-panel">
+<app-table-page>
   <app-table-header
     (searchAction)="onSearch($event)"
     [canWriteConditional]="permissions.hasAnyExperimentWriteAccess()"
@@ -46,7 +46,7 @@
     <app-inline-message [message]="'experiment.error.connection' | translate"></app-inline-message>
   } @else {
     <app-table
-      class="custom-grid"
+      fill
       [checkboxes]="true"
       [multiple]="false"
       [columns]="wrappedCols"
@@ -59,4 +59,4 @@
     >
     </app-table>
   }
-</div>
+</app-table-page>

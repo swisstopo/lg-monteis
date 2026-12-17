@@ -37,6 +37,7 @@ import { WorkbenchView } from '@scion/workbench';
 import { ChartComponent, ChartOptions, ChartRangeEvent, createTimeChartOptions } from '@ui/chart';
 import { FieldErrors } from '@ui/field-errors/field-errors';
 import { InlineMessage } from '@ui/inline-message/inline-message';
+import { TablePage } from '@ui/table-page/table-page';
 import { createCsvDownload } from '@ui/table/csv-download';
 import { createPagedDatasource } from '@ui/table/paged-datasource.factory';
 import Table from '@ui/table/table';
@@ -81,6 +82,7 @@ function parsedTimeError(time: Date | null, message: string) {
   selector: 'app-measurements-table',
   imports: [
     Table,
+    TablePage,
     UrlFilter,
     TranslatePipe,
     MatButton,
@@ -103,7 +105,7 @@ function parsedTimeError(time: Date | null, message: string) {
   ],
   providers: [DatePipe],
   templateUrl: './measurements-table.html',
-  styleUrls: ['../../../ui/table/table-page.scss', './measurements-table.scss'],
+  styleUrl: './measurements-table.scss',
 })
 export default class MeasurementsTable {
   private readonly datePipe = inject(DatePipe);
@@ -184,7 +186,6 @@ export default class MeasurementsTable {
   }));
 
   protected readonly gridOptions: GridOptions<MeasurementResponseDto> = {
-    domLayout: 'normal',
     autoSizeStrategy: { type: 'fitCellContents' },
     getRowClass: (params) => measurementRowClass(params.data),
     tooltipShowDelay: 300,

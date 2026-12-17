@@ -1,4 +1,4 @@
-<div class="metrics-panel">
+<app-table-page>
   <app-table-header (searchAction)="onSearch($event)">
     <app-fulcrum-sync read-action></app-fulcrum-sync>
 
@@ -31,15 +31,14 @@
   } @else {
     <app-table
       appUrlFilter
-      class="custom-grid"
+      fill
       [checkboxes]="true"
       [multiple]="false"
       [columns]="columns"
       [rows]="visibleRows()"
-      [gridOptions]="gridOptions"
       [getRowId]="getRowId"
       (selectionChanged)="onSelectionChanged($event)"
     >
     </app-table>
   }
-</div>
+</app-table-page>

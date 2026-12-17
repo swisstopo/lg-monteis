@@ -1,4 +1,4 @@
-<div class="metrics-panel">
+<app-table-page>
   <app-table-header
     [canWriteConditional]="permissions.hasAnyExperimentWriteAccess()"
     (searchAction)="onSearch($event)"
@@ -59,14 +59,13 @@
     <app-inline-message [message]="'sensor.error.connection' | translate"></app-inline-message>
   } @else {
     <app-table
-      class="custom-grid"
+      fill
       [checkboxes]="true"
       [multiple]="true"
       [columns]="wrappedCols"
       [rowModelType]="'infinite'"
       [datasource]="datasource"
       [gridOptions]="{
-        domLayout: 'normal',
         autoSizeStrategy: { type: 'fitCellContents' },
       }"
       [getRowId]="getSensorParameterRowId"
@@ -75,4 +74,4 @@
     >
     </app-table>
   }
-</div>
+</app-table-page>

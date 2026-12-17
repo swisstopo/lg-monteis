@@ -1,4 +1,4 @@
-<div class="metrics-panel">
+<app-table-page>
   <div class="range-controls">
     <mat-form-field>
       <mat-label>{{ 'measurements-table.form.startDate.label' | translate }}</mat-label>
@@ -86,7 +86,7 @@
   } @else {
     <app-table
       appUrlFilter
-      class="custom-grid"
+      fill
       [checkboxes]="true"
       [multiple]="true"
       [columns]="wrappedCols"
@@ -99,4 +99,4 @@
     >
     </app-table>
   }
-</div>
+</app-table-page>

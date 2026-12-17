@@ -18,10 +18,11 @@ import { WorkbenchView } from '@scion/workbench';
 import { FormDialogService } from '@ui/dialog/form-dialog.service';
 import { InlineMessage } from '@ui/inline-message/inline-message';
 import { TableHeader } from '@ui/table-header/table-header';
+import { TablePage } from '@ui/table-page/table-page';
 import { createCsvDownload } from '@ui/table/csv-download';
 import { createPagedDatasource } from '@ui/table/paged-datasource.factory';
 import Table from '@ui/table/table';
-import { GridApi, GridOptions } from 'ag-grid-community';
+import { GridApi } from 'ag-grid-community';
 
 @Component({
   selector: 'app-organisation-table',
@@ -32,10 +33,10 @@ import { GridApi, GridOptions } from 'ag-grid-community';
     MatProgressSpinner,
     TranslatePipe,
     Table,
+    TablePage,
     InlineMessage,
   ],
   templateUrl: './organisation-table.html',
-  styleUrl: '../../../../ui/table/table-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class OrganisationTable {
@@ -56,10 +57,6 @@ export default class OrganisationTable {
     fileName: 'organisations.csv',
     failedMessageKey: 'organisation.error.downloadFailed',
   });
-
-  protected readonly gridOptions: GridOptions<OrganisationResponseDto> = {
-    domLayout: 'normal',
-  };
 
   protected readonly datasource = createPagedDatasource(
     (params) => this.organisationService.getOrganisations(params),

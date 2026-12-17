@@ -1,3 +1,10 @@
+:host(.fill) {
+  flex: 1 1 0;
+  // Flex children don't shrink below their content's size by default; without this the grid
+  // would grow unbounded instead of scrolling within the space actually available to it.
+  min-height: 0;
+}
+
 .app-table {
   height: 100%;
 

@@ -13,6 +13,7 @@ import { WorkbenchView } from '@scion/workbench';
 import { FormDialogService } from '@ui/dialog/form-dialog.service';
 import { InlineMessage } from '@ui/inline-message/inline-message';
 import { TableHeader } from '@ui/table-header/table-header';
+import { TablePage } from '@ui/table-page/table-page';
 import { createCsvDownload } from '@ui/table/csv-download';
 import { createPagedDatasource } from '@ui/table/paged-datasource.factory';
 import Table from '@ui/table/table';
@@ -25,6 +26,7 @@ const MAX_NAMED_SENSORS = 10;
   selector: 'app-sensor-table',
   imports: [
     Table,
+    TablePage,
     TableHeader,
     TranslatePipe,
     MatIcon,
@@ -33,7 +35,6 @@ const MAX_NAMED_SENSORS = 10;
     InlineMessage,
   ],
   templateUrl: './sensor-table.html',
-  styleUrl: '../../../ui/table/table-page.scss',
   providers: [DatePipe],
 })
 export default class SensorTable {

@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   Component,
   computed,
   inject,
@@ -34,6 +35,7 @@ export const TABLE_INITIAL_STATE = new InjectionToken<() => GridState>('TABLE_IN
   imports: [AgGridAngular],
   templateUrl: './table.html',
   styleUrl: './table.scss',
+  host: { '[class.fill]': 'fill()' },
 })
 export default class Table<T = any> {
   rows = input<T[] | undefined>(undefined);
@@ -42,6 +44,9 @@ export default class Table<T = any> {
   checkboxes = input<boolean>(false);
   // Whether more than one row can be selected at once; independent per table instance.
   multiple = input<boolean>(false);
+  // Fills the free height of its flex column (see TablePage) and scrolls, instead of growing with
+  // its rows.
+  fill = input(false, { transform: booleanAttribute });
   // 'infinite' opts a table into ag-grid's Infinite Row Model, fetching rows in blocks from
   // `datasource` instead of rendering the full `rows` array client-side.
   rowModelType = input<RowModelType>('clientSide');
@@ -98,7 +103,7 @@ export default class Table<T = any> {
 
     return {
       suppressCellFocus: true,
-      domLayout: 'autoHeight',
+      domLayout: this.fill() ? 'normal' : 'autoHeight',
       rowSelection,
       getRowId: (params: GetRowIdParams<T>) => this.getRowId()(params.data),
       ...this.gridOptions(),

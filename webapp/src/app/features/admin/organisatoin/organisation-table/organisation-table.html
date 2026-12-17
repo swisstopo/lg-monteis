@@ -1,4 +1,4 @@
-<div class="metrics-panel">
+<app-table-page>
   <app-table-header (searchAction)="onSearch($event)">
     <button
       read-action
@@ -35,17 +35,16 @@
     ></app-inline-message>
   } @else {
     <app-table
-      class="custom-grid"
+      fill
       [checkboxes]="true"
       [multiple]="false"
       [columns]="columns"
       [rowModelType]="'infinite'"
       [datasource]="datasource"
-      [gridOptions]="gridOptions"
       [getRowId]="getOrganisationRowId"
       (selectionChanged)="onSelectionChanged($event)"
       (gridReady)="onGridReady($event)"
     >
     </app-table>
   }
-</div>
+</app-table-page>
