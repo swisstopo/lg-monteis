@@ -238,8 +238,8 @@ importers:
         specifier: ^2.5.0
         version: 2.5.0(rxjs@7.8.2)
       '@scion/workbench':
-        specifier: 22.0.0-beta.2
-        version: 22.0.0-beta.2(de63a9d4133322abd772e738f23c68c9)
+        specifier: 22.0.0-beta.3
+        version: 22.0.0-beta.3(de63a9d4133322abd772e738f23c68c9)
       '@scion/workbench-client':
         specifier: 1.0.0-beta.44
         version: 1.0.0-beta.44(@scion/microfrontend-platform@3.0.0(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2))(@scion/toolkit@2.5.0(rxjs@7.8.2))(rxjs@7.8.2)
@@ -2097,8 +2097,8 @@ packages:
       '@scion/toolkit': ^2.1.0
       rxjs: ^7.8.0
 
-  '@scion/workbench@22.0.0-beta.2':
-    resolution: {integrity: sha512-qN1V7OG5KXypSASGqxef1394nBgJmGPw+Z07KS5rGLSrv11OmVoYvHs+NwWPO7l5KMWdCNACjCBnHZiB8EiOhg==}
+  '@scion/workbench@22.0.0-beta.3':
+    resolution: {integrity: sha512-P827rA/r9u+IS9doT6L7hZdxe99jGkpsloN4gKCYHLICMW18+J/ZgkAMSwYvGeo0Ga9hNfxgxt6gLfxMI9xTug==}
     peerDependencies:
       '@angular/animations': ^22.0.0
       '@angular/cdk': ^22.0.0
@@ -5630,7 +5630,7 @@ snapshots:
       rxjs: 7.8.2
       tslib: 2.9.1
 
-  '@scion/workbench@22.0.0-beta.2(de63a9d4133322abd772e738f23c68c9)':
+  '@scion/workbench@22.0.0-beta.3(de63a9d4133322abd772e738f23c68c9)':
     dependencies:
       '@angular/animations': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))
       '@angular/cdk': 22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/forms@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/animations@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/animations@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2)
