@@ -644,6 +644,9 @@
     "category": {
       "label": "Category"
     },
+    "keywords": {
+      "label": "Keywords"
+    },
     "file": {
       "label": "File Name",
       "error": {

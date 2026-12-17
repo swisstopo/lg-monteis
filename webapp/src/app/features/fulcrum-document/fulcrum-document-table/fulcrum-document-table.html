@@ -30,6 +30,7 @@
     <app-inline-message [message]="'fulcrumDocument.error.load' | translate"></app-inline-message>
   } @else {
     <app-table
+      appUrlFilter
       class="custom-grid"
       [checkboxes]="true"
       [multiple]="false"
