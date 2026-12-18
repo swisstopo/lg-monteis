@@ -4,6 +4,7 @@ import ch.swisstopo.monteis.contracts.Das;
 import ch.swisstopo.monteis.core.infrastructure.validation.Create;
 import ch.swisstopo.monteis.core.infrastructure.validation.NullOrNotBlank;
 import ch.swisstopo.monteis.core.infrastructure.validation.Update;
+import ch.swisstopo.monteis.core.modules.sensor.domain.Sensor;
 import ch.swisstopo.monteis.core.modules.sensor.web.dto.nested.CoordinatesDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -19,7 +20,7 @@ public record WriteSensorDto(
         @Null(groups = Create.class)
         @NotNull(groups = Update.class)
         UUID id,
-    @NotBlank @Size(min = 2, max = 50) String name,
+    @NotBlank @Size(min = Sensor.NAME_MIN_LENGTH, max = Sensor.NAME_MAX_LENGTH) String name,
     @NullOrNotBlank @Size(max = 255) String dasSensorAlias,
     @NotNull Das das,
     @NullOrNotBlank @Size(max = 4096) String comment,

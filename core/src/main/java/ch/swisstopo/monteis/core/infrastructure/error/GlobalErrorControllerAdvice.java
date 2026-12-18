@@ -8,6 +8,7 @@ import ch.swisstopo.monteis.core.infrastructure.exception.ObjectNotFoundExceptio
 import ch.swisstopo.monteis.core.infrastructure.exception.TooManyExportRowsException;
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumAuthenticationException;
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumDisabledException;
+import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumSensorNotFoundException;
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumSyncAlreadyRunningException;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.UserDirectoryDeniedException;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.UserDirectoryUnavailableException;
@@ -41,6 +42,7 @@ import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
@@ -194,6 +196,16 @@ public class GlobalErrorControllerAdvice extends ResponseEntityExceptionHandler 
   public ResponseEntity<ErrorDto> handleFulcrumDisabled(FulcrumDisabledException e) {
     ErrorDto payload = ErrorDto.global(FulcrumDisabledException.MESSAGE_KEY, Map.of());
     return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(payload);
+  }
+
+  @ExceptionHandler(FulcrumSensorNotFoundException.class)
+  @ApiResponse(
+      responseCode = "404",
+      description = "Fulcrum holds no sensor record with this Fulcrum ID.",
+      content = @Content(schema = @Schema(implementation = ErrorDto.class)))
+  public ResponseEntity<ErrorDto> handleFulcrumSensorNotFound(FulcrumSensorNotFoundException e) {
+    ErrorDto payload = ErrorDto.global(FulcrumSensorNotFoundException.MESSAGE_KEY, Map.of());
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(payload);
   }
 
   @ExceptionHandler(FulcrumSyncAlreadyRunningException.class)
@@ -368,6 +380,26 @@ public class GlobalErrorControllerAdvice extends ResponseEntityExceptionHandler 
           .addArgument(() -> upstreamDetail(e))
           .log();
     }
+
+    ErrorDto payload = ErrorDto.global(Map.of(ERROR_ID, ctx.errorId()));
+
+    return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(payload);
+  }
+
+  @ExceptionHandler(ResourceAccessException.class)
+  @ApiResponse(
+      responseCode = "502",
+      description = "An upstream API Monteis depends on could not be reached.",
+      content = @Content(schema = @Schema(implementation = ErrorDto.class)))
+  public ResponseEntity<ErrorDto> handleUnreachableUpstreamApi(
+      ResourceAccessException e, HttpServletRequest request) {
+    RequestErrorContext ctx = getErrorContext(request);
+    log.error(
+        "Upstream API unreachable during {} {} [ErrorID: {}]: {}",
+        ctx.method(),
+        ctx.uri(),
+        ctx.errorId(),
+        e.getMessage());
 
     ErrorDto payload = ErrorDto.global(Map.of(ERROR_ID, ctx.errorId()));
 
