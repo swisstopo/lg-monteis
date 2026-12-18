@@ -25,12 +25,15 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatError, MatFormField, MatInput, MatLabel } from '@angular/material/input';
 import { MatDivider } from '@angular/material/list';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { PermissionsService } from '@core/auth/permissions.service';
 import {
+  ErrorDto,
   ExperimentResponseDto,
   FormulaResponseDto,
+  FulcrumMetadataResponseDto,
   SensorResponseDto,
   SensorTypeResponseDto,
   WriteSensorDto,
@@ -48,6 +51,7 @@ import {
   secondsToHours,
   Unit,
 } from '@features/sensor/models/sensor.model';
+import { FulcrumMetadataService } from '@features/sensor/services/fulcrum-metadata.service';
 import { SensorDocumentSource } from '@features/sensor/services/sensor-document.source';
 import { SensorService } from '@features/sensor/services/sensor.service';
 import { translate, TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -95,6 +99,9 @@ interface SensorParameterFormData {
   specialAlarmLimits: OptionalLimits;
   active: boolean;
 }
+
+type FulcrumLookup =
+  { status: 'none' } | { status: 'loading' } | { status: 'failed'; error: ErrorDto | undefined };
 
 interface OptionalLimits {
   lower: number | null;
@@ -221,6 +228,7 @@ function domainModelToFormModel(domainModel: SensorResponseDto): SensorFormData 
     MatAutocompleteTrigger,
     TranslatePipe,
     MatDivider,
+    MatProgressSpinner,
     Documents,
   ],
   templateUrl: './sensor-edit.html',
@@ -228,6 +236,7 @@ function domainModelToFormModel(domainModel: SensorResponseDto): SensorFormData 
 })
 export default class SensorEdit {
   private readonly sensorService = inject(SensorService);
+  private readonly fulcrumMetadataService = inject(FulcrumMetadataService);
   private readonly experimentService = inject(ExperimentService);
   private readonly toastService = inject(ToastService);
   private readonly translateService = inject(TranslateService);
@@ -293,6 +302,17 @@ export default class SensorEdit {
       domainModel ? domainModelToFormModel(domainModel) : this.initSensorModel(),
   });
 
+  // saved ID counts as looked up: opening a sensor asks Fulcrum nothing
+  private readonly lookedUpFulcrumId = linkedSignal({
+    source: this.domainModel,
+    computation: (domainModel) => domainModel.fulcrumId ?? '',
+  });
+  protected readonly fulcrumLookup = linkedSignal<SensorResponseDto, FulcrumLookup>({
+    source: this.domainModel,
+    computation: () => ({ status: 'none' }),
+  });
+  private latestLookup = 0;
+
   private initSensorModel(): SensorFormData {
     return {
       dasSensorAlias: '',
@@ -332,6 +352,37 @@ export default class SensorEdit {
           kind: 'invalidUuid',
           message: this.translateService.translate('sensor.fulcrumId.validation.invalid')(),
         };
+      });
+      // name and coordinates must come from Fulcrum while there is an ID: no save before that.
+      // Enter submits without blur, a changed ID must not save the old values
+      validate(schema.fulcrumId, ({ value }) => {
+        const fulcrumId = value().trim();
+        const lookup = this.fulcrumLookup();
+        // malformed: the UUID error above already blocks the save
+        if (!UUID_PATTERN.test(fulcrumId)) return undefined;
+        if (fulcrumId !== this.lookedUpFulcrumId()) {
+          return {
+            kind: 'fulcrumLookupPending',
+            message: this.translateService.translate('sensor.fulcrumId.lookup.pending')(),
+          };
+        }
+        if (lookup.status === 'none') return undefined;
+        if (lookup.status === 'loading') {
+          return {
+            kind: 'fulcrumLookupRunning',
+            message: this.translateService.translate('sensor.fulcrumId.lookup.running')(),
+          };
+        }
+        return {
+          kind: 'fulcrumLookupFailed',
+          message: this.translateService.translate(
+            lookup.error?.messageKey ?? 'error.system.generic',
+            lookup.error?.params,
+          )(),
+        };
+      });
+      disabled(schema.name, {
+        when: ({ valueOf }) => valueOf(schema.fulcrumId).trim().length > 0,
       });
       maxLength(schema.comment, 4096, {
         message: translate('sensor.comment.validation.maxLength')(),
@@ -488,6 +539,43 @@ export default class SensorEdit {
           }
         : undefined,
     );
+  }
+
+  async lookUpFulcrumMetadata(): Promise<void> {
+    const fulcrumId = this.sensorForm.fulcrumId().value().trim();
+    if (fulcrumId === this.lookedUpFulcrumId()) return;
+
+    // any other ID drops the answer still on its way
+    const lookup = ++this.latestLookup;
+    if (!fulcrumId || !UUID_PATTERN.test(fulcrumId)) {
+      this.lookedUpFulcrumId.set('');
+      this.fulcrumLookup.set({ status: 'none' });
+      return;
+    }
+
+    this.lookedUpFulcrumId.set(fulcrumId);
+    this.fulcrumLookup.set({ status: 'loading' });
+    try {
+      const metadata = await this.fulcrumMetadataService.find(fulcrumId);
+      if (lookup !== this.latestLookup) return;
+      this.takeOverFulcrumMetadata(metadata);
+      this.fulcrumLookup.set({ status: 'none' });
+    } catch (err) {
+      if (lookup !== this.latestLookup) return;
+      this.fulcrumLookup.set({ status: 'failed', error: toErrorDtos(err)[0] });
+    }
+  }
+
+  private takeOverFulcrumMetadata(metadata: FulcrumMetadataResponseDto): void {
+    this.formModel.update((data) => ({
+      ...data,
+      name: metadata.name ?? data.name,
+      coordinates: {
+        x: metadata.coordinates?.x ?? data.coordinates.x,
+        y: metadata.coordinates?.y ?? data.coordinates.y,
+        z: metadata.coordinates?.z ?? data.coordinates.z,
+      },
+    }));
   }
 
   filteredTypesFor(parameter: FieldTree<SensorParameterFormData>): SensorTypeResponseDto[] {
