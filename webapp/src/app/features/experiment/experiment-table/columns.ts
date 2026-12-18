@@ -12,11 +12,14 @@ import {
 import { TranslateService } from '@ngx-translate/core';
 import { WorkbenchRouter } from '@scion/workbench';
 import { MultiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
+import {
+  HighlightTextCellParams,
+  HighlightTextCellRenderer,
+} from '@ui/highlight-text/highlight-text';
 import { CopyCellRenderer } from '@ui/table/copy-cell-renderer/copy-cell-renderer';
 import { rowActionsColumn } from '@ui/table/row-actions-cell-renderer/row-actions-cell-renderer';
 import { TableColumn } from '@ui/table/table.types';
 import { ICellRendererParams } from 'ag-grid-community';
-import { HighlightTextCellParams, HighlightTextCellRenderer } from './highlight-text-cell.renderer';
 import StatusEnum = ExperimentResponseDto.StatusEnum;
 
 export function createColumns(

@@ -1,0 +1,7 @@
+@for (seg of segments(); track $index) {
+  @if (seg.highlight) {
+    <mark class="search-highlight">{{ seg.text }}</mark>
+  } @else {
+    {{ seg.text }}
+  }
+}
