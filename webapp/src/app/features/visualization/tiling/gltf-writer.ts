@@ -96,7 +96,7 @@ export function writeGlb(elements: IfcElement[], elementIndices: number[]): Uint
   const bufferViews: Record<string, unknown>[] = [];
   const accessors: Record<string, unknown>[] = [];
   const materials: Record<string, unknown>[] = [];
-  const primitives: Record<string, unknown>[] = [];
+  const meshes: Record<string, unknown>[] = [];
 
   for (const elementIndex of elementIndices) {
     const element = elements[elementIndex];
@@ -170,10 +170,13 @@ export function writeGlb(elements: IfcElement[], elementIndices: number[]): Uint
     if (normalsAccessor >= 0) {
       attributes['NORMAL'] = normalsAccessor;
     }
-    primitives.push({ attributes, indices: indicesAccessor, material: materialIndex });
+    meshes.push({
+      primitives: [{ attributes, indices: indicesAccessor, material: materialIndex }],
+      extras: { ifcProperties: element.properties, ifcType: element.ifcType },
+    });
   }
 
-  if (primitives.length === 0) {
+  if (meshes.length === 0) {
     throw new Error('Refusing to write an empty tile');
   }
 
@@ -183,9 +186,9 @@ export function writeGlb(elements: IfcElement[], elementIndices: number[]): Uint
     bufferViews,
     accessors,
     materials,
-    meshes: [{ primitives }],
-    nodes: [{ mesh: 0 }],
-    scenes: [{ nodes: [0] }],
+    meshes,
+    nodes: meshes.map((_, index) => ({ mesh: index })),
+    scenes: [{ nodes: meshes.map((_, i) => i) }],
     scene: 0,
   };
 
