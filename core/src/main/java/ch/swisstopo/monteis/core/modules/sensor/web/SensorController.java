@@ -82,7 +82,10 @@ public class SensorController {
       summary = "Create a new sensor",
       description =
           "Creates a new sensor in the system. The 'dasSensorAlias' must be unique across all"
-              + " sensors.")
+              + " sensors. Name and coordinates are stored as sent, also with a Fulcrum ID: the"
+              + " save does not ask Fulcrum, so it no longer guarantees they match Fulcrum (the"
+              + " dialog takes them from GET /api/fulcrum/sensors/{fulcrumId}). With a Fulcrum ID"
+              + " the Last Fulcrum refresh is set to the save time.")
   @ApiResponses(
       value = {@ApiResponse(responseCode = "201", description = "Sensor successfully created")})
   @PostMapping(
@@ -103,7 +106,10 @@ public class SensorController {
       summary = "Update an existing sensor",
       description =
           "Updates a sensor's mutable fields. Requires the correct ID and the current version"
-              + " number for optimistic locking.")
+              + " number for optimistic locking. Name and coordinates are stored as sent, the save"
+              + " does not ask Fulcrum. The Last Fulcrum refresh is set to the save time when the"
+              + " Fulcrum ID is new or changed, kept when it stays and cleared when it is removed;"
+              + " it is never taken from the request.")
   @ApiResponses(
       value = {@ApiResponse(responseCode = "200", description = "Sensor successfully updated")})
   @PutMapping(
@@ -126,11 +132,13 @@ public class SensorController {
   @Operation(
       summary = "Refresh sensors from Fulcrum",
       description =
-          "Takes the current coordinates from Fulcrum over into the given sensors, or into every"
-              + " sensor the caller can see when no sensorIds are given. Sensors the caller can't"
-              + " see or without a Fulcrum ID are left out, sensors whose Fulcrum record is missing"
-              + " or incomplete are left as they were; none of them is reported. Nothing is"
-              + " written when Fulcrum can't be read, a sensor saved meanwhile fails the refresh.")
+          "Takes the current Fulcrum metadata (name and coordinates) over into the given"
+              + " sensors, or into every sensor the caller can see when no sensorIds are given."
+              + " Sensors the caller can't see or without a Fulcrum ID are left out, sensors whose"
+              + " Fulcrum record is missing, no sensor, without complete coordinates or with a"
+              + " title that can't be a sensor name are left as they were; none of them is"
+              + " reported. Nothing is written when Fulcrum can't be read, a sensor saved"
+              + " meanwhile fails the refresh.")
   @ApiResponse(responseCode = "204", description = "Sensors refreshed")
   @PostMapping(path = ApiPaths.FULCRUM_REFRESH_SEGMENT, consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<Void> refreshFromFulcrum(@Valid @RequestBody FulcrumRefreshRequestDto dto) {

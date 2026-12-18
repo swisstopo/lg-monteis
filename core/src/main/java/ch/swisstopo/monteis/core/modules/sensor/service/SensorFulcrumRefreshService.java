@@ -2,9 +2,13 @@ package ch.swisstopo.monteis.core.modules.sensor.service;
 
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumSensor;
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumService;
-import ch.swisstopo.monteis.core.modules.sensor.domain.Coordinates;
+import ch.swisstopo.monteis.core.modules.sensor.domain.FulcrumMetadata;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Sensor;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorRepository;
+import ch.swisstopo.monteis.core.modules.sensor.service.FulcrumMetadataResult.CoordinatesIncomplete;
+import ch.swisstopo.monteis.core.modules.sensor.service.FulcrumMetadataResult.NameInvalid;
+import ch.swisstopo.monteis.core.modules.sensor.service.FulcrumMetadataResult.NotASensor;
+import ch.swisstopo.monteis.core.modules.sensor.service.FulcrumMetadataResult.Usable;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -18,7 +22,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class SensorFulcrumRefreshService {
 
-  // two writers: bulk timestamp needs no audit, coordinate change must pass the audit aspect
+  // two writers: bulk timestamp needs no audit, name/coordinate change must pass the audit aspect
   private final SensorRepository repository;
   private final SensorService sensorService;
   private final FulcrumService fulcrumService;
@@ -52,28 +56,35 @@ public class SensorFulcrumRefreshService {
     OffsetDateTime refreshedAt = OffsetDateTime.now(clock);
     List<FulcrumReading> readings = readingsOf(sensors, fulcrumSensorsById);
     List<FulcrumReading> unchanged =
-        readings.stream().filter(reading -> !reading.changesCoordinates()).toList();
+        readings.stream().filter(reading -> !reading.changesFulcrumMetadata()).toList();
     List<FulcrumReading> changed =
-        readings.stream().filter(FulcrumReading::changesCoordinates).toList();
+        readings.stream().filter(FulcrumReading::changesFulcrumMetadata).toList();
 
     repository.markFulcrumRefreshed(idsOf(unchanged), refreshedAt);
-    changed.forEach(reading -> saveCoordinates(reading, refreshedAt));
+    changed.forEach(reading -> saveFulcrumMetadata(reading, refreshedAt));
   }
 
   private static Set<UUID> fulcrumIdsOf(List<Sensor> sensors) {
     return sensors.stream().map(Sensor::getFulcrumId).collect(Collectors.toSet());
   }
 
-  // record missing or incomplete in Fulcrum => no reading, stale last refresh shows it
+  // record missing, no sensor or unusable => no reading, stale last refresh shows it
   private static List<FulcrumReading> readingsOf(
       List<Sensor> sensors, Map<UUID, FulcrumSensor> fulcrumSensorsById) {
     return sensors.stream()
         .flatMap(sensor ->
             Optional.ofNullable(fulcrumSensorsById.get(sensor.getFulcrumId()))
-                .flatMap(FulcrumCoordinatesMapper::coordinatesOf)
-                .map(coordinates -> new FulcrumReading(sensor, coordinates))
+                .flatMap(SensorFulcrumRefreshService::usableMetadataOf)
+                .map(metadata -> new FulcrumReading(sensor, metadata))
                 .stream())
         .toList();
+  }
+
+  private static Optional<FulcrumMetadata> usableMetadataOf(FulcrumSensor fulcrumSensor) {
+    return switch (FulcrumMetadataMapper.metadataOf(fulcrumSensor)) {
+      case Usable(FulcrumMetadata metadata) -> Optional.of(metadata);
+      case NotASensor _, CoordinatesIncomplete _, NameInvalid _ -> Optional.empty();
+    };
   }
 
   private static List<UUID> idsOf(List<FulcrumReading> readings) {
@@ -81,17 +92,19 @@ public class SensorFulcrumRefreshService {
   }
 
   // optimistic lock: a sensor saved meanwhile fails the refresh, the other save is not overwritten
-  private void saveCoordinates(FulcrumReading reading, OffsetDateTime refreshedAt) {
+  private void saveFulcrumMetadata(FulcrumReading reading, OffsetDateTime refreshedAt) {
     Sensor sensor = reading.sensor();
-    sensor.setCoordinates(reading.coordinates());
+    sensor.setName(reading.metadata().name());
+    sensor.setCoordinates(reading.metadata().coordinates());
     sensor.setLastFulcrumRefreshAt(refreshedAt);
-    sensorService.saveRefreshedCoordinates(sensor);
+    sensorService.saveRefreshedFulcrumMetadata(sensor);
   }
 
-  private record FulcrumReading(Sensor sensor, Coordinates coordinates) {
+  private record FulcrumReading(Sensor sensor, FulcrumMetadata metadata) {
 
-    boolean changesCoordinates() {
-      return !coordinates.equals(sensor.getCoordinates());
+    boolean changesFulcrumMetadata() {
+      return !metadata.name().equals(sensor.getName())
+          || !metadata.coordinates().equals(sensor.getCoordinates());
     }
   }
 }

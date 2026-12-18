@@ -12,8 +12,9 @@ import {
   selectSensor,
 } from '../support/sensor-table';
 
-// Coordinates FulcrumStubConfiguration (core/src/test) reports for every record it is asked for.
-// Keep both in step.
+// Title and coordinates FulcrumStubConfiguration (core/src/test) reports for every record it is
+// asked for. Keep both in step.
+const STUB_FULCRUM_TITLE = 'E2E STUB SENSOR';
 const STUB_FULCRUM_COORDINATES = { x: 2579321, y: 1247865, z: 512 };
 
 // The one record id that same stub reports as missing (UNKNOWN_RECORD_ID over there). A
@@ -41,7 +42,7 @@ test('should create sensor', async ({ page }) => {
   await expect(page.getByText('Sensor saved successfully.')).toBeVisible();
 });
 
-test('should create sensor with a fulcrum id and take its coordinates from fulcrum', async ({
+test('should take name and coordinates from fulcrum when leaving the fulcrum id', async ({
   page,
 }) => {
   const fulcrumId = crypto.randomUUID();
@@ -52,18 +53,23 @@ test('should create sensor with a fulcrum id and take its coordinates from fulcr
   });
   // the stub answers any record id with a row carrying that same id
   await dialog.getByLabel('Fulcrum ID').fill(fulcrumId);
-  await expect(dialog.getByLabel('X (Local)')).toBeDisabled();
+  await dialog.getByLabel('Fulcrum ID').blur();
 
-  // the response of the create call proves the backend really asked Fulcrum, createSensor
-  // overwrites the form's coordinates with the record's. it is read on the playwright side,
-  // chromium drops the body of a browser response once the grid reloads
-  const created = new Promise<{ fulcrumId: string; coordinates: unknown }>((resolve) =>
-    page.route('**/api/sensors', async (route) => {
-      if (route.request().method() !== 'POST') return route.fallback();
-      const response = await route.fetch();
-      resolve(await response.json());
-      await route.fulfill({ response });
-    }),
+  await expect(dialog.getByLabel('Sensor Name')).toHaveValue(STUB_FULCRUM_TITLE);
+  await expect(dialog.getByLabel('Sensor Name')).toBeDisabled();
+  await expect(dialog.getByLabel('X (Local)')).toHaveValue(String(STUB_FULCRUM_COORDINATES.x));
+  await expect(dialog.getByLabel('Z (Local)')).toHaveValue(String(STUB_FULCRUM_COORDINATES.z));
+
+  // read on the playwright side, chromium drops the body of a browser response once the grid
+  // reloads
+  const created = new Promise<{ name: string; fulcrumId: string; coordinates: unknown }>(
+    (resolve) =>
+      page.route('**/api/sensors', async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        const response = await route.fetch();
+        resolve(await response.json());
+        await route.fulfill({ response });
+      }),
   );
 
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
@@ -71,6 +77,7 @@ test('should create sensor with a fulcrum id and take its coordinates from fulcr
   await expect(page.getByText('Sensor saved successfully.')).toBeVisible();
   const createdSensor = await created;
   expect(createdSensor.fulcrumId).toBe(fulcrumId);
+  expect(createdSensor.name).toBe(STUB_FULCRUM_TITLE);
   expect(createdSensor.coordinates).toEqual(STUB_FULCRUM_COORDINATES);
 });
 
@@ -83,7 +90,9 @@ test('should reject a fulcrum id that is not a uuid', async ({ page }) => {
   await expect(page.getByText('Fulcrum ID must be a UUID')).toBeVisible();
 });
 
-test('should refuse to save a fulcrum id that no fulcrum record matches', async ({ page }) => {
+test('should show under the fulcrum id that no fulcrum record matches and not save', async ({
+  page,
+}) => {
   const dialog = await openCreateSensorDialog(page);
   await fillRequiredSensorFields(dialog, {
     dasSensorAlias: uniqueAlias('SN-MISSING'),
@@ -91,37 +100,32 @@ test('should refuse to save a fulcrum id that no fulcrum record matches', async 
   });
   // well-formed, only the backend can tell that Fulcrum holds no such record
   await dialog.getByLabel('Fulcrum ID').fill(UNKNOWN_FULCRUM_RECORD_ID);
-  await expect(page.getByText('Fulcrum ID must be a UUID')).toHaveCount(0);
+  await dialog.getByLabel('Fulcrum ID').blur();
 
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-
-  // fulcrum.sensor.not-found carries no field, so it is a toast, not an error on the input
   await expect(
-    page.getByText(
-      'Fulcrum holds no record with this Fulcrum ID. Check the ID in Fulcrum, or clear it and enter the coordinates manually.',
+    dialog.getByText(
+      'Fulcrum holds no sensor with this Fulcrum ID. Check the ID in Fulcrum, or clear it and enter name and coordinates manually.',
     ),
   ).toBeVisible();
-  await expect(page.getByText('Sensor saved successfully.')).toHaveCount(0);
-  // nothing was saved, so the dialog stays open with the entered values intact
-  await expect(page.getByRole('heading', { name: 'Setup new Sensor', level: 2 })).toBeVisible();
-  await expect(dialog.getByLabel('Fulcrum ID')).toHaveValue(UNKNOWN_FULCRUM_RECORD_ID);
+  await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect(dialog.getByLabel('Sensor Name')).toHaveValue('E2E FULCRUM MISSING');
 });
 
-test('should disable the coordinates while a fulcrum id is entered', async ({ page }) => {
+test('should disable name and coordinates while a fulcrum id is entered', async ({ page }) => {
   const dialog = await openCreateSensorDialog(page);
-  const coordinates = ['X (Local)', 'Y (Local)', 'Z (Local)'].map((label) =>
+  const fields = ['Sensor Name', 'X (Local)', 'Y (Local)', 'Z (Local)'].map((label) =>
     dialog.getByLabel(label),
   );
 
-  // without a Fulcrum record the coordinates are the sensor's only source for them
-  for (const coordinate of coordinates) await expect(coordinate).toBeEnabled();
+  // without a Fulcrum record they are typed by hand
+  for (const field of fields) await expect(field).toBeEnabled();
 
   await dialog.getByLabel('Fulcrum ID').fill(crypto.randomUUID());
-  for (const coordinate of coordinates) await expect(coordinate).toBeDisabled();
+  for (const field of fields) await expect(field).toBeDisabled();
 
-  // clearing the Fulcrum ID hands the coordinates back to the user
+  // clearing the Fulcrum ID hands them back to the user
   await dialog.getByLabel('Fulcrum ID').fill('');
-  for (const coordinate of coordinates) await expect(coordinate).toBeEnabled();
+  for (const field of fields) await expect(field).toBeEnabled();
 });
 
 test('should update sensor', async ({ page }) => {
