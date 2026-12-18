@@ -1,8 +1,8 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { IFilterAngularComp } from 'ag-grid-angular';
-import { IDoesFilterPassParams, IFilterParams } from 'ag-grid-community';
+import { IFilterDisplayAngularComp } from 'ag-grid-angular';
+import { ColDef, FilterDisplayParams, FilterHandler } from 'ag-grid-community';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
@@ -23,7 +23,7 @@ interface FilterOption {
   value: string | null;
 }
 
-interface MultiSelectFilterParams extends IFilterParams {
+interface MultiSelectFilterOptions {
   valuesProvider: () => Promise<FilterOption[]>;
   /**
    * When set, a pseudo-option with this label and a `null` value is appended to the options
@@ -33,8 +33,55 @@ interface MultiSelectFilterParams extends IFilterParams {
   blankOptionLabel?: string;
 }
 
-function comparable(value: unknown): unknown {
-  return typeof value === 'string' ? value.toLowerCase() : (value ?? null);
+type MultiSelectFilterParams = FilterDisplayParams<any, any, SetFilterModel> &
+  MultiSelectFilterOptions;
+
+/** The filter logic, ag-grid keeps it apart from the popup component. */
+export class MultiSelectFilterHandler implements FilterHandler<any, any, SetFilterModel> {
+  /** Set by the popup once loaded, resolves the labels of the floating filter. */
+  options: FilterOption[] = [];
+
+  constructor(private readonly translateService: TranslateService) {}
+
+  doesFilterPass({
+    model,
+    node,
+    handlerParams,
+  }: Parameters<FilterHandler<any, any, SetFilterModel>['doesFilterPass']>[0]): boolean {
+    return model.values.includes(handlerParams.getValue(node) ?? null);
+  }
+
+  getModelAsString(model: SetFilterModel | null): string {
+    if (!model?.values?.length) return '';
+
+    const displayNameByValue = new Map(
+      this.options.map((option) => [option.value, option.displayName]),
+    );
+    const displayNames = model.values.map(
+      (value) => displayNameByValue.get(value) ?? String(value),
+    );
+
+    if (displayNames.length === 1) return displayNames[0];
+
+    return this.translateService.translate('common.multiSelectFilter.floatingFilterSummary', {
+      count: displayNames.length,
+    })();
+  }
+}
+
+/** The column properties for a multi select filter, to spread into a column definition. */
+export function multiSelectFilter(
+  translateService: TranslateService,
+  options: MultiSelectFilterOptions,
+): Pick<ColDef, 'filter' | 'filterParams'> {
+  return {
+    filter: {
+      component: MultiSelectFilter,
+      handler: () => new MultiSelectFilterHandler(translateService),
+    },
+    // the popup has its own buttons, without this ag-grid adds the table's default ones
+    filterParams: { ...options, buttons: [] },
+  };
 }
 
 @Component({
@@ -54,13 +101,10 @@ function comparable(value: unknown): unknown {
   templateUrl: './multi-select-filter.html',
   styleUrls: ['./multi-select-filter.scss'],
 })
-export class MultiSelectFilter implements IFilterAngularComp {
+export class MultiSelectFilter implements IFilterDisplayAngularComp<any, any, SetFilterModel> {
   readonly filterOptionsContainer = viewChild<ElementRef<HTMLDivElement>>('filterOptions');
 
-  private readonly translateService = inject(TranslateService);
-
   private params!: MultiSelectFilterParams;
-  private initialValues = new Set<string | null>();
 
   readonly isLoading = signal(true);
   readonly hasError = signal(false);
@@ -92,6 +136,7 @@ export class MultiSelectFilter implements IFilterAngularComp {
 
   agInit(params: MultiSelectFilterParams): void {
     this.params = params;
+    this.restoreAppliedModel();
     this.hasError.set(false);
 
     // Check for the required function
@@ -198,23 +243,23 @@ export class MultiSelectFilter implements IFilterAngularComp {
     this.params.api.hidePopupMenu();
   }
 
-  private restoreToInitialState(): void {
-    this.selectedValues.set(new Set(this.initialValues));
+  private restoreAppliedModel(): void {
+    this.selectedValues.set(new Set(this.params.model?.values));
   }
 
   onApplyClick(): void {
-    this.params.filterChangedCallback();
-    this.initialValues = new Set(this.selectedValues());
+    const values = Array.from(this.selectedValues());
+    this.params.onModelChange(values.length ? { filterType: 'set', values } : null);
     this.closePopup();
   }
 
   onCancelClick(): void {
-    this.restoreToInitialState();
+    this.restoreAppliedModel();
     this.closePopup();
   }
 
   afterGuiAttached(): void {
-    this.restoreToInitialState();
+    this.restoreAppliedModel();
     this.searchText.set('');
     this.clearAndCheckFilter();
   }

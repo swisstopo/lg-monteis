@@ -7,7 +7,7 @@ import {
 } from '@core/generated';
 import { getUnitMetadata, secondsToHours, Unit } from '@features/sensor/models/sensor.model';
 import { TranslateService } from '@ngx-translate/core';
-import { MultiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
+import { multiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
 import { TableColumn } from '@ui/table/table.types';
 import { ColDefField } from 'ag-grid-community';
 import { firstValueFrom } from 'rxjs';
@@ -33,22 +33,20 @@ export function createColumns(datePipe: DatePipe): Column[] {
   const text: Column = { filter: 'agTextColumnFilter' };
   const number: Column = { filter: 'agNumberColumnFilter' };
   const boolean: Column = {
-    filter: MultiSelectFilter,
-    filterParams: {
+    ...multiSelectFilter(translateService, {
       valuesProvider: () =>
         Promise.resolve([
           { displayName: yes, value: 'true' },
           { displayName: no, value: 'false' },
         ]),
-    },
+    }),
     cellDataType: false,
     valueFormatter: (params) => (params.value ? yes : no),
   };
 
   return [
     column('experimentName', 'measurements-table.column.experimentName', {
-      filter: MultiSelectFilter,
-      filterParams: {
+      ...multiSelectFilter(translateService, {
         valuesProvider: async () => {
           const experiments = await firstValueFrom(experimentApi.getAllExperiments());
           return experiments
@@ -57,7 +55,7 @@ export function createColumns(datePipe: DatePipe): Column[] {
             .map((name) => ({ displayName: name, value: name }));
         },
         blankOptionLabel: translate('sensor.mainExperiment.none'),
-      },
+      }),
     }),
     column('experimentAbbreviation', 'experiment.abbreviation.label', text),
     column('dasKey', 'measurements-table.column.dasKey', text),
@@ -74,8 +72,7 @@ export function createColumns(datePipe: DatePipe): Column[] {
       valueFormatter: (params) => (params.value != null ? Number(params.value).toFixed(2) : '-'),
     }),
     column('unit', 'measurements-table.column.unit', {
-      filter: MultiSelectFilter,
-      filterParams: {
+      ...multiSelectFilter(translateService, {
         valuesProvider: () =>
           Promise.resolve(
             Object.values(SensorParameterResponseDto.UnitEnum).map((value) => ({
@@ -83,7 +80,7 @@ export function createColumns(datePipe: DatePipe): Column[] {
               displayName: unitMetadata[value as Unit]?.symbol() ?? value,
             })),
           ),
-      },
+      }),
       valueFormatter: (params) => unitMetadata[params.value as Unit]?.symbol() ?? params.value,
     }),
     column('trend', 'measurements-table.column.trend', {
