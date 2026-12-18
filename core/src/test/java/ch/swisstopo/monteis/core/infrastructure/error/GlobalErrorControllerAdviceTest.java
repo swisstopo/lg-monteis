@@ -19,6 +19,7 @@ import ch.swisstopo.monteis.core.infrastructure.exception.InvalidPagedRequestExc
 import ch.swisstopo.monteis.core.infrastructure.exception.ObjectBusinessValidationException;
 import ch.swisstopo.monteis.core.infrastructure.exception.ObjectNotFoundException;
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumAuthenticationException;
+import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumSensorNotFoundException;
 import ch.swisstopo.monteis.core.itconfig.ControllerTest;
 import ch.swisstopo.monteis.core.itconfig.PrivilegeLevel;
 import jakarta.validation.Constraint;
@@ -33,6 +34,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.UUID;
 import org.jooq.exception.DataChangedException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +52,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
@@ -164,6 +167,28 @@ class GlobalErrorControllerAdviceTest {
         .andExpect(jsonPath("$.messageKey").value("error.system.internal"))
         .andExpect(jsonPath("$.params.errorId").isString())
         .andExpect(content().string(not(containsStringIgnoringCase("gateway exploded"))));
+  }
+
+  @Test
+  void should_translate_unreachable_upstream_api_return_502() throws Exception {
+    var response = mockMvc.perform(get("/dummy/upstream-unreachable").with(jwt()));
+
+    response
+        .andExpect(status().isBadGateway())
+        .andExpect(jsonPath("$.target").value("GLOBAL"))
+        .andExpect(jsonPath("$.messageKey").value("error.system.internal"))
+        .andExpect(jsonPath("$.params.errorId").isString())
+        .andExpect(content().string(not(containsStringIgnoringCase("connection refused"))));
+  }
+
+  @Test
+  void should_translate_fulcrum_sensor_not_found_return_404() throws Exception {
+    var response = mockMvc.perform(get("/dummy/fulcrum-sensor-not-found").with(jwt()));
+
+    response
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.target").value("GLOBAL"))
+        .andExpect(jsonPath("$.messageKey").value("fulcrum.sensor.not-found"));
   }
 
   @Test
@@ -436,6 +461,16 @@ class GlobalErrorControllerAdviceTest {
         e.setBodyConvertFunction(type -> converted);
       }
       return e;
+    }
+
+    @GetMapping("/dummy/upstream-unreachable")
+    public void throwUpstreamUnreachable() {
+      throw new ResourceAccessException("I/O error: Connection refused");
+    }
+
+    @GetMapping("/dummy/fulcrum-sensor-not-found")
+    public void throwFulcrumSensorNotFound() {
+      throw new FulcrumSensorNotFoundException(UUID.randomUUID());
     }
 
     @GetMapping("/dummy/fulcrum-auth-error")

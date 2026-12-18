@@ -77,6 +77,9 @@ public class SecurityConfig {
                 .hasAnyAuthority(EXPERIMENT_WRITE, EXPERIMENT_WRITE_ALL)
                 .requestMatchers(HttpMethod.POST, ApiPaths.FULCRUM_SYNC)
                 .authenticated()
+                // a read, but Fulcrum records are for the admins setting up sensors only
+                .requestMatchers(ApiPaths.FULCRUM_SENSOR)
+                .hasAuthority(EXPERIMENT_WRITE_ALL)
                 // grant only, before the write-all rule (MON-173, ADR "Hybride
                 // Durchsetzung"): RLS limits the sensors, values come from Fulcrum only
                 .requestMatchers(HttpMethod.POST, ApiPaths.SENSORS_FULCRUM_REFRESH)
