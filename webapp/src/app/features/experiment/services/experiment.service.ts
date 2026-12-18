@@ -4,12 +4,18 @@ import {
   ExperimentControllerService,
   ExperimentOwnerControllerService,
   ExperimentResponseDto,
+  PagedResultExperimentResponseDto,
   WriteExperimentDto,
 } from '@core/generated';
 import { skipGlobalErrorToast } from '@core/http/http-context';
 import { toPagedRequestParams } from '@ui/table/paged-request.mapper';
 import { IGetRowsParams } from 'ag-grid-community';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
+
+function normalizeSearchParam(search?: string): string | undefined {
+  const trimmed = search?.trim();
+  return trimmed ? trimmed : undefined;
+}
 
 @Injectable({ providedIn: 'root' })
 export class ExperimentService {
@@ -60,16 +66,40 @@ export class ExperimentService {
     return firstValueFrom(this.ownerApi.findAllVisibleOwners());
   }
 
-  getExperiments(params: IGetRowsParams) {
+  getExperiments(
+    params: IGetRowsParams,
+    search?: string,
+  ): Promise<PagedResultExperimentResponseDto> {
     const { startRow, endRow, sortModel, filterModel } = toPagedRequestParams(params);
-    return firstValueFrom(this.api.getExperiments(startRow, endRow, sortModel, filterModel));
+    const normalizedSearch = normalizeSearchParam(search);
+    const request$ = (
+      this.api.getExperiments as (
+        startRow: number,
+        endRow: number,
+        sortModel?: string,
+        filterModel?: string,
+        search?: string,
+        observe?: 'body',
+        reportProgress?: boolean,
+      ) => Observable<PagedResultExperimentResponseDto>
+    )(startRow, endRow, sortModel, filterModel, normalizedSearch, 'body', false);
+    return firstValueFrom(request$);
   }
 
-  getExperimentsCsv(sortModel?: string, filterModel?: string): Promise<Blob> {
-    return firstValueFrom(
-      this.api.getExperimentsCsv(sortModel, filterModel, 'body', false, {
-        context: skipGlobalErrorToast(),
-      }),
-    );
+  getExperimentsCsv(sortModel?: string, filterModel?: string, search?: string): Promise<Blob> {
+    const normalizedSearch = normalizeSearchParam(search);
+    const request$ = (
+      this.api.getExperimentsCsv as (
+        sortModel?: string,
+        filterModel?: string,
+        search?: string,
+        observe?: 'body',
+        reportProgress?: boolean,
+        options?: { context?: ReturnType<typeof skipGlobalErrorToast> },
+      ) => Observable<Blob>
+    )(sortModel, filterModel, normalizedSearch, 'body', false, {
+      context: skipGlobalErrorToast(),
+    });
+    return firstValueFrom(request$);
   }
 }

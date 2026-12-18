@@ -18,13 +18,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Record;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Streams all experiments matching a filter/sort as CSV, one row at a time, without ever
+ * Streams all experiments matching a filter/sort/search as CSV, one row at a time, without ever
  * materializing the full result set in memory: the header row, the jOOQ cursor iteration and
  * every row write all happen inside this single {@code @Transactional(readOnly = true)} method,
  * so the DB connection (and the RLS context Postgres enforces against it) stays open for the
@@ -60,8 +61,8 @@ public class JooqExperimentCsvExportQueryRepository implements ExperimentCsvExpo
   @Override
   public void streamCsv(PagedRequest exportRequest, Writer writer, Map<UUID, VisibleOwners> owners)
       throws IOException {
-    // Reuses JooqExperimentRepository's colId->Field map so the export honors exactly the same
-    // filter/sort semantics as the grid.
+    // Reuses JooqExperimentRepository's colId->Field map and searchable fields so the export honors
+    // exactly the same filter/sort/search semantics as the grid.
     LinkTableSetFilter.Split ownerFilter = LinkTableSetFilter.OWNERS.split(exportRequest);
     LinkTableSetFilter.Split organisationFilter =
         LinkTableSetFilter.ORGANISATIONS.split(ownerFilter.requestWithoutColumn());
@@ -70,6 +71,9 @@ public class JooqExperimentCsvExportQueryRepository implements ExperimentCsvExpo
             organisationFilter.requestWithoutColumn(),
             JooqExperimentRepository.COLUMNS_BY_COL_ID,
             EXPERIMENTS.ID.asc());
+    Condition searchCondition =
+        PagedRequestJooqTranslator.quickSearchCondition(
+            exportRequest.search(), JooqExperimentRepository.SEARCHABLE_FIELDS);
 
     LocalDate today = LocalDate.now(clock);
     CsvWriter.writeRow(writer, HEADER);
@@ -89,7 +93,8 @@ public class JooqExperimentCsvExportQueryRepository implements ExperimentCsvExpo
                 criteria
                     .condition()
                     .and(ownerFilter.condition())
-                    .and(organisationFilter.condition()))
+                    .and(organisationFilter.condition())
+                    .and(searchCondition))
             .orderBy(criteria.sortFields())
             .limit(exportRequest.limit())
             .fetchLazy()) {

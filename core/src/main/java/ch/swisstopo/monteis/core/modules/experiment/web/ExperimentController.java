@@ -145,17 +145,18 @@ public class ExperimentController {
 
   @Operation(
       summary = "Get experiments",
-      description = "Retrieves a page of experiments with optional sorting/filtering.")
+      description = "Retrieves a page of experiments with optional sorting/filtering/search.")
   @ApiResponse(responseCode = "200", description = "Successfully retrieved experiments")
   @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
   public PagedResult<ExperimentResponseDto> getExperiments(
       @RequestParam @Min(0) int startRow,
       @RequestParam @Min(0) int endRow,
       @RequestParam(required = false) String sortModel,
-      @RequestParam(required = false) String filterModel) {
+      @RequestParam(required = false) String filterModel,
+      @RequestParam(required = false) String search) {
     LocalDate today = LocalDate.now(clock);
 
-    RawPagedRequest raw = new RawPagedRequest(startRow, endRow, sortModel, filterModel);
+    RawPagedRequest raw = new RawPagedRequest(startRow, endRow, sortModel, filterModel, search);
     PagedResult<Experiment> domainResult =
         experimentService.getExperiments(pagedRequestParser.parse(raw));
     return mapper.toPagedDto(
@@ -165,8 +166,8 @@ public class ExperimentController {
   @Operation(
       summary = "Download experiments as CSV",
       description =
-          "Streams all experiments matching the optional sorting/filtering as a CSV file, capped"
-              + " at a server-configured maximum row count.")
+          "Streams all experiments matching the optional sorting/filtering/search as a CSV file,"
+              + " capped at a server-configured maximum row count.")
   @ApiResponse(
       responseCode = "200",
       description = "Successfully streamed experiments as CSV",
@@ -175,9 +176,10 @@ public class ExperimentController {
   @GetMapping(value = "/csv", produces = "text/csv")
   public ResponseEntity<StreamingResponseBody> getExperimentsCsv(
       @RequestParam(required = false) String sortModel,
-      @RequestParam(required = false) String filterModel) {
+      @RequestParam(required = false) String filterModel,
+      @RequestParam(required = false) String search) {
     PagedRequest exportRequest =
-        pagedRequestParser.parseForExport(new RawExportRequest(sortModel, filterModel));
+        pagedRequestParser.parseForExport(new RawExportRequest(sortModel, filterModel, search));
     Map<UUID, VisibleOwners> owners = ownerService.ownersByExperimentForExport();
     return CsvDownload.attachment(
         "experiments.csv",

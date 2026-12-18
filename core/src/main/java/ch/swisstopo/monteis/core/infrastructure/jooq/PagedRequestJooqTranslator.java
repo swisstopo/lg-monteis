@@ -4,6 +4,7 @@ import ch.swisstopo.monteis.core.infrastructure.exception.InvalidPagedRequestExc
 import ch.swisstopo.monteis.core.infrastructure.query.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,7 @@ import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.SortField;
 import org.jooq.impl.DSL;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Translates a generic {@link PagedRequest} into jOOQ {@link Condition}/{@link SortField}s. Each
@@ -20,6 +22,8 @@ import org.jooq.impl.DSL;
  * module-specific), so this is the one place the sort/filter iteration and dispatch logic lives.
  */
 public final class PagedRequestJooqTranslator {
+
+  private static final int MIN_SEARCH_TERM_LENGTH = 3;
 
   private PagedRequestJooqTranslator() {}
 
@@ -38,6 +42,29 @@ public final class PagedRequestJooqTranslator {
       sortFields = List.of(defaultSort);
     }
     return new JooqPageCriteria(condition, sortFields);
+  }
+
+  public static Condition quickSearchCondition(
+      @Nullable String search, List<Field<?>> searchableFields) {
+    if (search == null
+        || search.isBlank()
+        || searchableFields == null
+        || searchableFields.isEmpty()) {
+      return DSL.noCondition();
+    }
+
+    List<Field<String>> fields =
+        searchableFields.stream().map(field -> field.cast(String.class)).toList();
+
+    // TODO: split with + or white space will refactor one out
+    Condition[] termConditions =
+        Arrays.stream(search.trim().split("[+\\s]+"))
+            .map(String::trim)
+            .filter(term -> term.length() >= MIN_SEARCH_TERM_LENGTH)
+            .map(term -> DSL.or(fields.stream().map(f -> f.containsIgnoreCase(term)).toList()))
+            .toArray(Condition[]::new);
+
+    return termConditions.length == 0 ? DSL.noCondition() : DSL.and(termConditions);
   }
 
   private static Collection<SortField<?>> toSortFields(

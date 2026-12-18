@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
@@ -72,6 +73,15 @@ public class JooqExperimentRepository implements ExperimentRepository {
           .on(ORGANISATIONS.ID.eq(EXPERIMENT_ORGANISATION.ORGANISATION_ID))
           .where(EXPERIMENT_ORGANISATION.EXPERIMENT_ID.eq(EXPERIMENTS.ID))
           .asField();
+
+  static final List<Field<?>> SEARCHABLE_FIELDS =
+      List.of(
+          EXPERIMENTS.NAME,
+          EXPERIMENTS.ABBREVIATION,
+          EXPERIMENTS.COMMENT,
+          STATUS_FIELD,
+          SENSOR_COUNT_FIELD,
+          FIRST_ORGANISATION_NAME_FIELD);
 
   // Package-private (not private): also reused by JooqExperimentCsvExportQueryRepository, so a
   // CSV export honors the exact same filter/sort semantics as the grid.
@@ -150,8 +160,14 @@ public class JooqExperimentRepository implements ExperimentRepository {
     PagedRequestJooqTranslator.JooqPageCriteria criteria =
         PagedRequestJooqTranslator.translate(
             organisationFilter.requestWithoutColumn(), COLUMNS_BY_COL_ID, EXPERIMENTS.ID.asc());
-    var condition =
-        criteria.condition().and(ownerFilter.condition()).and(organisationFilter.condition());
+    Condition searchCondition =
+        PagedRequestJooqTranslator.quickSearchCondition(request.search(), SEARCHABLE_FIELDS);
+    Condition condition =
+        criteria
+            .condition()
+            .and(ownerFilter.condition())
+            .and(organisationFilter.condition())
+            .and(searchCondition);
 
     List<Experiment> data =
         selectExperiments()

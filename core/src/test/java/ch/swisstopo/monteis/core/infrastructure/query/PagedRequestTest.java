@@ -1,6 +1,7 @@
 package ch.swisstopo.monteis.core.infrastructure.query;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -21,6 +22,7 @@ class PagedRequestTest {
     // then
     assertTrue(request.sortModel().isEmpty());
     assertTrue(request.filterModel().isEmpty());
+    assertNull(request.search());
     assertEquals(0, request.startRow());
     assertEquals(10, request.endRow());
   }
@@ -49,5 +51,17 @@ class PagedRequestTest {
 
     // then
     assertEquals(0, limit);
+  }
+
+  @Test
+  void should_preserveSearch_when_provided() {
+    // given
+    PagedRequest request = new PagedRequest(0, 10, List.of(), Map.of(), "sensor+alpha");
+
+    // when
+    String search = request.search();
+
+    // then
+    assertEquals("sensor+alpha", search);
   }
 }

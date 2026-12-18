@@ -177,6 +177,24 @@ class JooqExperimentCsvExportQueryRepositoryIT {
     });
   }
 
+  @Test
+  @Transactional
+  void should_apply_quick_search_to_the_export() {
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      LocalDate start = LocalDate.of(2024, Month.JANUARY, 1);
+      LocalDate end = LocalDate.of(2024, Month.DECEMBER, 31);
+      createExperiment("SearchCsv Alpha", "Alpine ridge", start, end);
+      createExperiment("SearchCsv Beta", "Valley floor", start, end);
+
+      PagedRequest request = new PagedRequest(0, 10, List.of(), Map.of(), "SearchCsv+alpine");
+
+      List<String> lines = List.of(streamToString(request).split("\r\n"));
+
+      assertEquals(2, lines.size());
+      assertTrue(lines.get(1).startsWith("SearchCsv Alpha;"));
+    });
+  }
+
   private UUID createDefaultExperiment(String name) {
     return createExperiment(
         name, null, LocalDate.of(2024, Month.JANUARY, 1), LocalDate.of(2024, Month.DECEMBER, 31));

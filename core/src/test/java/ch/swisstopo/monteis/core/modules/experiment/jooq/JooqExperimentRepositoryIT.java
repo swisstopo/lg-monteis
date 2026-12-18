@@ -524,6 +524,30 @@ class JooqExperimentRepositoryIT {
 
   @Test
   @Transactional
+  void should_filter_paged_experiments_by_quick_search_across_fields_and_terms() {
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      // Arrange
+      Experiment matching = buildDummyDomainExperiment("QUICK-SEARCH-ALPHA", "QSA");
+      matching.setComment("High alpine glacier");
+      repository.create(matching);
+
+      Experiment nonMatching = buildDummyDomainExperiment("QUICK-SEARCH-BETA", "QSB");
+      nonMatching.setComment("Lowland valley");
+      repository.create(nonMatching);
+
+      PagedRequest request = new PagedRequest(0, 10, List.of(), Map.of(), "QUICK-SEARCH+alpine");
+
+      // Act
+      PagedResult<Experiment> result = repository.getExperiments(request);
+
+      // Assert
+      assertEquals(1, result.totalCount());
+      assertEquals("QUICK-SEARCH-ALPHA", result.rows().getFirst().getName());
+    });
+  }
+
+  @Test
+  @Transactional
   void should_sort_paged_experiments_by_text_column_descending() {
     SecurityContextTestSupport.runAsAdmin(() -> {
       // Arrange

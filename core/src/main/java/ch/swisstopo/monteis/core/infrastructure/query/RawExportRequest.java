@@ -1,5 +1,7 @@
 package ch.swisstopo.monteis.core.infrastructure.query;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * The flat, query-parameter-bindable shape of a CSV export request: just {@code sortModel}/{@code
  * filterModel} (JSON strings, see {@link RawPagedRequest}) - unlike a paged grid request, an
@@ -7,4 +9,10 @@ package ch.swisstopo.monteis.core.infrastructure.query;
  * configured. Use {@link PagedRequestParser#parseForExport(RawExportRequest)} to turn this into a
  * {@link PagedRequest}.
  */
-public record RawExportRequest(String sortModel, String filterModel) {}
+public record RawExportRequest(
+    @Nullable String sortModel, @Nullable String filterModel, @Nullable String search) {
+
+  public RawExportRequest(@Nullable String sortModel, @Nullable String filterModel) {
+    this(sortModel, filterModel, null);
+  }
+}
