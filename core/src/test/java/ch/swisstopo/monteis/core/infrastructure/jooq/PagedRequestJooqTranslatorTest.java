@@ -337,4 +337,43 @@ class PagedRequestJooqTranslatorTest {
         DSL.noCondition().and(nameField.cast(String.class).containsIgnoreCase("john"));
     assertEquals(expectedCondition.toString(), criteria.condition().toString());
   }
+
+  @Test
+  void should_returnNoCondition_when_quickSearchIsBlankOrFieldsEmpty() {
+    assertEquals(
+        DSL.noCondition(),
+        PagedRequestJooqTranslator.quickSearchCondition(null, List.of(nameField)));
+    assertEquals(
+        DSL.noCondition(),
+        PagedRequestJooqTranslator.quickSearchCondition("   ", List.of(nameField)));
+    assertEquals(
+        DSL.noCondition(), PagedRequestJooqTranslator.quickSearchCondition("abc", List.of()));
+    assertEquals(DSL.noCondition(), PagedRequestJooqTranslator.quickSearchCondition("abc", null));
+  }
+
+  @Test
+  void should_ignoreShortTerms_when_quickSearchProvided() {
+    Condition condition =
+        PagedRequestJooqTranslator.quickSearchCondition("a ab", List.of(nameField));
+
+    assertEquals(DSL.noCondition(), condition);
+  }
+
+  @Test
+  void should_splitByWhitespaceAndPlus_when_quickSearchProvided() {
+    Field<String> name = nameField.cast(String.class);
+    Field<String> start = startField.cast(String.class);
+
+    Condition actual =
+        PagedRequestJooqTranslator.quickSearchCondition(
+            "alpha+beta gamma", List.of(nameField, startField));
+
+    Condition expected =
+        DSL.and(
+            DSL.or(name.containsIgnoreCase("alpha"), start.containsIgnoreCase("alpha")),
+            DSL.or(name.containsIgnoreCase("beta"), start.containsIgnoreCase("beta")),
+            DSL.or(name.containsIgnoreCase("gamma"), start.containsIgnoreCase("gamma")));
+
+    assertEquals(expected.toString(), actual.toString());
+  }
 }

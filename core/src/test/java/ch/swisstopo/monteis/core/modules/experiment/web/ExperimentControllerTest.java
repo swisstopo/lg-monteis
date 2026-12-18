@@ -29,6 +29,8 @@ import ch.swisstopo.monteis.core.infrastructure.exception.ObjectNotFoundExceptio
 import ch.swisstopo.monteis.core.infrastructure.query.PagedRequest;
 import ch.swisstopo.monteis.core.infrastructure.query.PagedRequestParser;
 import ch.swisstopo.monteis.core.infrastructure.query.PagedResult;
+import ch.swisstopo.monteis.core.infrastructure.query.RawExportRequest;
+import ch.swisstopo.monteis.core.infrastructure.query.RawPagedRequest;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUser;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.DirectoryUserDto;
 import ch.swisstopo.monteis.core.itconfig.ControllerTest;
@@ -209,6 +211,7 @@ class ExperimentControllerTest {
             get("/api/experiments")
                 .queryParam("startRow", "0")
                 .queryParam("endRow", "20")
+                .queryParam("search", "EXP-01")
                 .with(jwt()) // Ensure this matches your security test setup
                 .contentType(MediaType.APPLICATION_JSON))
         .andExpect(status().isOk())
@@ -221,7 +224,7 @@ class ExperimentControllerTest {
         .andExpect(jsonPath("$.rows[0].status").value("HISTORIC"));
 
     // Verify interaction sequence
-    then(pagedRequestParser).should().parse(any());
+    then(pagedRequestParser).should().parse(eq(new RawPagedRequest(0, 20, null, null, "EXP-01")));
     then(experimentService).should().getExperiments(parsedRequest);
     then(mapper).should().toPagedDto(eq(domainResult), eq(owners), any(LocalDate.class));
 
@@ -246,7 +249,7 @@ class ExperimentControllerTest {
     // when / then
     MvcResult csv =
         mockMvc
-            .perform(get("/api/experiments/csv").with(jwt()))
+            .perform(get("/api/experiments/csv").queryParam("search", "EXP+01").with(jwt()))
             .andExpect(request().asyncStarted())
             .andReturn();
 
@@ -258,7 +261,9 @@ class ExperimentControllerTest {
             header().string("Content-Disposition", "attachment; filename=\"experiments.csv\""))
         .andExpect(content().string("\uFEFFname,status\r\nEXP-01,ACTIVE\r\n"));
 
-    then(pagedRequestParser).should().parseForExport(any());
+    then(pagedRequestParser)
+        .should()
+        .parseForExport(eq(new RawExportRequest(null, null, "EXP+01")));
     then(csvExportQueryRepository).should().streamCsv(eq(exportRequest), any(), any());
   }
 

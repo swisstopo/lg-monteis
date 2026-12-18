@@ -129,6 +129,7 @@ class PagedRequestParserTest {
 
     assertTrue(parsed.sortModel().isEmpty());
     assertTrue(parsed.filterModel().isEmpty());
+    assertNull(parsed.search());
   }
 
   @Test
@@ -208,6 +209,7 @@ class PagedRequestParserTest {
     assertEquals(50000, parsed.endRow());
     assertEquals(50000, parsed.limit());
     assertEquals("name", parsed.sortModel().getFirst().colId());
+    assertNull(parsed.search());
   }
 
   @Test
@@ -227,5 +229,32 @@ class PagedRequestParserTest {
     InvalidPagedRequestException ex =
         assertThrows(InvalidPagedRequestException.class, () -> parser.parseForExport(raw));
     assertInstanceOf(JacksonException.class, ex.getCause());
+  }
+
+  @Test
+  void should_trim_and_normalize_search_in_export_request() {
+    RawExportRequest raw = new RawExportRequest(null, null, "  export+term  ");
+
+    PagedRequest parsed = parser.parseForExport(raw);
+
+    assertEquals("export+term", parsed.search());
+  }
+
+  @Test
+  void should_trim_and_normalize_search_when_provided() {
+    RawPagedRequest raw = new RawPagedRequest(0, 20, null, null, "  sensor+alpha  ");
+
+    PagedRequest parsed = parser.parse(raw);
+
+    assertEquals("sensor+alpha", parsed.search());
+  }
+
+  @Test
+  void should_normalize_blank_search_to_null() {
+    RawPagedRequest raw = new RawPagedRequest(0, 20, null, null, "   ");
+
+    PagedRequest parsed = parser.parse(raw);
+
+    assertNull(parsed.search());
   }
 }
