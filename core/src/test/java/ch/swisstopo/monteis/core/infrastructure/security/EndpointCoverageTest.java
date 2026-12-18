@@ -103,9 +103,9 @@ class EndpointCoverageTest {
           "GET /api/measurements/charts/data",
           "GET /api/measurements/sensors/{id}",
           "GET /api/me",
-          "POST /api/tiles",
-          "GET /api/tiles/tileset.json",
-          "GET /api/tiles/{tileId}");
+          "POST /api/tilesets",
+          "GET /api/tilesets/tileset.json",
+          "GET /api/tilesets/{tileId}");
 
   @Autowired private RequestMappingHandlerMapping handlerMapping;
 

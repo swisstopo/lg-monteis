@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 /**
  * Receives a 3D Tiles tileset generated client-side (see the frontend's {@code
@@ -28,7 +27,7 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
  * Worker). This class is the backend part for this logic as well as the serving of those files.
  */
 @RestController
-@RequestMapping(ApiPaths.TILES)
+@RequestMapping(ApiPaths.TILESETS)
 public class TilesetController {
 
   private final TilesetService service;
@@ -41,7 +40,7 @@ public class TilesetController {
       summary = "Upload a browser-tiled 3D Tiles tileset",
       description =
           "Accepts tileset.json plus its tile_N.glb files, produced client-side from an IFC"
-              + " upload, and replaces the tileset served at /model/tiles/**.")
+              + " upload.")
   @ApiResponse(responseCode = "201", description = "Tileset stored and now being served")
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<Void> upload(@RequestParam("files") List<MultipartFile> files)
@@ -52,31 +51,25 @@ public class TilesetController {
 
   @Operation(
       summary = "Get the tileset of the latest conversion",
-      description = "Retreives the latest tileset.json stored in s3")
+      description = "Retrieves the latest tileset.json stored in s3")
   @ApiResponse(
       responseCode = "200",
       description = "Successfully retrieved the json tileset",
       content =
           @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(type = "object")))
-  @GetMapping(path = ApiPaths.TILESET_CONTENT)
-  public ResponseEntity<StreamingResponseBody> downloadTileset() throws IOException {
+  @GetMapping(path = ApiPaths.TILESET)
+  public ResponseEntity<InputStreamResource> downloadTileset() throws IOException {
     InputStreamWithByteSize object = this.service.getTileset();
-    StreamingResponseBody body =
-        output -> {
-          try (object) {
-            object.in().transferTo(output);
-          }
-        };
 
     return ResponseEntity.ok()
         .contentType(MediaType.APPLICATION_JSON)
         .contentLength(object.bytesize())
-        .body(body);
+        .body(new InputStreamResource(object.in()));
   }
 
   @Operation(
       summary = "Get the tiles of the latest conversion",
-      description = "Retreives an arbitrary tile stored in s3")
+      description = "Retrieves an arbitrary tile stored in s3")
   @ApiResponse(
       responseCode = "200",
       description = "Successfully retrieved a glb tile",
@@ -84,7 +77,7 @@ public class TilesetController {
           @Content(
               mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
               schema = @Schema(type = "string", format = "binary")))
-  @GetMapping(path = ApiPaths.TILES_CONTENT)
+  @GetMapping(path = ApiPaths.TILE)
   public ResponseEntity<InputStreamResource> downloadTile(@PathVariable String tileId)
       throws IOException {
     InputStreamWithByteSize streamAndSize = this.service.getTile(tileId);

@@ -10,7 +10,7 @@
     "run-tiler": "node ./out-tsc/cli/src/cli/tiler.js",
     "lint": "ng lint",
     "watch": "ng build --watch --configuration development",
-    "test": " pnpm vitest --browser.headless=true",
+    "test": " pnpm vitest --browser.headless=false",
     "generate-api": "openapi-generator-cli generate",
     "format:check": "prettier --check \"src/**/*.{ts,html,scss}\"",
     "format:write": "prettier --write \"src/**/*.{ts,html,scss}\"",
