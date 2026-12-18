@@ -7,7 +7,8 @@ import { ExperimentService } from '@features/experiment/services/experiment.serv
 import { ALICE, BOB } from '@features/experiment/testing/experiment-fixtures';
 import { provideTranslateService } from '@ngx-translate/core';
 import { WorkbenchRouter } from '@scion/workbench';
-import { ValueFormatterParams } from 'ag-grid-community';
+import { HighlightTextCellRenderer } from '@ui/highlight-text/highlight-text';
+import { ICellRendererParams, ValueFormatterParams } from 'ag-grid-community';
 import { beforeEach, describe, expect, it, Mocked, vi } from 'vitest';
 import { createColumns } from './columns';
 
@@ -36,9 +37,9 @@ describe('experiment columns', () => {
     });
   });
 
-  function columns() {
+  function columns(getSearchQuery: () => string = () => '') {
     return TestBed.runInInjectionContext(() =>
-      createColumns(new DatePipe('en-US'), (id) => ORGANISATION_NAMES[id] ?? id),
+      createColumns(new DatePipe('en-US'), (id) => ORGANISATION_NAMES[id] ?? id, getSearchQuery),
     );
   }
 
@@ -120,6 +121,34 @@ describe('experiment columns', () => {
     expect(organisationColumn().filterParams.blankOptionLabel).toBe(
       'experiment.organisations.none',
     );
+  });
+
+  it('uses HighlightTextCellRenderer on highlighted columns', () => {
+    const highlightedFields = columns()
+      .filter((col) => col.cellRenderer === HighlightTextCellRenderer)
+      .map((col) => col.field);
+
+    expect(highlightedFields).toEqual([
+      'name',
+      'abbreviation',
+      'status',
+      'sensorCount',
+      'organisationIds',
+      'comment',
+    ]);
+  });
+
+  it('passes search query and formatted display text to highlighted columns', () => {
+    const cols = columns(() => 'active');
+
+    const nameCol = cols.find((col) => col.field === 'name')!;
+    expect(nameCol.cellRendererParams.getSearchQuery()).toBe('active');
+
+    const statusCol = cols.find((col) => col.field === 'status')!;
+    expect(statusCol.cellRendererParams.getSearchQuery()).toBe('active');
+    expect(
+      statusCol.cellRendererParams.getDisplayText({ value: 'ACTIVE' } as ICellRendererParams),
+    ).toBe('experiment.status.option.active.label');
   });
 
   it('ends with the row actions, under a Details header', () => {

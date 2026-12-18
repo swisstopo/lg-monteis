@@ -76,11 +76,12 @@ public class JooqExperimentRepository implements ExperimentRepository {
 
   static final List<Field<?>> SEARCHABLE_FIELDS =
       List.of(
-          EXPERIMENTS.ID,
           EXPERIMENTS.NAME,
           EXPERIMENTS.ABBREVIATION,
           EXPERIMENTS.COMMENT,
-          ExperimentRecordProjections.ORGANISATION_IDS);
+          STATUS_FIELD,
+          SENSOR_COUNT_FIELD,
+          FIRST_ORGANISATION_NAME_FIELD);
 
   // Package-private (not private): also reused by JooqExperimentCsvExportQueryRepository, so a
   // CSV export honors the exact same filter/sort semantics as the grid.

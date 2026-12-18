@@ -152,6 +152,29 @@ describe('ExperimentTable', () => {
     );
   });
 
+  it('debounces search input and refreshes rows and CSV export with the search term', async () => {
+    vi.useFakeTimers();
+    try {
+      const view = await render(EXPERIMENT_USER);
+      await view.gridReady(experimentService);
+      const loadsBefore = experimentService.getExperiments.mock.calls.length;
+
+      view.fixture.componentInstance.onSearch('alpine');
+      await vi.advanceTimersByTimeAsync(250);
+      await view.settle();
+
+      expect(view.fixture.componentInstance.searchTerm()).toBe('alpine');
+      expect(experimentService.getExperiments.mock.calls.length).toBeGreaterThan(loadsBefore);
+      expect(experimentService.getExperiments.mock.lastCall?.[1]).toBe('alpine');
+
+      view.button('experiment.tableHeader.download')!.click();
+      await vi.waitFor(() => expect(experimentService.getExperimentsCsv).toHaveBeenCalled());
+      expect(experimentService.getExperimentsCsv.mock.lastCall?.[2]).toBe('alpine');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('downloads the experiments as CSV', async () => {
     const view = await render(EXPERIMENT_USER);
     await view.gridReady(experimentService);
@@ -198,7 +221,7 @@ describe('ExperimentTable', () => {
 class TableView {
   private readonly element: HTMLElement;
 
-  constructor(private readonly fixture: ComponentFixture<ExperimentTable>) {
+  constructor(public readonly fixture: ComponentFixture<ExperimentTable>) {
     this.element = fixture.nativeElement as HTMLElement;
   }
 
