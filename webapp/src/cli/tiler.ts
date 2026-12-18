@@ -3,8 +3,12 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { basename, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { tileIfcFile, TilingProgressPhase } from '../app/features/visualization/tiling/ifc-tiler';
-import { OctreeConfig } from '../app/features/visualization/tiling/octree';
+import { Vector3 } from 'three';
+import {
+  tileIfcFile,
+  TilingConfig,
+  TilingProgressPhase,
+} from '../app/features/visualization/tiling/ifc-tiler';
 
 const DEFAULT_MAX_ELEMENTS_PER_TILE = 50;
 const DEFAULT_MAX_DEPTH = 8;
@@ -20,6 +24,7 @@ interface CliOptions {
   outputDir: string;
   maxElementsPerTile: number;
   maxDepth: number;
+  worldPosition: Vector3;
 }
 
 interface FileInfo {
@@ -36,6 +41,7 @@ Arguments:
 Options:
   --maxElementsPerTile <n>     Max elements per tile (default: ${DEFAULT_MAX_ELEMENTS_PER_TILE})
   --maxDepth <n>               Max tree depth (default: ${DEFAULT_MAX_DEPTH})
+  --worldPosition "[2, 4, 5]"  World position where to place this conversion, default to [0, 0, 0]
   -h, --help                   Show this help
 `;
 
@@ -54,6 +60,24 @@ function parsePositiveInt(name: string, raw: string | undefined, fallback: numbe
   return value;
 }
 
+function parseWorldPosition(raw: string): Vector3 {
+  if (raw === undefined) {
+    throw new Error('Missing required option --world-position, e.g. "[1, 2, 3]"');
+  }
+
+  // Strip the surrounding brackets if present
+  const match = raw.trim().match(/^\[(.*)\]$/);
+  const inner = match ? match[1] : raw;
+
+  const parts = inner.split(',').map((s) => Number.parseFloat(s.trim()));
+
+  if (parts.length !== 3 || parts.some((p) => !Number.isFinite(p))) {
+    throw new Error(`--world-position must contain exactly 3 finite floats, got "${raw}"`);
+  }
+
+  return new Vector3().fromArray(parts);
+}
+
 function parseCli(argv: string[]): CliOptions {
   let parsed;
   try {
@@ -63,6 +87,7 @@ function parseCli(argv: string[]): CliOptions {
       options: {
         maxElementsPerTile: { type: 'string', default: `${DEFAULT_MAX_ELEMENTS_PER_TILE}` },
         maxDepth: { type: 'string', default: `${DEFAULT_MAX_DEPTH}` },
+        worldPosition: { type: 'string', default: '[0, 0, 0]' },
         help: { type: 'boolean', short: 'h' },
       },
     });
@@ -104,6 +129,7 @@ function parseCli(argv: string[]): CliOptions {
       DEFAULT_MAX_ELEMENTS_PER_TILE,
     ),
     maxDepth: parsePositiveInt('maxDepth', values['maxDepth'], DEFAULT_MAX_DEPTH),
+    worldPosition: parseWorldPosition(values['worldPosition']),
   };
 }
 
@@ -114,7 +140,7 @@ function saveFiles(outputDir: string, files: FileInfo[]): void {
   }
 }
 
-async function runTiling(ifcBytes: Uint8Array, config: OctreeConfig): Promise<FileInfo[]> {
+async function runTiling(ifcBytes: Uint8Array, config: TilingConfig): Promise<FileInfo[]> {
   const result = await tileIfcFile(
     ifcBytes,
     config,
@@ -148,6 +174,7 @@ function main(): void {
   const config = {
     maxElementsPerTile: options.maxElementsPerTile,
     maxDepth: options.maxDepth,
+    worldPosition: options.worldPosition,
   };
 
   runTiling(ifcBytes, config).then((files) => {
