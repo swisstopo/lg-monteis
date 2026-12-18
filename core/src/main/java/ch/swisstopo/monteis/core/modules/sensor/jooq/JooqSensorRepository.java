@@ -308,10 +308,11 @@ public class JooqSensorRepository implements SensorRepository {
 
   @Override
   @Transactional
-  public Sensor updateRefreshedCoordinates(Sensor sensor) {
+  public Sensor updateRefreshedFulcrumMetadata(Sensor sensor) {
     // not via update(): that rewrites every column and the experiment memberships
     Integer version =
         dsl.update(SENSORS)
+            .set(SENSORS.NAME, sensor.getName())
             .set(SENSORS.X, sensor.getCoordinates().x())
             .set(SENSORS.Y, sensor.getCoordinates().y())
             .set(SENSORS.Z, sensor.getCoordinates().z())

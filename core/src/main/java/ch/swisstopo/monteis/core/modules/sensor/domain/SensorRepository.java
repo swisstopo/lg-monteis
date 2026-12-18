@@ -61,7 +61,7 @@ public interface SensorRepository {
   List<Sensor> findAllWithFulcrumId();
 
   // DataChangedException when saved or deleted since read
-  Sensor updateRefreshedCoordinates(Sensor sensor);
+  Sensor updateRefreshedFulcrumMetadata(Sensor sensor);
 
   // version stays: no change of the sensor. skips sensors whose fulcrum id was removed meanwhile
   void markFulcrumRefreshed(Collection<UUID> sensorIds, OffsetDateTime refreshedAt);
