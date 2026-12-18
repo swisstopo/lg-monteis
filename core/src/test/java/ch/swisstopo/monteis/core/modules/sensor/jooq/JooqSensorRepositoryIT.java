@@ -469,7 +469,7 @@ class JooqSensorRepositoryIT {
 
   @Test
   @Transactional
-  void should_write_refreshed_coordinates_and_increment_the_version() {
+  void should_write_refreshed_fulcrum_metadata_and_increment_the_version() {
     SecurityContextTestSupport.runAsAdmin(() -> {
       // Arrange
       Sensor sensor =
@@ -478,10 +478,11 @@ class JooqSensorRepositoryIT {
               .orElseThrow();
       sensor.setCoordinates(new Coordinates(2579333.768, 1247000.0, 500.0));
       sensor.setLastFulcrumRefreshAt(REFRESHED_AT);
-      sensor.setName("not written by a refresh");
+      sensor.setName("Title in Fulcrum");
+      sensor.setComment("not written by a refresh");
 
       // Act
-      Sensor refreshed = repository.updateRefreshedCoordinates(sensor);
+      Sensor refreshed = repository.updateRefreshedFulcrumMetadata(sensor);
 
       // Assert
       Sensor stored = repository.findById(sensor.getId()).orElseThrow();
@@ -489,13 +490,14 @@ class JooqSensorRepositoryIT {
       assertEquals(2, stored.getVersion());
       assertEquals(new Coordinates(2579333.768, 1247000.0, 500.0), stored.getCoordinates());
       assertTrue(REFRESHED_AT.isEqual(stored.getLastFulcrumRefreshAt()));
-      assertEquals("Refreshed", stored.getName());
+      assertEquals("Title in Fulcrum", stored.getName());
+      assertNull(stored.getComment());
     });
   }
 
   @Test
   @Transactional
-  void should_reject_refreshed_coordinates_read_at_a_stale_version() {
+  void should_reject_refreshed_fulcrum_metadata_read_at_a_stale_version() {
     SecurityContextTestSupport.runAsAdmin(() -> {
       // Arrange
       Sensor sensor =
@@ -506,7 +508,8 @@ class JooqSensorRepositoryIT {
       sensor.setLastFulcrumRefreshAt(REFRESHED_AT);
 
       // Act & Assert
-      assertThrows(DataChangedException.class, () -> repository.updateRefreshedCoordinates(sensor));
+      assertThrows(
+          DataChangedException.class, () -> repository.updateRefreshedFulcrumMetadata(sensor));
     });
   }
 
