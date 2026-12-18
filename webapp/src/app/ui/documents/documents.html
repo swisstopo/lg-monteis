@@ -7,7 +7,7 @@
         @if (uploading()) {
           <mat-spinner diameter="18" />
         } @else {
-          <mat-icon fontIcon="upload" />
+          <mat-icon svgIcon="upload" />
         }
         {{ 'document.add' | translate }}
       </button>
@@ -33,7 +33,7 @@
               [attr.aria-label]="'document.view' | translate"
               (click)="view(document)"
             >
-              <mat-icon fontIcon="visibility" />
+              <mat-icon svgIcon="view" />
             </button>
           }
           <span class="document-meta">
@@ -47,7 +47,7 @@
               [attr.aria-label]="'document.delete' | translate"
               (click)="delete(document)"
             >
-              <mat-icon fontIcon="delete" />
+              <mat-icon svgIcon="trash-can" />
             </button>
           }
         </li>

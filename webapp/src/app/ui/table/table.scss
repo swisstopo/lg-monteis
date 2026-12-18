@@ -1,3 +1,10 @@
+:host(.fill) {
+  flex: 1 1 0;
+  // Flex children don't shrink below their content's size by default; without this the grid
+  // would grow unbounded instead of scrolling within the space actually available to it.
+  min-height: 0;
+}
+
 .app-table {
   height: 100%;
 
@@ -32,6 +39,11 @@
   --ag-tooltip-background-color: var(--mat-sys-inverse-surface);
   --ag-tooltip-text-color: var(--mat-sys-inverse-on-surface);
   --ag-tooltip-border: none;
+
+  // centered like the button of rowActionsColumn below it
+  ::ng-deep .ag-header-cell[col-id='actions'] .ag-header-cell-label {
+    justify-content: center;
+  }
 
   // this is needed since ag-grid does not expose a style token for their built in tool tip
   ::ng-deep .ag-tooltip {

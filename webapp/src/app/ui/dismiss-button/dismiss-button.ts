@@ -13,7 +13,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   imports: [MatButton, MatIcon, TranslatePipe],
   template: `
     <button type="button" [matButton]="kind() === 'close' ? 'filled' : 'text'" (click)="dismiss()">
-      <mat-icon [fontIcon]="kind()" />
+      <mat-icon [svgIcon]="kind() === 'close' ? 'close' : 'close--outline'" />
       {{ 'button.' + kind() | translate }}
     </button>
   `,

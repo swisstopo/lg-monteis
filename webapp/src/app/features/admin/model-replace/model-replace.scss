@@ -1,24 +1,70 @@
-:host {
-  display: flex;
-  flex-direction: column;
-
-  height: 100%;
-  padding: 2rem;
-  width: 100%;
-  box-sizing: border-box;
-}
 .model-replace-form {
   display: flex;
   flex-direction: column;
-  min-width: 50rem;
+  gap: 1rem;
+  max-width: 45rem;
 }
 
-.file-picker {
+h3 {
+  margin: 0;
+}
+
+.drop-zone {
+  min-height: 5rem;
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  align-items: flex-start;
+  border: 1px dashed var(--mat-sys-outline);
+  background: none;
+  cursor: pointer;
+  text-align: start;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-primary);
+
+  &:hover,
+  &.dragging {
+    border-color: var(--mat-sys-primary);
+    background-color: var(--mat-sys-surface-container-low);
+  }
+}
+
+.file {
   display: flex;
   align-items: center;
   gap: 1rem;
 }
 
-.mdc-button {
-  width: 15rem;
+.file-name {
+  overflow-wrap: anywhere;
+}
+
+.remove {
+  color: var(--mat-sys-error);
+}
+
+// the box sits in the middle of its touch target, pull it to the left edge of the form
+mat-checkbox {
+  margin-inline-start: calc((18px - var(--mat-checkbox-state-layer-size, 40px)) / 2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+
+  // matButton only lays out a mat-icon, the spinner needs the same spacing to take its place.
+  // currentColor since the default primary is the color of the filled button itself
+  mat-spinner {
+    --mat-progress-spinner-active-indicator-color: currentColor;
+    display: inline-block;
+    vertical-align: top;
+    margin-inline-start: var(--mat-button-filled-icon-offset, -8px);
+    margin-inline-end: var(--mat-button-filled-icon-spacing, 8px);
+  }
+}
+
+// outside a mat-form-field a mat-error comes without its styles
+mat-error {
+  color: var(--mat-sys-error);
 }

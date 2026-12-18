@@ -107,11 +107,11 @@ test('should render the chart toolbar with zoom controls', async ({ page }) => {
   await expect(buttons).toHaveCount(5);
 
   const icons = toolbar.locator('mat-icon');
-  await expect(icons.nth(0)).toHaveAttribute('fontIcon', 'highlight_alt');
-  await expect(icons.nth(1)).toHaveAttribute('fontIcon', 'zoom_in');
-  await expect(icons.nth(2)).toHaveAttribute('fontIcon', 'zoom_out');
-  await expect(icons.nth(3)).toHaveAttribute('fontIcon', 'search_off');
-  await expect(icons.nth(4)).toHaveAttribute('fontIcon', 'file_download');
+  await expect(icons.nth(0)).toHaveAttribute('svgIcon', 'zoom--area');
+  await expect(icons.nth(1)).toHaveAttribute('svgIcon', 'zoom--in');
+  await expect(icons.nth(2)).toHaveAttribute('svgIcon', 'zoom--out');
+  await expect(icons.nth(3)).toHaveAttribute('svgIcon', 'zoom--reset');
+  await expect(icons.nth(4)).toHaveAttribute('svgIcon', 'download');
 
   await buttons.nth(3).click();
   // Reset Zoom re-fetches chart data for the (unchanged) initial range; wait for that

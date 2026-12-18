@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { MatTooltip } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TableColumn } from '@ui/table/table.types';
 import { ICellRendererAngularComp } from 'ag-grid-angular';
@@ -11,6 +12,7 @@ export interface RowAction<TData> {
   labelKey: string;
   icon?: string;
   disabled?: (row: TData) => boolean;
+  tooltipKey?: string;
   run: (row: TData) => void;
 }
 
@@ -35,7 +37,15 @@ export function rowActionsColumn<TData>(actions: RowAction<TData>[]): TableColum
 
 @Component({
   selector: 'app-row-actions-cell-renderer',
-  imports: [MatIconButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, TranslatePipe],
+  imports: [
+    MatIconButton,
+    MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    MatTooltip,
+    TranslatePipe,
+  ],
   template: `
     <button
       mat-icon-button
@@ -43,18 +53,32 @@ export function rowActionsColumn<TData>(actions: RowAction<TData>[]): TableColum
       [matMenuTriggerFor]="menu"
       [attr.aria-label]="'common.rowActions' | translate"
     >
-      <mat-icon fontIcon="more_vert"></mat-icon>
+      <mat-icon svgIcon="overflow-menu--vertical"></mat-icon>
     </button>
     <mat-menu #menu="matMenu">
       @for (action of actions(); track action.labelKey) {
-        <button mat-menu-item type="button" [disabled]="isDisabled(action)" (click)="run(action)">
-          @if (action.icon) {
-            <mat-icon [fontIcon]="action.icon"></mat-icon>
-          }
-          <span>{{ action.labelKey | translate }}</span>
-        </button>
+        <!-- disabled item gets no pointer events, wrapper carries its tooltip -->
+        <div
+          [matTooltip]="action.tooltipKey | translate"
+          [matTooltipDisabled]="!action.tooltipKey || !isDisabled(action)"
+        >
+          <button mat-menu-item type="button" [disabled]="isDisabled(action)" (click)="run(action)">
+            @if (action.icon) {
+              <mat-icon [svgIcon]="action.icon"></mat-icon>
+            }
+            <span>{{ action.labelKey | translate }}</span>
+          </button>
+        </div>
       }
     </mat-menu>
+  `,
+  styles: `
+    :host {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

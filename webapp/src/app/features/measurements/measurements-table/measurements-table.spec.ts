@@ -114,4 +114,28 @@ describe('MeasurementsTable', () => {
     expect(fileDownload.download.mock.calls[0][1]).toBe('measurements.csv');
     expect(toast.error).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['startDate', 0],
+    ['startTime', 1],
+    ['endDate', 2],
+    ['endTime', 3],
+  ])('shows the translated %s message for empty and unparseable input', async (key, index) => {
+    configure();
+    const fixture = TestBed.createComponent(MeasurementsTable);
+    await fixture.whenStable();
+    const field = fixture.nativeElement.querySelectorAll('.range-controls mat-form-field')[index];
+    const input: HTMLInputElement = field.querySelector('input');
+
+    for (const text of ['', 'x']) {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('blur'));
+      await fixture.whenStable();
+
+      expect(field.querySelector('mat-error')?.textContent).toBe(
+        `measurements-table.form.${key}.validation.required`,
+      );
+    }
+  });
 });

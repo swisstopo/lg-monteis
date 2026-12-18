@@ -18,16 +18,26 @@ import { WorkbenchView } from '@scion/workbench';
 import { FileDownloadService } from '@ui/file-download/file-download.service';
 import { InlineMessage } from '@ui/inline-message/inline-message';
 import { TableHeader } from '@ui/table-header/table-header';
+import { TablePage } from '@ui/table-page/table-page';
 import Table from '@ui/table/table';
-import { GridOptions } from 'ag-grid-community';
+import { UrlFilter } from '@ui/table/url-filter';
 import { createColumns } from './columns';
 import { matchesSearch } from './search';
 
 @Component({
   selector: 'app-fulcrum-document-table',
-  imports: [TableHeader, TranslatePipe, Table, InlineMessage, FulcrumSync, MatButton, MatIcon],
+  imports: [
+    TableHeader,
+    TranslatePipe,
+    Table,
+    TablePage,
+    InlineMessage,
+    FulcrumSync,
+    MatButton,
+    MatIcon,
+    UrlFilter,
+  ],
   templateUrl: './fulcrum-document-table.html',
-  styleUrl: './fulcrum-document-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class FulcrumDocumentTable {
@@ -41,11 +51,12 @@ export default class FulcrumDocumentTable {
 
   protected readonly selectedDocument = signal<FulcrumDocumentResponseDto | undefined>(undefined);
 
-  protected readonly columns = createColumns();
+  // one request: the keywords filter offers the keywords of the loaded documents
+  private readonly loadedDocuments = this.documentService.getDocuments();
 
-  protected readonly documents = resource({
-    loader: () => this.documentService.getDocuments(),
-  });
+  protected readonly columns = createColumns(() => this.loadedDocuments);
+
+  protected readonly documents = resource({ loader: () => this.loadedDocuments });
 
   // undefined while loading, so the grid shows its loading overlay instead of "no rows"
   protected readonly visibleRows = computed(() => {
@@ -53,8 +64,6 @@ export default class FulcrumDocumentTable {
     const term = this.searchTerm();
     return this.documents.value().filter((document) => matchesSearch(document, term));
   });
-
-  protected readonly gridOptions: GridOptions<FulcrumDocumentResponseDto> = { domLayout: 'normal' };
 
   constructor() {
     effect(() => {

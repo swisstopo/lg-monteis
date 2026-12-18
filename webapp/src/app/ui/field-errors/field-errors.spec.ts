@@ -41,9 +41,7 @@ describe('FieldErrors', () => {
     fixture.componentInstance.nameForm.name().markAsTouched();
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('mat-error')?.textContent).toContain(
-      'Name is required',
-    );
+    expect(fixture.nativeElement.querySelector('mat-error')?.textContent).toBe('Name is required');
   });
 
   it('hides the messages again once the field is valid', async () => {

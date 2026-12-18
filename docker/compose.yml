@@ -21,7 +21,7 @@ services:
       retries: 10
 
   flyway-timescale:
-    image: flyway/flyway:13.13.0-alpine
+    image: flyway/flyway:13.14.0-alpine
     depends_on:
       ts_db:
         condition: service_healthy
@@ -105,7 +105,7 @@ services:
       start_period: 20s
 
   connect-init:
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.24.0
     profiles: [ pipeline ]
     container_name: local-msk-connect-init
     depends_on:
@@ -139,7 +139,7 @@ services:
     entrypoint: ["/bin/sh", "/realm/render.sh"]
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.7.0
+    image: quay.io/keycloak/keycloak:26.8.3
     container_name: monteis-keycloak
     profiles: [ core, kc ]
     depends_on:

@@ -1,4 +1,4 @@
-<div class="metrics-panel">
+<app-table-page>
   <div class="range-controls">
     <mat-form-field>
       <mat-label>{{ 'measurements-table.form.startDate.label' | translate }}</mat-label>
@@ -10,11 +10,7 @@
       />
       <mat-datepicker-toggle matIconSuffix [for]="startPicker"></mat-datepicker-toggle>
       <mat-datepicker #startPicker></mat-datepicker>
-      @if (rangeForm.start.date().touched() && rangeForm.start.date().invalid()) {
-        <mat-error>{{
-          'measurements-table.form.startDate.validation.required' | translate
-        }}</mat-error>
-      }
+      <mat-error [appFieldErrors]="rangeForm.start.date" />
     </mat-form-field>
     <mat-form-field>
       <mat-label>{{ 'measurements-table.form.startTime.label' | translate }}</mat-label>
@@ -26,11 +22,7 @@
       />
       <mat-timepicker-toggle matIconSuffix [for]="startTimePicker"></mat-timepicker-toggle>
       <mat-timepicker #startTimePicker></mat-timepicker>
-      @if (rangeForm.start.time().touched() && rangeForm.start.time().invalid()) {
-        <mat-error>{{
-          'measurements-table.form.startTime.validation.required' | translate
-        }}</mat-error>
-      }
+      <mat-error [appFieldErrors]="rangeForm.start.time" />
     </mat-form-field>
     <mat-form-field>
       <mat-label>{{ 'measurements-table.form.endDate.label' | translate }}</mat-label>
@@ -42,11 +34,7 @@
       />
       <mat-datepicker-toggle matIconSuffix [for]="endPicker"></mat-datepicker-toggle>
       <mat-datepicker #endPicker></mat-datepicker>
-      @if (rangeForm.end.date().touched() && rangeForm.end.date().invalid()) {
-        <mat-error>{{
-          'measurements-table.form.endDate.validation.required' | translate
-        }}</mat-error>
-      }
+      <mat-error [appFieldErrors]="rangeForm.end.date" />
     </mat-form-field>
     <mat-form-field>
       <mat-label>{{ 'measurements-table.form.endTime.label' | translate }}</mat-label>
@@ -58,25 +46,11 @@
       />
       <mat-timepicker-toggle matIconSuffix [for]="endTimePicker"></mat-timepicker-toggle>
       <mat-timepicker #endTimePicker></mat-timepicker>
-      @if (rangeForm.end.time().touched() && rangeForm.end.time().invalid()) {
-        <mat-error>{{
-          'measurements-table.form.endTime.validation.required' | translate
-        }}</mat-error>
-      }
+      <mat-error [appFieldErrors]="rangeForm.end.time" />
     </mat-form-field>
 
-    <button
-      matButton="filled"
-      class="plot-button"
-      (click)="onPlot()"
-      [disabled]="measurementsService.chartData.isLoading() || selectedRows().length === 0"
-    >
-      <mat-icon fontIcon="add_chart"></mat-icon>
-      {{ 'measurements-table.plot' | translate }}
-    </button>
-
     <button matButton="text" class="reload-button" (click)="onReload()">
-      <mat-icon fontIcon="refresh"></mat-icon>
+      <mat-icon svgIcon="renew"></mat-icon>
       {{ 'measurements-table.reload' | translate }}
     </button>
 
@@ -89,9 +63,19 @@
       @if (csvDownload.downloading()) {
         <mat-spinner diameter="16"></mat-spinner>
       } @else {
-        <mat-icon fontIcon="download"></mat-icon>
+        <mat-icon svgIcon="download"></mat-icon>
       }
       {{ 'measurements-table.download' | translate }}
+    </button>
+
+    <button
+      matButton="filled"
+      class="plot-button"
+      (click)="onPlot()"
+      [disabled]="measurementsService.chartData.isLoading() || selectedRows().length === 0"
+    >
+      <mat-icon svgIcon="image--reference"></mat-icon>
+      {{ 'measurements-table.plot' | translate }}
     </button>
   </div>
 
@@ -102,7 +86,7 @@
   } @else {
     <app-table
       appUrlFilter
-      class="custom-grid"
+      fill
       [checkboxes]="true"
       [multiple]="true"
       [columns]="wrappedCols"
@@ -115,4 +99,4 @@
     >
     </app-table>
   }
-</div>
+</app-table-page>

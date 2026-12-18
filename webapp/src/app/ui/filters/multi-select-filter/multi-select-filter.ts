@@ -112,6 +112,9 @@ export class MultiSelectFilter implements IFilterDisplayAngularComp<any, any, Se
   searchText = signal('');
   readonly filterOptions = signal<FilterOption[]>([]);
   readonly selectedValues = signal<Set<string | null>>(new Set());
+  private readonly comparableSelection = computed(
+    () => new Set([...this.selectedValues()].map(comparable)),
+  );
 
   readonly filteredOptions = computed(() => {
     const searchString = this.searchText().toLowerCase();
@@ -152,11 +155,14 @@ export class MultiSelectFilter implements IFilterDisplayAngularComp<any, any, Se
       .valuesProvider()
       .then((options) => {
         const blankOptionLabel = params.blankOptionLabel;
-        const allOptions = blankOptionLabel
-          ? [...(options || []), { displayName: blankOptionLabel, value: null }]
-          : options || [];
-        this.filterOptions.set(allOptions);
-        (params.getHandler() as MultiSelectFilterHandler).options = allOptions;
+        this.filterOptions.set(
+          blankOptionLabel
+            ? [...(options || []), { displayName: blankOptionLabel, value: null }]
+            : options || [],
+        );
+        // URL model may arrive before the options
+        this.selectedValues.update((values) => this.withOptionSpelling(values));
+        this.initialValues = this.withOptionSpelling(this.initialValues);
       })
       .catch((error) => {
         console.error("AG Grid Filter Error: 'valuesProvider' failed.", error);
@@ -179,11 +185,57 @@ export class MultiSelectFilter implements IFilterDisplayAngularComp<any, any, Se
     });
   }
 
-  // the result only counts when the column definition changed: start over with the new options
-  refresh(params: MultiSelectFilterParams): boolean {
-    this.params = params;
-    this.restoreAppliedModel();
-    return false;
+  isFilterActive(): boolean {
+    return this.selectedValues().size > 0;
+  }
+
+  doesFilterPass(params: IDoesFilterPassParams): boolean {
+    const selected = this.comparableSelection();
+    const value: unknown = this.params.getValue(params.node);
+    const values: unknown[] = Array.isArray(value) ? value : [value];
+    if (values.length === 0) return selected.has(null);
+    return values.some((element) => selected.has(comparable(element)));
+  }
+
+  getModel(): SetFilterModel | null {
+    const selected = this.selectedValues();
+    if (selected.size === 0) return null;
+
+    return {
+      filterType: 'set',
+      values: Array.from(selected),
+    };
+  }
+
+  getModelAsString(model: SetFilterModel | null): string {
+    if (!model?.values?.length) return '';
+
+    const displayNameByValue = new Map(
+      this.filterOptions().map((option) => [option.value, option.displayName]),
+    );
+    const displayNames = model.values.map(
+      (value) => displayNameByValue.get(value) ?? String(value),
+    );
+
+    if (displayNames.length === 1) return displayNames[0];
+
+    return this.translateService.translate('common.multiSelectFilter.floatingFilterSummary', {
+      count: displayNames.length,
+    })();
+  }
+
+  setModel(model: SetFilterModel | null): void {
+    const newSet = this.withOptionSpelling(new Set(model?.values ?? []));
+    this.selectedValues.set(newSet);
+    this.initialValues = new Set(newSet);
+  }
+
+  // hand-written link may differ in case, checkbox must still show ticked
+  private withOptionSpelling(values: Set<string | null>): Set<string | null> {
+    const optionByComparable = new Map(
+      this.filterOptions().map((option) => [comparable(option.value), option.value]),
+    );
+    return new Set([...values].map((value) => optionByComparable.get(comparable(value)) ?? value));
   }
 
   private closePopup(): void {

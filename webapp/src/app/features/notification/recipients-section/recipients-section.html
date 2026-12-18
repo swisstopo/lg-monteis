@@ -20,7 +20,7 @@
         <mat-chip (removed)="remove(recipient)">
           {{ recipient | userName }}
           <button matChipRemove [attr.aria-label]="'notification.recipients.remove' | translate">
-            <mat-icon>close</mat-icon>
+            <mat-icon svgIcon="close" />
           </button>
         </mat-chip>
       }

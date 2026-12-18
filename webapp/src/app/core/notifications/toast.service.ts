@@ -9,7 +9,7 @@ export interface ToastInfo {
   message: string;
   header?: string;
   classname?: string;
-  icon?: 'check_circle' | 'error' | 'warning';
+  icon?: 'checkmark--filled' | 'warning--filled';
   action?: ToastAction;
 }
 
@@ -25,7 +25,7 @@ export class ToastService {
       message,
       header,
       classname: 'snackbar-success',
-      icon: 'check_circle',
+      icon: 'checkmark--filled',
       action,
     });
   }
@@ -35,7 +35,7 @@ export class ToastService {
       message,
       header,
       classname: 'snackbar-warning',
-      icon: 'warning',
+      icon: 'warning--filled',
       action,
     });
   }
@@ -45,7 +45,7 @@ export class ToastService {
       message,
       header,
       classname: 'snackbar-error',
-      icon: 'error',
+      icon: 'warning--filled',
       action,
     });
   }
