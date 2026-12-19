@@ -21,7 +21,7 @@ services:
       retries: 10
 
   flyway-timescale:
-    image: flyway/flyway:13.14.0-alpine
+    image: flyway/flyway:13.15.0-alpine
     depends_on:
       ts_db:
         condition: service_healthy
