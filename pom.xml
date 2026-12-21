@@ -41,8 +41,8 @@
     <archunit-junit5.version>1.5.1</archunit-junit5.version>
     <jacoco.version>0.8.16</jacoco.version>
     <testcontainers-keycloak.version>4.4.1</testcontainers-keycloak.version>
-    <aws-msk-iam-auth.version>2.4.0</aws-msk-iam-auth.version>
-    <awssdk.version>2.61.2</awssdk.version>
+    <aws-msk-iam-auth.version>2.4.1</aws-msk-iam-auth.version>
+    <awssdk.version>2.61.3</awssdk.version>
     <shedlock.version>7.12.0</shedlock.version>
 
     <!-- Override the Spring Boot BOM's managed flyway.version so the test-scoped
