@@ -1,149 +1,190 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
-import { TranslateService } from '@ngx-translate/core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MultiSelectFilter } from './multi-select-filter';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import Table from '@ui/table/table';
+import {
+  AllCommunityModule,
+  enableDevValidations,
+  GridApi,
+  ModuleRegistry,
+} from 'ag-grid-community';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { multiSelectFilter, MultiSelectFilterHandler } from './multi-select-filter';
 
-function flushPromises(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0));
-}
+describe('MultiSelectFilterHandler', () => {
+  const translate = vi.fn((key: string) => signal(`translated:${key}`));
+  let handler: MultiSelectFilterHandler;
 
-describe('MultiSelectFilter', () => {
-  let component: MultiSelectFilter;
-  let translateSpy: ReturnType<typeof vi.fn>;
-
-  beforeEach(async () => {
-    translateSpy = vi.fn((key: string) => signal(`translated:${key}`));
-
-    await TestBed.configureTestingModule({
-      imports: [MultiSelectFilter],
-      providers: [{ provide: TranslateService, useValue: { translate: translateSpy } }],
-    }).compileComponents();
-
-    component = TestBed.createComponent(MultiSelectFilter).componentInstance;
+  beforeEach(() => {
+    handler = new MultiSelectFilterHandler({ translate } as unknown as TranslateService);
+    handler.options = [
+      { displayName: 'DAS-01', value: 'das-01' },
+      { displayName: 'DAS-02', value: 'das-02' },
+      { displayName: 'No Main Experiment', value: null },
+    ];
   });
 
-  async function initWithOptions(
-    options: { displayName: string; value: string | null }[],
-    blankOptionLabel?: string,
-  ): Promise<void> {
-    component.agInit({
-      valuesProvider: () => Promise.resolve(options),
-      blankOptionLabel,
-    } as Parameters<MultiSelectFilter['agInit']>[0]);
-    await flushPromises();
-  }
+  const asString = (...values: (string | null)[]) =>
+    handler.getModelAsString({ filterType: 'set', values });
+
+  it('returns an empty string for a null model', () => {
+    expect(handler.getModelAsString(null)).toBe('');
+  });
+
+  it('returns the display name for a single selected value', () => {
+    expect(asString('das-01')).toBe('DAS-01');
+  });
+
+  it('shows a translated count summary for multiple selected values', () => {
+    expect(asString('das-01', 'das-02')).toBe(
+      'translated:common.multiSelectFilter.floatingFilterSummary',
+    );
+    expect(translate).toHaveBeenCalledWith('common.multiSelectFilter.floatingFilterSummary', {
+      count: 2,
+    });
+  });
+
+  it('resolves the blank pseudo-option to its label', () => {
+    expect(asString(null)).toBe('No Main Experiment');
+  });
+
+  it('falls back to the raw value for a selection no longer present in the current options', () => {
+    expect(asString('das-99')).toBe('das-99');
+  });
 
   describe('doesFilterPass', () => {
-    function initWithRowValue(value: unknown, blankOptionLabel?: string): void {
-      component.agInit({
-        valuesProvider: () => Promise.resolve([]),
-        blankOptionLabel,
-        getValue: () => value,
-      } as unknown as Parameters<MultiSelectFilter['agInit']>[0]);
-    }
-
-    function passes(selected: (string | null)[]): boolean {
-      component.setModel({ filterType: 'set', values: selected });
-      return component.doesFilterPass({} as Parameters<MultiSelectFilter['doesFilterPass']>[0]);
-    }
+    const passes = (rowValue: unknown, selected: (string | null)[]) =>
+      handler.doesFilterPass({
+        model: { filterType: 'set', values: selected },
+        handlerParams: { getValue: () => rowValue },
+      } as unknown as Parameters<MultiSelectFilterHandler['doesFilterPass']>[0]);
 
     it('passes a row with a list when one of its values is selected', () => {
-      initWithRowValue(['Experiment DI', 'Experiment FM-C']);
-
-      expect(passes(['Experiment FM-C'])).toBe(true);
-      expect(passes(['Experiment HG-A', 'Experiment DI'])).toBe(true);
-      expect(passes(['Experiment HG-A'])).toBe(false);
+      const row = ['Experiment DI', 'Experiment FM-C'];
+      expect(passes(row, ['Experiment FM-C'])).toBe(true);
+      expect(passes(row, ['Experiment HG-A', 'Experiment DI'])).toBe(true);
+      expect(passes(row, ['Experiment HG-A'])).toBe(false);
     });
 
     it('treats an empty or missing list as blank', () => {
-      initWithRowValue([]);
-      expect(passes([null])).toBe(true);
-      expect(passes(['Experiment DI'])).toBe(false);
-
-      initWithRowValue(null);
-      expect(passes([null])).toBe(true);
+      expect(passes([], [null])).toBe(true);
+      expect(passes([], ['Experiment DI'])).toBe(false);
+      expect(passes(null, [null])).toBe(true);
     });
 
     it('ignores case, for a list and for a single value', () => {
-      initWithRowValue(['Experiment HG-A']);
-      expect(passes(['experiment hg-a'])).toBe(true);
-
-      initWithRowValue('ACTIVE');
-      expect(passes(['active'])).toBe(true);
-      expect(passes(['historic'])).toBe(false);
+      expect(passes(['Experiment HG-A'], ['experiment hg-a'])).toBe(true);
+      expect(passes('ACTIVE', ['active'])).toBe(true);
+      expect(passes('ACTIVE', ['historic'])).toBe(false);
     });
   });
+});
 
-  describe('setModel', () => {
-    it('ticks the option spelled differently than the value from the URL', async () => {
-      await initWithOptions([
-        { displayName: 'Experiment HG-A', value: 'Experiment HG-A' },
-        { displayName: 'Experiment DI', value: 'Experiment DI' },
-      ]);
+describe('MultiSelectFilter in a table', () => {
+  let fixture: ComponentFixture<Table>;
+  let api: GridApi;
+  let warn: ReturnType<typeof vi.spyOn>;
 
-      component.setModel({ filterType: 'set', values: ['experiment hg-a', 'unknown'] });
-
-      expect([...component.selectedValues()]).toEqual(['Experiment HG-A', 'unknown']);
+  beforeEach(async () => {
+    enableDevValidations();
+    ModuleRegistry.registerModules([AllCommunityModule]);
+    warn = vi.spyOn(console, 'warn');
+    TestBed.configureTestingModule({ providers: [provideTranslateService()] });
+    const filter = multiSelectFilter(TestBed.inject(TranslateService), {
+      valuesProvider: () =>
+        Promise.resolve([
+          { displayName: 'Label A', value: 'a' },
+          { displayName: 'Label B', value: 'b' },
+        ]),
+      blankOptionLabel: 'None',
     });
 
-    it('ticks the option once the options arrive after the model', async () => {
-      let resolveOptions!: (options: { displayName: string; value: string }[]) => void;
-      component.agInit({
-        valuesProvider: () => new Promise((resolve) => (resolveOptions = resolve)),
-      } as Parameters<MultiSelectFilter['agInit']>[0]);
-
-      component.setModel({ filterType: 'set', values: ['experiment hg-a'] });
-      resolveOptions([{ displayName: 'Experiment HG-A', value: 'Experiment HG-A' }]);
-      await flushPromises();
-
-      expect([...component.selectedValues()]).toEqual(['Experiment HG-A']);
-    });
+    fixture = TestBed.createComponent(Table);
+    fixture.componentRef.setInput('rows', [{ id: 'a' }, { id: 'b' }, { id: null }]);
+    fixture.componentRef.setInput('columns', [{ field: 'id', ...filter }]);
+    fixture.componentRef.setInput('getRowId', (row: { id: string | null }) => String(row.id));
+    fixture.componentInstance.gridReady.subscribe((gridApi) => (api = gridApi));
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(api.getDisplayedRowCount()).toBe(3));
   });
 
-  describe('getModelAsString', () => {
-    it('returns an empty string for a null model', () => {
-      expect(component.getModelAsString(null)).toBe('');
-    });
+  afterEach(() => vi.restoreAllMocks());
 
-    it('returns the display name for a single selected value', async () => {
-      await initWithOptions([
-        { displayName: 'DAS-01', value: 'das-01' },
-        { displayName: 'DAS-02', value: 'das-02' },
-      ]);
+  const popup = () => document.querySelector<HTMLElement>('.ag-filter-menu');
+  const open = async () => {
+    api.showColumnFilter('id');
+    await vi.waitFor(() => expect(popup()?.querySelectorAll('mat-checkbox')).toHaveLength(4));
+  };
+  const toggle = (label: string) =>
+    [...popup()!.querySelectorAll('mat-checkbox')]
+      .find((checkbox) => checkbox.textContent?.trim() === label)!
+      .querySelector('input')!
+      .click();
+  const clickButton = (name: string) =>
+    [...popup()!.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === `common.multiSelectFilter.${name}`)!
+      .click();
+  const shownIds = () => {
+    const ids: unknown[] = [];
+    api.forEachNodeAfterFilter((node) => ids.push(node.data.id));
+    return ids;
+  };
+  const floatingText = () =>
+    fixture.nativeElement.querySelector('.ag-floating-filter input')?.value as string;
 
-      expect(component.getModelAsString({ filterType: 'set', values: ['das-01'] })).toBe('DAS-01');
-    });
+  it('filters the rows on apply and shows the label under the header', async () => {
+    await open();
+    toggle('Label A');
+    expect(shownIds()).toHaveLength(3);
+    clickButton('apply');
 
-    it('shows a translated count summary for multiple selected values', async () => {
-      await initWithOptions([
-        { displayName: 'DAS-01', value: 'das-01' },
-        { displayName: 'DAS-02', value: 'das-02' },
-      ]);
+    await vi.waitFor(() => expect(shownIds()).toEqual(['a']));
+    expect(api.getFilterModel()).toEqual({ id: { filterType: 'set', values: ['a'] } });
+    await vi.waitFor(() => expect(floatingText()).toBe('Label A'));
+    expect(popup()).toBeNull();
+  });
 
-      const result = component.getModelAsString({
-        filterType: 'set',
-        values: ['das-01', 'das-02'],
-      });
+  it('finds blank values with the blank option', async () => {
+    await open();
+    toggle('None');
+    clickButton('apply');
 
-      expect(translateSpy).toHaveBeenCalledWith('common.multiSelectFilter.floatingFilterSummary', {
-        count: 2,
-      });
-      expect(result).toBe('translated:common.multiSelectFilter.floatingFilterSummary');
-    });
+    await vi.waitFor(() => expect(shownIds()).toEqual([null]));
+  });
 
-    it('resolves the blank pseudo-option to its label', async () => {
-      await initWithOptions([{ displayName: 'Alpha', value: 'alpha' }], 'No Main Experiment');
+  it('drops the changes on cancel and removes the filter when nothing is selected', async () => {
+    await open();
+    toggle('Label A');
+    clickButton('apply');
+    await vi.waitFor(() => expect(shownIds()).toEqual(['a']));
 
-      expect(component.getModelAsString({ filterType: 'set', values: [null] })).toBe(
-        'No Main Experiment',
-      );
-    });
+    await open();
+    toggle('Label B');
+    clickButton('cancel');
+    expect(shownIds()).toEqual(['a']);
 
-    it('falls back to the raw value for a selection no longer present in the current options', async () => {
-      await initWithOptions([{ displayName: 'DAS-01', value: 'das-01' }]);
+    await open();
+    toggle('Label A');
+    clickButton('apply');
+    await vi.waitFor(() => expect(shownIds()).toHaveLength(3));
+    expect(api.getFilterModel()).toEqual({});
+  });
 
-      expect(component.getModelAsString({ filterType: 'set', values: ['das-99'] })).toBe('das-99');
-    });
+  it('ticks the option spelled differently than the value from the URL', async () => {
+    api.setFilterModel({ id: { filterType: 'set', values: ['A'] } });
+    await vi.waitFor(() => expect(shownIds()).toEqual(['a']));
+    await open();
+
+    const ticked = [...popup()!.querySelectorAll<HTMLInputElement>('mat-checkbox input')]
+      .filter((input) => input.checked)
+      .map((input) => input.closest('mat-checkbox')!.textContent?.trim());
+    expect(ticked).toEqual(['Label A']);
+  });
+
+  it('has only its own buttons and no legacy filter warning', async () => {
+    await open();
+
+    expect(popup()!.querySelectorAll('button')).toHaveLength(2);
+    expect(warn.mock.calls.flat().join()).not.toMatch(/#34[3-8]/);
   });
 });

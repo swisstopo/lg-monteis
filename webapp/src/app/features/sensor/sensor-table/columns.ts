@@ -13,7 +13,7 @@ import {
   Unit,
 } from '@features/sensor/models/sensor.model';
 import { TranslateService } from '@ngx-translate/core';
-import { MultiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
+import { multiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
 import { TableColumn } from '@ui/table/table.types';
 import { firstValueFrom } from 'rxjs';
 
@@ -47,8 +47,7 @@ export function createColumns(): TableColumn<SensorParameterRowResponseDto>[] {
       field: 'das',
       headerName: translateService.translate('sensor.das.label')(),
       sortable: true,
-      filter: MultiSelectFilter,
-      filterParams: {
+      ...multiSelectFilter(translateService, {
         valuesProvider: () =>
           Promise.resolve(
             Object.entries(dasMetadata).map(([value, meta]) => ({
@@ -56,7 +55,7 @@ export function createColumns(): TableColumn<SensorParameterRowResponseDto>[] {
               displayName: meta.label(),
             })),
           ),
-      },
+      }),
       valueFormatter: (params) =>
         dasMetadata[params.value as SensorParameterRowResponseDto.DasEnum]?.label() ?? '',
     },
@@ -77,8 +76,7 @@ export function createColumns(): TableColumn<SensorParameterRowResponseDto>[] {
       field: 'mainExperiment.name',
       headerName: translateService.translate('sensor.mainExperiment.label')(),
       sortable: true,
-      filter: MultiSelectFilter,
-      filterParams: {
+      ...multiSelectFilter(translateService, {
         valuesProvider: async () => {
           const experiments = await firstValueFrom(experimentApi.getAllExperiments());
           return experiments
@@ -87,7 +85,7 @@ export function createColumns(): TableColumn<SensorParameterRowResponseDto>[] {
             .map((name) => ({ displayName: name, value: name }));
         },
         blankOptionLabel: translateService.translate('sensor.mainExperiment.none')(),
-      },
+      }),
     },
     {
       field: 'coordinates.x',
@@ -111,8 +109,7 @@ export function createColumns(): TableColumn<SensorParameterRowResponseDto>[] {
       field: 'active',
       headerName: translateService.translate('sensor.active.label')(),
       sortable: true,
-      filter: MultiSelectFilter,
-      filterParams: { valuesProvider: booleanFilterOptions },
+      ...multiSelectFilter(translateService, { valuesProvider: booleanFilterOptions }),
       // Without this, ag-grid infers the boolean cell data type from the row data and renders a
       // (valueFormatter-ignoring) checkbox instead of the Yes/No text below.
       cellDataType: false,
@@ -154,8 +151,7 @@ export function createColumns(): TableColumn<SensorParameterRowResponseDto>[] {
       field: 'parameter.unit',
       headerName: translateService.translate('sensor.unit.label')(),
       sortable: true,
-      filter: MultiSelectFilter,
-      filterParams: {
+      ...multiSelectFilter(translateService, {
         valuesProvider: () =>
           Promise.resolve(
             Object.values(SensorParameterResponseDto.UnitEnum).map((value) => ({
@@ -163,7 +159,7 @@ export function createColumns(): TableColumn<SensorParameterRowResponseDto>[] {
               displayName: unitMetadata[value as Unit]?.symbol() ?? value,
             })),
           ),
-      },
+      }),
       valueFormatter: (params) =>
         unitMetadata[params.value as SensorParameterResponseDto.UnitEnum]?.symbol() ?? '',
     },
@@ -219,8 +215,7 @@ export function createColumns(): TableColumn<SensorParameterRowResponseDto>[] {
       field: 'parameter.active',
       headerName: translateService.translate('sensor.parameter.active.label')(),
       sortable: true,
-      filter: MultiSelectFilter,
-      filterParams: { valuesProvider: booleanFilterOptions },
+      ...multiSelectFilter(translateService, { valuesProvider: booleanFilterOptions }),
       cellDataType: false,
       valueFormatter: (params) =>
         params.value

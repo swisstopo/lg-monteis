@@ -60,7 +60,7 @@ describe('fulcrum document columns', () => {
       fulcrumDocument({ keywords: [] }),
     ]);
 
-    expect(column.filter).toBe(MultiSelectFilter);
+    expect(column.filter.component).toBe(MultiSelectFilter);
     await expect(column.filterParams.valuesProvider()).resolves.toEqual([
       { displayName: 'Experiment DI', value: 'Experiment DI' },
       { displayName: 'Experiment HG-A', value: 'Experiment HG-A' },

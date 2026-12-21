@@ -15,7 +15,7 @@ import {
 } from '@features/measurements/measurements-table-link';
 import { TranslateService } from '@ngx-translate/core';
 import { WorkbenchRouter } from '@scion/workbench';
-import { MultiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
+import { multiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
 import { CopyCellRenderer } from '@ui/table/copy-cell-renderer/copy-cell-renderer';
 import { rowActionsColumn } from '@ui/table/row-actions-cell-renderer/row-actions-cell-renderer';
 import { TableColumn } from '@ui/table/table.types';
@@ -47,7 +47,6 @@ export function createColumns(
       field: 'status',
       headerName: translateService.translate('experiment.status.label')(),
       sortable: true,
-      filter: MultiSelectFilter,
       valueFormatter: (params) => {
         switch (params.value) {
           case StatusEnum.Active:
@@ -60,7 +59,7 @@ export function createColumns(
             return params.value ?? '';
         }
       },
-      filterParams: {
+      ...multiSelectFilter(translateService, {
         valuesProvider: () =>
           Promise.resolve([
             {
@@ -76,7 +75,7 @@ export function createColumns(
               value: 'UPCOMING',
             },
           ]),
-      },
+      }),
     },
     {
       field: 'period.start',
@@ -103,8 +102,7 @@ export function createColumns(
       field: 'owners',
       headerName: translateService.translate('experiment.owners.label')(),
       sortable: false,
-      filter: MultiSelectFilter,
-      filterParams: {
+      ...multiSelectFilter(translateService, {
         valuesProvider: async () => {
           const owners = await experimentService.findAllVisibleOwners();
           return owners.map((owner) => ({
@@ -113,7 +111,7 @@ export function createColumns(
           }));
         },
         blankOptionLabel: translateService.translate('experiment.owners.none')(),
-      },
+      }),
       valueFormatter: (params) =>
         (params.value as DirectoryUserDto[] | undefined)?.map(userDisplayName).join(', ') ?? '',
       cellRenderer: OwnersCellRenderer,
@@ -122,8 +120,7 @@ export function createColumns(
       field: 'organisationIds',
       headerName: translateService.translate('experiment.organisations.label')(),
       sortable: true,
-      filter: MultiSelectFilter,
-      filterParams: {
+      ...multiSelectFilter(translateService, {
         valuesProvider: () =>
           Promise.resolve(
             organisationService
@@ -131,7 +128,7 @@ export function createColumns(
               .flatMap(({ id, name }) => (id ? [{ displayName: name ?? id, value: id }] : [])),
           ),
         blankOptionLabel: translateService.translate('experiment.organisations.none')(),
-      },
+      }),
       // sorted like the backend sorts the column, by the alphabetically first organisation
       valueFormatter: (params) => sortedNames(params.value, organisationName),
       tooltip: (params) => sortedNames(params.value, organisationName),
