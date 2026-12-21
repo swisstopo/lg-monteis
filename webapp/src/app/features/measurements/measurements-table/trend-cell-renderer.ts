@@ -5,10 +5,10 @@ import { ICellRendererAngularComp } from 'ag-grid-angular';
 import { ICellRendererParams } from 'ag-grid-community';
 
 /**
- * Renders a {@link MeasurementResponseDto} row's `trend` (last 4 days of readings) as an inline
- * sparkline. Works unmodified under ag-grid's Infinite Row Model: cells (and therefore this
- * renderer) are created/destroyed by ag-grid as blocks scroll in and out, same as any other
- * cellRenderer; `refresh` covers the case where ag-grid reuses an existing instance for a
+ * Renders a {@link MeasurementResponseDto} row's `trend` (hourly averages of the last 4 days) as
+ * an inline sparkline. Works unmodified under ag-grid's Infinite Row Model: cells (and therefore
+ * this renderer) are created/destroyed by ag-grid as blocks scroll in and out, same as any
+ * other cellRenderer; `refresh` covers the case where ag-grid reuses an existing instance for a
  * different row instead.
  */
 @Component({

@@ -68,7 +68,7 @@ BEGIN
                                     sensor_parameter_id)
         SELECT newest - make_interval(secs => k * step),
                'SOL_EXPERTS__perf-' || ps.i || '__value',
-               random(), random(), 0, 'correct', ps.parameter_id
+               random(), random(), 0, 'CORRECT', ps.parameter_id
         FROM generate_series(k_high, k_low, -1) AS k
         CROSS JOIN perf_sensor ps;
 

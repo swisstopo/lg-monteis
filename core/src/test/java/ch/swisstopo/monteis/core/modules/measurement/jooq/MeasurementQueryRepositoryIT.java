@@ -333,98 +333,139 @@ class MeasurementQueryRepositoryIT {
   @Test
   @Transactional
   void should_return_one_point_per_bucket_aligned_to_bucket_boundaries_in_ascending_order() {
-    SecurityContextTestSupport.runAsAdmin(
-        () -> {
-          // Act
-          ChartDataResponseDto dto =
-              repository
-                  .findBucketedChartData(TEMP_1_PARAM, wideFrom, wideTo, Duration.ofMinutes(30))
-                  .orElseThrow();
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      // Act
+      ChartDataResponseDto dto =
+          repository
+              .findBucketedChartData(TEMP_1_PARAM, wideFrom, wideTo, Duration.ofMinutes(30))
+              .orElseThrow();
 
-          // Assert: ~1 day of 5-minute readings collapses into at most 49 half-hour buckets
-          assertEquals("SOL_EXPERTS__TEMP-1__temperature", dto.dasKey());
-          List<ChartPointDto> points = dto.points();
-          assertFalse(points.isEmpty());
-          assertTrue(points.size() <= 49, "got " + points.size() + " points");
-          for (int i = 0; i < points.size(); i++) {
-            OffsetDateTime ts = points.get(i).timestamp().withOffsetSameInstant(ZoneOffset.UTC);
-            assertEquals(0, ts.getMinute() % 30, "bucket start " + ts + " not on a 30-min mark");
-            assertEquals(0, ts.getSecond());
-            assertEquals(0, ts.getNano());
-            if (i > 0) {
-              assertTrue(points.get(i - 1).timestamp().isBefore(points.get(i).timestamp()));
-            }
-          }
-        });
+      // Assert: ~1 day of 5-minute readings collapses into at most 49 half-hour buckets
+      assertEquals("SOL_EXPERTS__TEMP-1__temperature", dto.dasKey());
+      List<ChartPointDto> points = dto.points();
+      assertFalse(points.isEmpty());
+      assertTrue(points.size() <= 49, "got " + points.size() + " points");
+      for (int i = 0; i < points.size(); i++) {
+        OffsetDateTime ts = points.get(i).timestamp().withOffsetSameInstant(ZoneOffset.UTC);
+        assertEquals(0, ts.getMinute() % 30, "bucket start " + ts + " not on a 30-min mark");
+        assertEquals(0, ts.getSecond());
+        assertEquals(0, ts.getNano());
+        if (i > 0) {
+          assertTrue(points.get(i - 1).timestamp().isBefore(points.get(i).timestamp()));
+        }
+      }
+    });
   }
 
   @Test
   @Transactional
   void should_average_the_norm_values_of_all_readings_within_a_bucket() {
-    SecurityContextTestSupport.runAsAdmin(
-        () -> {
-          // Arrange: pick a full bucket from the middle of the window and average it independently
-          ChartPointDto bucket =
-              repository
-                  .findBucketedChartData(TEMP_1_PARAM, wideFrom, wideTo, Duration.ofHours(1))
-                  .orElseThrow()
-                  .points()
-                  .get(5);
-          OffsetDateTime bucketStart = bucket.timestamp();
-          List<ChartPointDto> rawInBucket =
-              dataOf(TEMP_1_PARAM, bucketStart, bucketStart.plusHours(1).minusNanos(1_000));
-          double expectedAverage =
-              rawInBucket.stream().mapToDouble(ChartPointDto::value).average().orElseThrow();
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      // Arrange: pick a full bucket from the middle of the window and average it independently
+      ChartPointDto bucket =
+          repository
+              .findBucketedChartData(TEMP_1_PARAM, wideFrom, wideTo, Duration.ofHours(1))
+              .orElseThrow()
+              .points()
+              .get(5);
+      OffsetDateTime bucketStart = bucket.timestamp();
+      List<ChartPointDto> rawInBucket =
+          dataOf(TEMP_1_PARAM, bucketStart, bucketStart.plusHours(1).minusNanos(1_000));
+      double expectedAverage =
+          rawInBucket.stream().mapToDouble(ChartPointDto::value).average().orElseThrow();
 
-          // Assert
-          assertFalse(rawInBucket.isEmpty());
-          assertEquals(expectedAverage, bucket.value(), 1e-9);
-        });
+      // Assert
+      assertFalse(rawInBucket.isEmpty());
+      assertEquals(expectedAverage, bucket.value(), 1e-9);
+    });
   }
 
   @Test
   @Transactional
   void should_keep_bucket_values_stable_regardless_of_requested_range_start() {
-    SecurityContextTestSupport.runAsAdmin(
-        () -> {
-          // Act: same window, start shifted by 7 minutes - inner buckets must not move
-          OffsetDateTime shiftedFrom = wideFrom.plusMinutes(7);
-          List<ChartPointDto> original =
-              repository
-                  .findBucketedChartData(TEMP_1_PARAM, wideFrom, wideTo, Duration.ofMinutes(30))
-                  .orElseThrow()
-                  .points();
-          List<ChartPointDto> shifted =
-              repository
-                  .findBucketedChartData(TEMP_1_PARAM, shiftedFrom, wideTo, Duration.ofMinutes(30))
-                  .orElseThrow()
-                  .points();
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      // Act: same window, start shifted by 37 minutes - no bucket may move, not even the first
+      // one, which the shifted range starts in the middle of
+      OffsetDateTime shiftedFrom = wideFrom.plusMinutes(37);
+      List<ChartPointDto> original =
+          repository
+              .findBucketedChartData(TEMP_1_PARAM, wideFrom, wideTo, Duration.ofMinutes(30))
+              .orElseThrow()
+              .points();
+      List<ChartPointDto> shifted =
+          repository
+              .findBucketedChartData(TEMP_1_PARAM, shiftedFrom, wideTo, Duration.ofMinutes(30))
+              .orElseThrow()
+              .points();
 
-          // Assert: every bucket starting inside both ranges is fully covered by both requests
-          List<ChartPointDto> originalInner =
-              original.stream().filter(p -> !p.timestamp().isBefore(shiftedFrom)).toList();
-          List<ChartPointDto> shiftedInner =
-              shifted.stream().filter(p -> !p.timestamp().isBefore(shiftedFrom)).toList();
-          assertFalse(originalInner.isEmpty());
-          assertEquals(originalInner.size(), shiftedInner.size());
-          for (int i = 0; i < originalInner.size(); i++) {
-            assertEquals(originalInner.get(i).timestamp(), shiftedInner.get(i).timestamp());
-            // avg over doubles depends on the row order in the last digits
-            assertEquals(originalInner.get(i).value(), shiftedInner.get(i).value(), 1e-9);
-          }
-        });
+      // Assert: the shifted series is the tail of the original one, bucket for bucket
+      assertFalse(shifted.isEmpty());
+      assertTrue(shifted.size() < original.size());
+      assertTrue(shifted.getFirst().timestamp().isBefore(shiftedFrom), "starts mid-bucket");
+      List<ChartPointDto> originalTail =
+          original.subList(original.size() - shifted.size(), original.size());
+      for (int i = 0; i < shifted.size(); i++) {
+        assertEquals(originalTail.get(i).timestamp(), shifted.get(i).timestamp());
+        // avg over doubles depends on the row order in the last digits
+        assertEquals(originalTail.get(i).value(), shifted.get(i).value(), 1e-9);
+      }
+    });
+  }
+
+  @Test
+  @Transactional
+  void should_average_the_edge_buckets_over_all_their_readings_when_range_cuts_them() {
+    SecurityContextTestSupport.runAsAdmin(() -> {
+      // Arrange: a range that starts and ends in the middle of an hour
+      Duration bucket = Duration.ofHours(1);
+      OffsetDateTime from =
+          MeasurementQueryRepository.bucketFloor(wideFrom, bucket).plusMinutes(40);
+      OffsetDateTime to = from.plusHours(5).minusMinutes(20);
+
+      // Act
+      List<ChartPointDto> points =
+          repository.findBucketedChartData(TEMP_1_PARAM, from, to, bucket).orElseThrow().points();
+
+      // Assert: first and last bucket hold the average of their whole hour
+      assertEquals(from.minusMinutes(40).toInstant(), points.getFirst().timestamp().toInstant());
+      assertEquals(to.minusMinutes(20).toInstant(), points.getLast().timestamp().toInstant());
+      for (ChartPointDto edge : List.of(points.getFirst(), points.getLast())) {
+        double expectedAverage =
+            dataOf(TEMP_1_PARAM, edge.timestamp(), edge.timestamp().plus(bucket).minusNanos(1_000))
+                .stream()
+                .mapToDouble(ChartPointDto::value)
+                .average()
+                .orElseThrow();
+        assertEquals(expectedAverage, edge.value(), 1e-9);
+      }
+    });
+  }
+
+  @Test
+  void should_snap_instants_to_the_bucket_grid() {
+    Duration bucket = Duration.ofMinutes(30);
+    OffsetDateTime boundary = OffsetDateTime.parse("2024-03-05T10:30:00Z");
+    OffsetDateTime inside = boundary.plusMinutes(7).plusNanos(1);
+
+    assertEquals(boundary, MeasurementQueryRepository.bucketFloor(boundary, bucket));
+    assertEquals(boundary, MeasurementQueryRepository.bucketFloor(inside, bucket));
+    assertEquals(boundary, MeasurementQueryRepository.bucketCeil(boundary, bucket));
+    assertEquals(boundary.plus(bucket), MeasurementQueryRepository.bucketCeil(inside, bucket));
+    // before the origin (2000-01-01) too
+    OffsetDateTime early = OffsetDateTime.parse("1999-12-31T23:50:00Z");
+    assertEquals(
+        OffsetDateTime.parse("1999-12-31T23:30:00Z"),
+        MeasurementQueryRepository.bucketFloor(early, bucket));
   }
 
   @Test
   @Transactional
   void should_return_empty_bucketed_series_when_id_does_not_exist() {
-    SecurityContextTestSupport.runAsAdmin(
-        () ->
-            assertTrue(
-                repository
-                    .findBucketedChartData(
-                        NON_EXISTENT_ID, wideFrom, wideTo, Duration.ofMinutes(30))
-                    .isEmpty()));
+    SecurityContextTestSupport.runAsAdmin(() ->
+        assertTrue(
+            repository
+                .findBucketedChartData(NON_EXISTENT_ID, wideFrom, wideTo, Duration.ofMinutes(30))
+                .isEmpty()));
   }
 
   @Test
@@ -497,13 +538,21 @@ class MeasurementQueryRepositoryIT {
       List<ChartPointDto> trend = repository.findPaged(request).rows().getFirst().trend();
 
       // then: seed data has readings every 5 minutes for the past year, so the trend window
-      // (now - 4 days) is never empty
+      // (now - 4 days) is never empty; it is averaged per hour, so at most one point per hour
       assertFalse(trend.isEmpty());
-      OffsetDateTime fourDaysAgo = OffsetDateTime.now().minusDays(4).minusMinutes(5);
+      long maxBuckets =
+          MeasurementQueryRepository.TREND_RANGE.dividedBy(MeasurementQueryRepository.TREND_BUCKET)
+              + 1;
+      assertTrue(trend.size() <= maxBuckets, "got " + trend.size() + " points");
+      // the first bucket may start up to one bucket before the window start
+      OffsetDateTime earliest =
+          OffsetDateTime.now()
+              .minus(MeasurementQueryRepository.TREND_RANGE)
+              .minus(MeasurementQueryRepository.TREND_BUCKET);
       for (int i = 0; i < trend.size(); i++) {
-        assertTrue(trend.get(i).timestamp().isAfter(fourDaysAgo));
+        assertTrue(trend.get(i).timestamp().isAfter(earliest));
         if (i > 0) {
-          assertFalse(trend.get(i - 1).timestamp().isAfter(trend.get(i).timestamp()));
+          assertTrue(trend.get(i - 1).timestamp().isBefore(trend.get(i).timestamp()));
         }
       }
     });
@@ -530,23 +579,30 @@ class MeasurementQueryRepositoryIT {
       // when
       List<MeasurementResponseDto> rows = repository.findPaged(request).rows();
 
-      // then: each row's trend matches exactly what an independent query for its own
-      // sensor_parameter_id returns
+      // then: each row's trend matches what the single-parameter bucketed query returns for its
+      // own sensor_parameter_id
       assertEquals(4, rows.size());
       for (MeasurementResponseDto row : rows) {
-        OffsetDateTime trendFrom = OffsetDateTime.now().minusDays(4);
-        List<ChartPointDto> expectedTrend =
-            dsl.select(SENSOR_READING.TIMESTAMP, SENSOR_READING.NORM_VALUE)
-                .from(SENSOR_READING)
-                .where(SENSOR_READING.SENSOR_PARAMETER_ID.eq(row.sensorParameterId()))
-                .and(SENSOR_READING.TIMESTAMP.ge(trendFrom))
-                .orderBy(SENSOR_READING.TIMESTAMP.asc())
-                .fetch(r -> new ChartPointDto(r.value1(), r.value2()));
+        // from the trend's own first bucket: the window start depends on each query's "now"
+        List<ChartPointDto> actual = row.trend();
+        List<ChartPointDto> expected =
+            repository
+                .findBucketedChartData(
+                    row.sensorParameterId(),
+                    actual.getFirst().timestamp(),
+                    OffsetDateTime.now(),
+                    MeasurementQueryRepository.TREND_BUCKET)
+                .orElseThrow()
+                .points();
 
-        assertEquals(
-            expectedTrend,
-            row.trend(),
-            "trend for " + row.sensorName() + " must match its own sensor_parameter_id");
+        String message =
+            "trend for " + row.sensorName() + " must match its own sensor_parameter_id";
+        assertEquals(expected.size(), actual.size(), message);
+        for (int i = 0; i < expected.size(); i++) {
+          assertEquals(expected.get(i).timestamp(), actual.get(i).timestamp(), message);
+          // avg over doubles depends on the row order in the last digits
+          assertEquals(expected.get(i).value(), actual.get(i).value(), 1e-9, message);
+        }
       }
 
       // and: sanity-check the rows don't all coincidentally share one identical trend list,
