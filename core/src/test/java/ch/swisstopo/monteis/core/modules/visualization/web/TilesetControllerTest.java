@@ -5,9 +5,11 @@ import static org.mockito.BDDMockito.willReturn;
 import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ch.swisstopo.monteis.core.infrastructure.exception.ObjectBusinessValidationException;
@@ -25,6 +27,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 @ControllerTest(TilesetController.class)
 class TilesetControllerTest {
@@ -79,11 +82,18 @@ class TilesetControllerTest {
         .given(service)
         .getTileset();
 
+    // StreamingResponseBody writes asynchronously: wait for it before reading the body
+    MvcResult result =
+        mockMvc
+            .perform(
+                get("/api/tiles/tileset.json")
+                    .with(csrf())
+                    .with(authentication(PrivilegeLevel.MONTEIS_ADMIN.authentication())))
+            .andExpect(request().asyncStarted())
+            .andReturn();
+
     mockMvc
-        .perform(
-            get("/api/tiles/tileset.json")
-                .with(csrf())
-                .with(authentication(PrivilegeLevel.MONTEIS_ADMIN.authentication())))
+        .perform(asyncDispatch(result))
         .andExpect(status().isOk())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
         .andExpect(content().json(tileset));
