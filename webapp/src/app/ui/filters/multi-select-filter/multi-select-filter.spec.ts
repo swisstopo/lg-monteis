@@ -51,6 +51,33 @@ describe('MultiSelectFilterHandler', () => {
   it('falls back to the raw value for a selection no longer present in the current options', () => {
     expect(asString('das-99')).toBe('das-99');
   });
+
+  describe('doesFilterPass', () => {
+    const passes = (rowValue: unknown, selected: (string | null)[]) =>
+      handler.doesFilterPass({
+        model: { filterType: 'set', values: selected },
+        handlerParams: { getValue: () => rowValue },
+      } as unknown as Parameters<MultiSelectFilterHandler['doesFilterPass']>[0]);
+
+    it('passes a row with a list when one of its values is selected', () => {
+      const row = ['Experiment DI', 'Experiment FM-C'];
+      expect(passes(row, ['Experiment FM-C'])).toBe(true);
+      expect(passes(row, ['Experiment HG-A', 'Experiment DI'])).toBe(true);
+      expect(passes(row, ['Experiment HG-A'])).toBe(false);
+    });
+
+    it('treats an empty or missing list as blank', () => {
+      expect(passes([], [null])).toBe(true);
+      expect(passes([], ['Experiment DI'])).toBe(false);
+      expect(passes(null, [null])).toBe(true);
+    });
+
+    it('ignores case, for a list and for a single value', () => {
+      expect(passes(['Experiment HG-A'], ['experiment hg-a'])).toBe(true);
+      expect(passes('ACTIVE', ['active'])).toBe(true);
+      expect(passes('ACTIVE', ['historic'])).toBe(false);
+    });
+  });
 });
 
 describe('MultiSelectFilter in a table', () => {
@@ -141,6 +168,17 @@ describe('MultiSelectFilter in a table', () => {
     clickButton('apply');
     await vi.waitFor(() => expect(shownIds()).toHaveLength(3));
     expect(api.getFilterModel()).toEqual({});
+  });
+
+  it('ticks the option spelled differently than the value from the URL', async () => {
+    api.setFilterModel({ id: { filterType: 'set', values: ['A'] } });
+    await vi.waitFor(() => expect(shownIds()).toEqual(['a']));
+    await open();
+
+    const ticked = [...popup()!.querySelectorAll<HTMLInputElement>('mat-checkbox input')]
+      .filter((input) => input.checked)
+      .map((input) => input.closest('mat-checkbox')!.textContent?.trim());
+    expect(ticked).toEqual(['Label A']);
   });
 
   it('has only its own buttons and no legacy filter warning', async () => {

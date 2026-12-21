@@ -36,6 +36,10 @@ interface MultiSelectFilterOptions {
 type MultiSelectFilterParams = FilterDisplayParams<any, any, SetFilterModel> &
   MultiSelectFilterOptions;
 
+function comparable(value: unknown): unknown {
+  return typeof value === 'string' ? value.toLowerCase() : (value ?? null);
+}
+
 /** The filter logic, ag-grid keeps it apart from the popup component. */
 export class MultiSelectFilterHandler implements FilterHandler<any, any, SetFilterModel> {
   /** Set by the popup once loaded, resolves the labels of the floating filter. */
@@ -48,17 +52,21 @@ export class MultiSelectFilterHandler implements FilterHandler<any, any, SetFilt
     node,
     handlerParams,
   }: Parameters<FilterHandler<any, any, SetFilterModel>['doesFilterPass']>[0]): boolean {
-    return model.values.includes(handlerParams.getValue(node) ?? null);
+    const selected = new Set(model.values.map(comparable));
+    const value: unknown = handlerParams.getValue(node);
+    const values: unknown[] = Array.isArray(value) ? value : [value];
+    if (values.length === 0) return selected.has(null);
+    return values.some((element) => selected.has(comparable(element)));
   }
 
   getModelAsString(model: SetFilterModel | null): string {
     if (!model?.values?.length) return '';
 
     const displayNameByValue = new Map(
-      this.options.map((option) => [option.value, option.displayName]),
+      this.options.map((option) => [comparable(option.value), option.displayName]),
     );
     const displayNames = model.values.map(
-      (value) => displayNameByValue.get(value) ?? String(value),
+      (value) => displayNameByValue.get(comparable(value)) ?? String(value),
     );
 
     if (displayNames.length === 1) return displayNames[0];
@@ -82,10 +90,6 @@ export function multiSelectFilter(
     // the popup has its own buttons, without this ag-grid adds the table's default ones
     filterParams: { ...options, buttons: [] },
   };
-}
-
-function comparable(value: unknown): unknown {
-  return typeof value === 'string' ? value.toLowerCase() : (value ?? null);
 }
 
 @Component({
@@ -116,9 +120,6 @@ export class MultiSelectFilter implements IFilterDisplayAngularComp<any, any, Se
   searchText = signal('');
   readonly filterOptions = signal<FilterOption[]>([]);
   readonly selectedValues = signal<Set<string | null>>(new Set());
-  private readonly comparableSelection = computed(
-    () => new Set([...this.selectedValues()].map(comparable)),
-  );
 
   readonly filteredOptions = computed(() => {
     const searchString = this.searchText().toLowerCase();
@@ -159,14 +160,13 @@ export class MultiSelectFilter implements IFilterDisplayAngularComp<any, any, Se
       .valuesProvider()
       .then((options) => {
         const blankOptionLabel = params.blankOptionLabel;
-        this.filterOptions.set(
-          blankOptionLabel
-            ? [...(options || []), { displayName: blankOptionLabel, value: null }]
-            : options || [],
-        );
+        const allOptions = blankOptionLabel
+          ? [...(options || []), { displayName: blankOptionLabel, value: null }]
+          : options || [];
+        this.filterOptions.set(allOptions);
+        (params.getHandler() as MultiSelectFilterHandler).options = allOptions;
         // URL model may arrive before the options
         this.selectedValues.update((values) => this.withOptionSpelling(values));
-        this.initialValues = this.withOptionSpelling(this.initialValues);
       })
       .catch((error) => {
         console.error("AG Grid Filter Error: 'valuesProvider' failed.", error);
@@ -194,49 +194,6 @@ export class MultiSelectFilter implements IFilterDisplayAngularComp<any, any, Se
     this.params = params;
     this.restoreAppliedModel();
     return false;
-  isFilterActive(): boolean {
-    return this.selectedValues().size > 0;
-  }
-
-  doesFilterPass(params: IDoesFilterPassParams): boolean {
-    const selected = this.comparableSelection();
-    const value: unknown = this.params.getValue(params.node);
-    const values: unknown[] = Array.isArray(value) ? value : [value];
-    if (values.length === 0) return selected.has(null);
-    return values.some((element) => selected.has(comparable(element)));
-  }
-
-  getModel(): SetFilterModel | null {
-    const selected = this.selectedValues();
-    if (selected.size === 0) return null;
-
-    return {
-      filterType: 'set',
-      values: Array.from(selected),
-    };
-  }
-
-  getModelAsString(model: SetFilterModel | null): string {
-    if (!model?.values?.length) return '';
-
-    const displayNameByValue = new Map(
-      this.filterOptions().map((option) => [option.value, option.displayName]),
-    );
-    const displayNames = model.values.map(
-      (value) => displayNameByValue.get(value) ?? String(value),
-    );
-
-    if (displayNames.length === 1) return displayNames[0];
-
-    return this.translateService.translate('common.multiSelectFilter.floatingFilterSummary', {
-      count: displayNames.length,
-    })();
-  }
-
-  setModel(model: SetFilterModel | null): void {
-    const newSet = this.withOptionSpelling(new Set(model?.values ?? []));
-    this.selectedValues.set(newSet);
-    this.initialValues = new Set(newSet);
   }
 
   // hand-written link may differ in case, checkbox must still show ticked
@@ -253,7 +210,7 @@ export class MultiSelectFilter implements IFilterDisplayAngularComp<any, any, Se
   }
 
   private restoreAppliedModel(): void {
-    this.selectedValues.set(new Set(this.params.model?.values));
+    this.selectedValues.set(this.withOptionSpelling(new Set(this.params.model?.values)));
   }
 
   onApplyClick(): void {

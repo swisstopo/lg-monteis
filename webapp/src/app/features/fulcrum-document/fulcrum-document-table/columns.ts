@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { FulcrumDocumentResponseDto } from '@core/generated';
 import { FulcrumDocumentFileName } from '@features/fulcrum-document/fulcrum-document-file-name/fulcrum-document-file-name';
 import { TranslateService } from '@ngx-translate/core';
-import { MultiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
+import { multiSelectFilter } from '@ui/filters/multi-select-filter/multi-select-filter';
 import { TableColumn } from '@ui/table/table.types';
 
 const EXPERIMENT_KEYWORD_PREFIX = 'Experiment ';
@@ -65,14 +65,13 @@ export function createColumns(
       field: 'keywords',
       headerName: translateService.translate('fulcrumDocument.keywords.label')(),
       sortable: false,
-      filter: MultiSelectFilter,
-      filterParams: {
+      ...multiSelectFilter(translateService, {
         valuesProvider: async () =>
           distinctKeywords(await documents()).map((keyword) => ({
             displayName: keyword,
             value: keyword,
           })),
-      },
+      }),
       valueFormatter: (params) => experimentKeywordsFirst(params.value ?? []).join(', '),
       flex: 2,
       minWidth: 200,
