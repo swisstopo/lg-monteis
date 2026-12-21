@@ -102,6 +102,14 @@ export class ChartComponent {
   readonly type = input<ChartType>('scatter');
   readonly datasets = input<ChartDataset[]>([]);
   readonly options = input<ChartOptions>({});
+  /**
+   * The x-range the datasets were requested for. When set, the initial range (the target of
+   * resetZoom() and the limit of zoomOut()) is this range instead of the extent of the data:
+   * downsampled points sit at the start of their time bucket, so the data extent starts before
+   * the requested range and ends short of it, and refetching that extent would shrink the range
+   * a little on every reset.
+   */
+  readonly requestedRange = input<ChartRangeEvent>();
 
   readonly pointClick = output<ChartPointEvent>();
   readonly pointHover = output<ChartPointEvent>();
@@ -166,7 +174,8 @@ export class ChartComponent {
       this.applyDragZoom(config);
       this.applyManualYRanges(config);
       if (this.captureInitialRange) {
-        this.initialDateRange = this.computeDateRange(this.datasets());
+        this.initialDateRange =
+          untracked(() => this.requestedRange()) ?? this.computeDateRange(this.datasets());
         this.captureInitialRange = false;
       }
       // Chart.js resolves dataset controllers at construction, so a type change requires a rebuild.
@@ -195,7 +204,8 @@ export class ChartComponent {
       this.instance.resetZoom();
     }
     this.manualYRanges = {};
-    this.captureInitialRange = true;
+    // a requested range stays the initial range; only a data-derived one is captured again
+    this.captureInitialRange = !this.requestedRange();
   }
 
   private readonly zoomFactor = 2;

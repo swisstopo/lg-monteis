@@ -83,6 +83,7 @@ Das Abfragen von Zeitreihen, die Jahre zurückreichen, ist hochgradig dateninten
 
 1. Der Nutzer wählt einen Sensor-Parameter und einen grossen Zeitraum (z. B. 1 Jahr) für einen Plot (`Chart.js`) aus.
 2. Das Backend bestimmt die Auflösung anhand der Zeitspanne: Zeiträume bis 1 Stunde liefern Rohdaten, längere Zeiträume werden in festen Zeit-Buckets (Minuten- bis Tages-Raster) auf maximal ~1500 Punkte verdichtet. Die Bucket-Grenzen sind an einem festen Zeitursprung (2000-01-01T00:00Z) ausgerichtet, damit Kurven bei Zoom/Pan nicht springen.
+Die Buckets sind UTC-ausgerichtet: Tages-Buckets reichen von 00:00 bis 00:00 UTC. Der angefragte Zeitraum wird auf ganze Buckets erweitert, damit auch der erste und der letzte Bucket über alle ihre Messwerte gemittelt werden; der erste Punkt kann deshalb bis zu einem Bucket vor dem Beginn des Zeitraums liegen.
 3. Die Abfrage liest die Messwerte nur über den sichtbaren Parameter (`sensor_parameter` mit Row-Level Security, Join auf `sensor_reading`) und bildet den Mittelwert pro Bucket in derselben Datenbank (`date_bin`).
 4. Das Backend empfängt ein stark komprimiertes, aber visuell akkurates JSON-Array und liefert es an das Frontend aus.
 

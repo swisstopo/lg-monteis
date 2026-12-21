@@ -24,7 +24,9 @@ public interface MeasurementQuery {
   /**
    * Fetches one sensor's measurements for the given range, averaged per {@code bucket}. Each point
    * carries the start of its bucket; buckets are aligned to a fixed origin, so the same bucket
-   * yields the same value whatever range it is requested with.
+   * yields the same value whatever range it is requested with. To keep that true at the edges, the
+   * range is widened to whole buckets: the first point may lie up to one bucket before {@code
+   * from}, and the last bucket may include readings up to one bucket after {@code to}.
    *
    * @return the chart series, or empty when the sensor does not exist or is not visible to the
    *     caller under row-level security

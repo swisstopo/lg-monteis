@@ -89,6 +89,11 @@ public class MeasurementQueryRepository implements MeasurementQuery {
   // panning or zooming never shifts a bucket's boundaries (and thus its average).
   private static final OffsetDateTime BUCKET_ORIGIN = OffsetDateTime.parse("2000-01-01T00:00:00Z");
 
+  // The trend is a ~28px-high table sparkline: hourly averages give ~96 points per row instead of
+  // every raw reading (~1150 at a 5-minute rate).
+  static final Duration TREND_RANGE = Duration.ofDays(4);
+  static final Duration TREND_BUCKET = Duration.ofHours(1);
+
   // the default sort (sensor id) and most column sorts tie across the parameters of one sensor,
   // the parameter id orders those the same way on every query, so pages neither skip nor repeat
   static List<SortField<?>> withStableTiebreaker(Collection<SortField<?>> sortFields) {
@@ -154,17 +159,43 @@ public class MeasurementQueryRepository implements MeasurementQuery {
 
   // Bucket width and origin are INLINED: identical literal expressions are what lets PostgreSQL
   // match the SELECT's bucket against the GROUP BY.
+  private static Field<OffsetDateTime> bucketStart(Duration bucket) {
+    return field(
+        "date_bin(cast({0} as interval), {1}, {2})",
+        SENSOR_READING.TIMESTAMP.getDataType(),
+        inline(bucket.toString()),
+        SENSOR_READING.TIMESTAMP,
+        inline(BUCKET_ORIGIN));
+  }
+
+  private static Field<Double> averageNormValue() {
+    return avg(SENSOR_READING.NORM_VALUE).coerce(Double.class);
+  }
+
+  // Start of the bucket that contains the instant, on the same grid as bucketStart(). Buckets are
+  // whole seconds wide.
+  static OffsetDateTime bucketFloor(OffsetDateTime instant, Duration bucket) {
+    long width = bucket.getSeconds();
+    long sinceOrigin = Duration.between(BUCKET_ORIGIN, instant).getSeconds();
+    return BUCKET_ORIGIN.plusSeconds(Math.floorDiv(sinceOrigin, width) * width);
+  }
+
+  // The instant itself when it is a bucket boundary, else the start of the next bucket.
+  static OffsetDateTime bucketCeil(OffsetDateTime instant, Duration bucket) {
+    OffsetDateTime floor = bucketFloor(instant, bucket);
+    return floor.isEqual(instant) ? floor : floor.plus(bucket);
+  }
+
+  // The range is widened to whole buckets and read half-open, so the first and the last bucket
+  // average all of their readings, as every bucket in between, and a reading exactly on the end
+  // boundary does not open a bucket of its own.
   @Override
   public Optional<ChartDataResponseDto> findBucketedChartData(
       UUID id, OffsetDateTime from, OffsetDateTime to, Duration bucket) {
-    Field<OffsetDateTime> bucketStart =
-        field(
-            "date_bin(cast({0} as interval), {1}, {2})",
-            SENSOR_READING.TIMESTAMP.getDataType(),
-            inline(bucket.toString()),
-            SENSOR_READING.TIMESTAMP,
-            inline(BUCKET_ORIGIN));
-    Field<Double> average = avg(SENSOR_READING.NORM_VALUE).coerce(Double.class);
+    Field<OffsetDateTime> bucketStart = bucketStart(bucket);
+    Field<Double> average = averageNormValue();
+    OffsetDateTime fromBucket = bucketFloor(from, bucket);
+    OffsetDateTime toBucket = bucketCeil(to, bucket);
 
     // readings only through the parameter, as in findChartData
     return findChartData(
@@ -176,7 +207,8 @@ public class MeasurementQueryRepository implements MeasurementQuery {
                 .on(SENSOR_READING.SENSOR_PARAMETER_ID.eq(SENSOR_PARAMETER.ID))
                 .where(SENSOR_PARAMETER.ID.eq(id))
                 .and(SENSOR_PARAMETER.DELETED_AT.isNull())
-                .and(SENSOR_READING.TIMESTAMP.between(from, to))
+                .and(SENSOR_READING.TIMESTAMP.ge(fromBucket))
+                .and(SENSOR_READING.TIMESTAMP.lt(toBucket))
                 .groupBy(bucketStart)
                 .orderBy(bucketStart.asc())
                 .fetch(mapping(ChartPointDto::new)));
@@ -329,10 +361,12 @@ public class MeasurementQueryRepository implements MeasurementQuery {
     }
 
     List<UUID> parameterIds = rows.stream().map(MeasurementRow::sensorParameterId).toList();
-    OffsetDateTime trendFrom = OffsetDateTime.now(clock).minusDays(4);
+    // from a bucket boundary, so the first bucket is averaged over all of its readings too
+    OffsetDateTime trendFrom =
+        bucketFloor(OffsetDateTime.now(clock).minus(TREND_RANGE), TREND_BUCKET);
+    Field<OffsetDateTime> bucketStart = bucketStart(TREND_BUCKET);
 
-    return dsl.select(
-            SENSOR_READING.SENSOR_PARAMETER_ID, SENSOR_READING.TIMESTAMP, SENSOR_READING.NORM_VALUE)
+    return dsl.select(SENSOR_READING.SENSOR_PARAMETER_ID, bucketStart, averageNormValue())
         // readings only through the parameter, even for the ids of a page that was just read
         // (see "Sensor readings: read access" in db/schema/V1__baseline.sql)
         .from(SENSOR_PARAMETER)
@@ -341,12 +375,10 @@ public class MeasurementQueryRepository implements MeasurementQuery {
         .where(SENSOR_PARAMETER.ID.in(parameterIds))
         .and(SENSOR_PARAMETER.DELETED_AT.isNull())
         .and(SENSOR_READING.TIMESTAMP.ge(trendFrom))
-        .orderBy(SENSOR_READING.TIMESTAMP.asc())
+        .groupBy(SENSOR_READING.SENSOR_PARAMETER_ID, bucketStart)
+        .orderBy(bucketStart.asc())
         .fetchGroups(
-            SENSOR_READING.SENSOR_PARAMETER_ID,
-            r ->
-                new ChartPointDto(
-                    r.get(SENSOR_READING.TIMESTAMP), r.get(SENSOR_READING.NORM_VALUE)));
+            SENSOR_READING.SENSOR_PARAMETER_ID, r -> new ChartPointDto(r.value2(), r.value3()));
   }
 
   // Mirrors MeasurementResponseDto minus "trend", which is fetched and merged separately by
