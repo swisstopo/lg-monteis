@@ -254,7 +254,7 @@ describe('SensorEdit Fulcrum lookup', () => {
     expect(fulcrumIdField().textContent).not.toContain('sensor.fulcrumId.lookup.pending');
   });
 
-  it('shows a spinner and disables Save while asking Fulcrum', async () => {
+  it('shows a spinner and a hint, not an error, and disables Save while asking Fulcrum', async () => {
     const { httpTesting, leaveFulcrumIdWith, settle, fulcrumIdField, saveButton } =
       await editSavableSensor();
     expect(saveButton().disabled).toBe(false);
@@ -262,9 +262,11 @@ describe('SensorEdit Fulcrum lookup', () => {
     await leaveFulcrumIdWith(FULCRUM_ID);
 
     expect(fulcrumIdField().querySelector('mat-progress-spinner')).not.toBeNull();
-    expect(fulcrumIdField().querySelector('mat-error')?.textContent).toContain(
+    expect(fulcrumIdField().querySelector('mat-hint')?.textContent).toContain(
       'sensor.fulcrumId.lookup.running',
     );
+    expect(fulcrumIdField().querySelector('mat-error')).toBeNull();
+    expect(fulcrumIdField().classList).not.toContain('mat-form-field-invalid');
     expect(saveButton().disabled).toBe(true);
 
     lookupOf(httpTesting, FULCRUM_ID).flush(IN_FULCRUM);
@@ -352,16 +354,18 @@ describe('SensorEdit Fulcrum lookup', () => {
     expect(coordinateFields().map((field) => field.value)).toEqual(['1', '2', '3']);
   });
 
-  it('keeps Save disabled while a changed Fulcrum ID was not looked up yet', async () => {
+  it('keeps Save disabled and shows a hint, not an error, while a changed Fulcrum ID was not looked up yet', async () => {
     const { typeFulcrumId, settle, saveButton, fulcrumIdField } = await editSavableSensor();
 
     typeFulcrumId(FULCRUM_ID);
     await settle();
 
     expect(saveButton().disabled).toBe(true);
-    expect(fulcrumIdField().querySelector('mat-error')?.textContent).toContain(
+    expect(fulcrumIdField().querySelector('mat-hint')?.textContent).toContain(
       'sensor.fulcrumId.lookup.pending',
     );
+    expect(fulcrumIdField().querySelector('mat-error')).toBeNull();
+    expect(fulcrumIdField().classList).not.toContain('mat-form-field-invalid');
   });
 
   it('enables name and coordinates with their values when the Fulcrum ID is cleared', async () => {

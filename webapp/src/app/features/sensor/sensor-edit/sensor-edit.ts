@@ -3,6 +3,7 @@ import {
   applyEach,
   applyWhen,
   disabled,
+  type Field,
   FieldTree,
   form,
   FormField,
@@ -19,7 +20,7 @@ import {
 } from '@angular/forms/signals';
 import { MatAutocomplete, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatButton } from '@angular/material/button';
-import { MatOption } from '@angular/material/core';
+import { ErrorStateMatcher, MatOption } from '@angular/material/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
@@ -66,6 +67,20 @@ import { FieldErrors } from '@ui/field-errors/field-errors';
 // version-restricted: the backend accepts any UUID here, and Fulcrum owns the ids we store.
 const UUID_PATTERN =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+// lookup not done => validation error to block Save, but no mistake of the admin: hint, not red
+const FULCRUM_LOOKUP_HINT_KINDS = ['fulcrumLookupPending', 'fulcrumLookupRunning'];
+
+class FulcrumIdErrorStateMatcher extends ErrorStateMatcher {
+  override isSignalErrorState(field: Field<unknown> | null): boolean {
+    if (!field) return false;
+    const state = field();
+    return (
+      state.touched() &&
+      state.errors().some((error) => !FULCRUM_LOOKUP_HINT_KINDS.includes(error.kind))
+    );
+  }
+}
 
 // TODO: MON-145 refactor sensor parameter into own component
 interface SensorParameterFormData {
@@ -311,6 +326,14 @@ export default class SensorEdit {
     source: this.domainModel,
     computation: () => ({ status: 'none' }),
   });
+  protected readonly fulcrumIdErrorStateMatcher = new FulcrumIdErrorStateMatcher();
+  protected readonly fulcrumLookupHint = computed(
+    () =>
+      this.sensorForm
+        .fulcrumId()
+        .errors()
+        .find((error) => FULCRUM_LOOKUP_HINT_KINDS.includes(error.kind))?.message,
+  );
   private latestLookup = 0;
 
   private initSensorModel(): SensorFormData {
