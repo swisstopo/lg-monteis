@@ -3,19 +3,20 @@
 --
 -- Creates :params sensors with one sensor parameter each (alias perf-<i>), assigns
 -- them round-robin to all experiments and writes readings over the last :days days.
--- :rows / :params sets the time grid per parameter (e.g. 288 per day = 5 minutes).
+-- :rows / :params sets the time grid per parameter (e.g. 720 per day = 2 minutes, the
+-- fastest rate the DAS deliver today).
 -- Requires a database with the seed (db/seed) and without earlier perf sensors; run
 -- it as a superuser. See db/perf/README.md.
 --
 -- The readings look like a real series, so downsampling and aggregates can be checked
 -- on a chart: a level per sensor, a daily and a yearly cycle, a slow drift, noise and
 -- rare spikes beyond the alarm limits (status TOO_HIGH / TOO_LOW). Sensors measure
--- every grid step, every 3rd or every 12th (5 min / 15 min / 1 h on a 5-minute grid),
+-- every grid step, every 3rd or every 30th (2 min / 6 min / 1 h on a 2-minute grid),
 -- with +-10 s jitter, a one-day outage every 40 days, a one-week outage on every 10th
 -- sensor and 0.01 % NULL norm_value (as after a failed reprocessing). Rate and gaps
 -- mean fewer rows than :rows are written.
 --
---   psql -v params=500 -v days=10 -v rows=20000000 -f generate_readings.sql
+--   psql -v params=150 -v days=365 -v rows=39420000 -f generate_readings.sql
 --
 -- The readings are written one day at a time, oldest first, each day in its own
 -- transaction with a progress line. A day's foreign key checks run at the end of its
@@ -38,7 +39,7 @@ SELECT type_id, unit, formula_id FROM sensor_parameter LIMIT 1;
 -- The series stays within level +-10 (cycles, drift, noise), so only spikes cross the limits.
 CREATE TEMP TABLE perf_sensor AS
 SELECT i, uuidv7() AS sensor_id, uuidv7() AS parameter_id,
-       (ARRAY[1, 1, 3, 12])[i % 4 + 1] AS rate,
+       (ARRAY[1, 1, 3, 30])[i % 4 + 1] AS rate,
        10 + (i % 20) * 5 - 15          AS lower_limit,
        10 + (i % 20) * 5 + 15          AS upper_limit
 FROM generate_series(1, :params) AS i;
