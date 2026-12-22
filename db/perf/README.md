@@ -43,6 +43,15 @@ COLD=1 db/perf/measure_read_paths.sh timescale-db monteis /tmp/explain-read-path
 db/perf/measure_find_paged.sh timescale-db monteis 5
 ```
 
+## Verify the continuous aggregate behaviour
+
+`verify_cagg_invalidation.sql` checks what "ADR: Continuous Aggregate `sensor_reading_1h` für Chart und Trend" (chapter 9 of the architecture docs) assumes about TimescaleDB's invalidation engine: a refresh policy skips updates older than its window, real-time aggregation does not show updates to materialized buckets, a hierarchy must be refreshed bottom-up, and a retention policy on a lower aggregate wipes the aggregate above it on its next refresh. It prints PASS or FAIL per check; run it after every TimescaleDB upgrade. It needs the perf data, takes about a minute and removes everything it creates.
+
+```shell
+docker cp db/perf/verify_cagg_invalidation.sql timescale-db:/tmp/
+docker exec timescale-db psql -U user -d monteis -f /tmp/verify_cagg_invalidation.sql
+```
+
 ## Clean up
 
 The generated data stays in the local database. To start over, recreate the container:
