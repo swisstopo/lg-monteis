@@ -35,13 +35,10 @@ final class ChartResolution {
   private ChartResolution() {}
 
   /**
+   * Beyond the ladder the bucket is {@code range / MAX_POINTS} rounded up to whole days, e.g. 10
+   * years: 3650 d / 1500 = 2.43 d, so 3-day buckets and about 1217 points.
+   *
    * @return the bucket width, or empty when the range is short enough to be served raw
-   * Returns a fallback bucket width if target is bigger than 1d:
-   *    target = 10 years
-   *    target = 3650d / 1500 = 2,433 Tage
-   *    checked: 1d < 2,433d -> no match
-   *     ceilDiv(2,433d, 1d) = 3
-   *     → Bucket = 3 days → 3650/3 ≈ 1217 points ✓
    */
   static Optional<Duration> bucketFor(OffsetDateTime from, OffsetDateTime to) {
     Duration range = Duration.between(from, to);
