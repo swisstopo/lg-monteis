@@ -11,13 +11,10 @@ import java.util.UUID;
 import org.javers.core.metamodel.annotation.DiffIgnore;
 import org.javers.core.metamodel.annotation.Id;
 import org.javers.core.metamodel.annotation.TypeName;
-import org.jspecify.annotations.Nullable;
 
 @TypeName(Sensor.JAVERS_TYPE)
 public class Sensor implements Auditable {
   public static final String JAVERS_TYPE = "Sensor";
-  public static final int NAME_MIN_LENGTH = 2;
-  public static final int NAME_MAX_LENGTH = 50;
 
   @Id private UUID id;
 
@@ -83,13 +80,6 @@ public class Sensor implements Auditable {
     this.comment = comment;
     this.version = version;
     this.parameters = parameters;
-  }
-
-  public static boolean isValidName(@Nullable String name) {
-    return name != null
-        && !name.isBlank()
-        && name.length() >= NAME_MIN_LENGTH
-        && name.length() <= NAME_MAX_LENGTH;
   }
 
   // --- Getters and Setters ---

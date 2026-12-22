@@ -1,14 +1,12 @@
 package ch.swisstopo.monteis.core.modules.sensor.service;
 
+import ch.swisstopo.monteis.core.infrastructure.exception.ObjectBusinessValidationException;
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumSensor;
+import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumSensorNotFoundException;
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumService;
-import ch.swisstopo.monteis.core.modules.sensor.domain.FulcrumMetadata;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Sensor;
+import ch.swisstopo.monteis.core.modules.sensor.domain.SensorFulcrumMetadata;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorRepository;
-import ch.swisstopo.monteis.core.modules.sensor.service.FulcrumMetadataResult.CoordinatesIncomplete;
-import ch.swisstopo.monteis.core.modules.sensor.service.FulcrumMetadataResult.NameInvalid;
-import ch.swisstopo.monteis.core.modules.sensor.service.FulcrumMetadataResult.NotASensor;
-import ch.swisstopo.monteis.core.modules.sensor.service.FulcrumMetadataResult.Usable;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -17,10 +15,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 public class SensorFulcrumRefreshService {
+  private static final Logger log = LoggerFactory.getLogger(SensorFulcrumRefreshService.class);
 
   // two writers: bulk timestamp needs no audit, name/coordinate change must pass the audit aspect
   private final SensorRepository repository;
@@ -56,12 +57,12 @@ public class SensorFulcrumRefreshService {
     OffsetDateTime refreshedAt = OffsetDateTime.now(clock);
     List<FulcrumReading> readings = readingsOf(sensors, fulcrumSensorsById);
     List<FulcrumReading> unchanged =
-        readings.stream().filter(reading -> !reading.changesFulcrumMetadata()).toList();
+        readings.stream().filter(reading -> !reading.changesSensorFulcrumMetadata()).toList();
     List<FulcrumReading> changed =
-        readings.stream().filter(FulcrumReading::changesFulcrumMetadata).toList();
+        readings.stream().filter(FulcrumReading::changesSensorFulcrumMetadata).toList();
 
     repository.markFulcrumRefreshed(idsOf(unchanged), refreshedAt);
-    changed.forEach(reading -> saveFulcrumMetadata(reading, refreshedAt));
+    changed.forEach(reading -> saveSensorFulcrumMetadata(reading, refreshedAt));
   }
 
   private static Set<UUID> fulcrumIdsOf(List<Sensor> sensors) {
@@ -74,17 +75,21 @@ public class SensorFulcrumRefreshService {
     return sensors.stream()
         .flatMap(sensor ->
             Optional.ofNullable(fulcrumSensorsById.get(sensor.getFulcrumId()))
-                .flatMap(SensorFulcrumRefreshService::usableMetadataOf)
+                .flatMap(fulcrumSensor -> usableMetadataOf(sensor, fulcrumSensor))
                 .map(metadata -> new FulcrumReading(sensor, metadata))
                 .stream())
         .toList();
   }
 
-  private static Optional<FulcrumMetadata> usableMetadataOf(FulcrumSensor fulcrumSensor) {
-    return switch (FulcrumMetadataMapper.metadataOf(fulcrumSensor)) {
-      case Usable(FulcrumMetadata metadata) -> Optional.of(metadata);
-      case NotASensor _, CoordinatesIncomplete _, NameInvalid _ -> Optional.empty();
-    };
+  private static Optional<SensorFulcrumMetadata> usableMetadataOf(
+      Sensor sensor, FulcrumSensor fulcrumSensor) {
+    try {
+      return Optional.of(SensorFulcrumMetadataMapper.metadataOf(fulcrumSensor));
+    } catch (FulcrumSensorNotFoundException | ObjectBusinessValidationException e) {
+      // one unusable record must not block the others
+      log.debug("Skipped Fulcrum refresh of sensor {}: {}", sensor.getId(), e.getMessage());
+      return Optional.empty();
+    }
   }
 
   private static List<UUID> idsOf(List<FulcrumReading> readings) {
@@ -92,17 +97,13 @@ public class SensorFulcrumRefreshService {
   }
 
   // optimistic lock: a sensor saved meanwhile fails the refresh, the other save is not overwritten
-  private void saveFulcrumMetadata(FulcrumReading reading, OffsetDateTime refreshedAt) {
-    Sensor sensor = reading.sensor();
-    sensor.setName(reading.metadata().name());
-    sensor.setCoordinates(reading.metadata().coordinates());
-    sensor.setLastFulcrumRefreshAt(refreshedAt);
-    sensorService.saveRefreshedFulcrumMetadata(sensor);
+  private void saveSensorFulcrumMetadata(FulcrumReading reading, OffsetDateTime refreshedAt) {
+    sensorService.saveSensorFulcrumMetadata(reading.sensor(), reading.metadata(), refreshedAt);
   }
 
-  private record FulcrumReading(Sensor sensor, FulcrumMetadata metadata) {
+  private record FulcrumReading(Sensor sensor, SensorFulcrumMetadata metadata) {
 
-    boolean changesFulcrumMetadata() {
+    boolean changesSensorFulcrumMetadata() {
       return !metadata.name().equals(sensor.getName())
           || !metadata.coordinates().equals(sensor.getCoordinates());
     }

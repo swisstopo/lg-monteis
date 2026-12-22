@@ -33,7 +33,7 @@ import {
   ErrorDto,
   ExperimentResponseDto,
   FormulaResponseDto,
-  FulcrumMetadataResponseDto,
+  SensorFulcrumMetadataResponseDto,
   SensorResponseDto,
   SensorTypeResponseDto,
   WriteSensorDto,
@@ -51,8 +51,8 @@ import {
   secondsToHours,
   Unit,
 } from '@features/sensor/models/sensor.model';
-import { FulcrumMetadataService } from '@features/sensor/services/fulcrum-metadata.service';
 import { SensorDocumentSource } from '@features/sensor/services/sensor-document.source';
+import { SensorFulcrumMetadataService } from '@features/sensor/services/sensor-fulcrum-metadata.service';
 import { SensorService } from '@features/sensor/services/sensor.service';
 import { translate, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DialogLayout, DialogMode } from '@ui/dialog/dialog-layout';
@@ -236,7 +236,7 @@ function domainModelToFormModel(domainModel: SensorResponseDto): SensorFormData 
 })
 export default class SensorEdit {
   private readonly sensorService = inject(SensorService);
-  private readonly fulcrumMetadataService = inject(FulcrumMetadataService);
+  private readonly sensorFulcrumMetadataService = inject(SensorFulcrumMetadataService);
   private readonly experimentService = inject(ExperimentService);
   private readonly toastService = inject(ToastService);
   private readonly translateService = inject(TranslateService);
@@ -541,7 +541,7 @@ export default class SensorEdit {
     );
   }
 
-  async lookUpFulcrumMetadata(): Promise<void> {
+  async lookUpSensorFulcrumMetadata(): Promise<void> {
     const fulcrumId = this.sensorForm.fulcrumId().value().trim();
     if (fulcrumId === this.lookedUpFulcrumId()) return;
 
@@ -556,9 +556,9 @@ export default class SensorEdit {
     this.lookedUpFulcrumId.set(fulcrumId);
     this.fulcrumLookup.set({ status: 'loading' });
     try {
-      const metadata = await this.fulcrumMetadataService.find(fulcrumId);
+      const metadata = await this.sensorFulcrumMetadataService.find(fulcrumId);
       if (lookup !== this.latestLookup) return;
-      this.takeOverFulcrumMetadata(metadata);
+      this.takeOverSensorFulcrumMetadata(metadata);
       this.fulcrumLookup.set({ status: 'none' });
     } catch (err) {
       if (lookup !== this.latestLookup) return;
@@ -566,7 +566,7 @@ export default class SensorEdit {
     }
   }
 
-  private takeOverFulcrumMetadata(metadata: FulcrumMetadataResponseDto): void {
+  private takeOverSensorFulcrumMetadata(metadata: SensorFulcrumMetadataResponseDto): void {
     this.formModel.update((data) => ({
       ...data,
       name: metadata.name ?? data.name,

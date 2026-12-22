@@ -32,7 +32,7 @@ import org.springframework.test.web.servlet.ResultActions;
 @AutoConfigureMockMvc
 @Import(FulcrumStubConfiguration.class)
 @TestPropertySource(properties = "monteis.fulcrum.enabled=true")
-class FulcrumMetadataLookupIT {
+class SensorFulcrumMetadataLookupIT {
 
   private static final UUID IN_FULCRUM = UUID.fromString("29d8aee7-d9c6-4459-ac9d-bbd6e10f6518");
 

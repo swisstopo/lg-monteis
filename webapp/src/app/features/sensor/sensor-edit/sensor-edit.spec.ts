@@ -6,7 +6,7 @@ import { MatDialogRef } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
 import { PermissionsService } from '@core/auth/permissions.service';
 import {
-  FulcrumMetadataResponseDto,
+  SensorFulcrumMetadataResponseDto,
   SensorParameterResponseDto,
   SensorResponseDto,
 } from '@core/generated';
@@ -198,7 +198,7 @@ const SAVABLE_SENSOR: SensorResponseDto = {
   ],
 };
 
-const IN_FULCRUM: FulcrumMetadataResponseDto = {
+const IN_FULCRUM: SensorFulcrumMetadataResponseDto = {
   fulcrumId: FULCRUM_ID,
   name: 'BFS-2 Piezometer',
   coordinates: { x: 2579321.5, y: 1247865.25, z: 512 },

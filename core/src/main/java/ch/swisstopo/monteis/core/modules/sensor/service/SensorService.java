@@ -5,6 +5,7 @@ import ch.swisstopo.monteis.core.infrastructure.javers.AuditChanges;
 import ch.swisstopo.monteis.core.infrastructure.kafka.SensorConfigPublisher;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Formula;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Sensor;
+import ch.swisstopo.monteis.core.modules.sensor.domain.SensorFulcrumMetadata;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorParameter;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorRepository;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorType;
@@ -76,8 +77,10 @@ public class SensorService {
   }
 
   @AuditChanges
-  public Sensor saveRefreshedFulcrumMetadata(Sensor sensor) {
-    return repository.updateRefreshedFulcrumMetadata(sensor);
+  public Sensor saveSensorFulcrumMetadata(
+      Sensor sensor, SensorFulcrumMetadata metadata, OffsetDateTime refreshedAt) {
+    return repository.updateSensorFulcrumMetadata(
+        sensor.getId(), sensor.getVersion(), metadata, refreshedAt);
   }
 
   public Sensor getSensor(UUID id) {

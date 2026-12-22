@@ -33,19 +33,19 @@ A file a Monteis-Admin or a PI of one of the Sensor's Experiments uploaded to a 
 _Avoid_: Document (alone), Attachment, Experiment document
 
 **Fulcrum ID**:
-The optional link from a Sensor to its record in Fulcrum; only a Sensor with a Fulcrum ID takes its Fulcrum metadata from Fulcrum.
+The optional link from a Sensor to its record in Fulcrum; only a Sensor with a Fulcrum ID takes its Sensor Fulcrum metadata from Fulcrum.
 _Avoid_: Fulcrum record id, external id
 
-**Fulcrum metadata**:
+**Sensor Fulcrum metadata**:
 The name and coordinates MONTEIS takes from a Sensor's Fulcrum record.
-_Avoid_: Fulcrum data, Stammdaten, metadata (alone)
+_Avoid_: Fulcrum metadata (also fits a Fulcrum Document), Fulcrum data, Stammdaten, metadata (alone)
 
 **Fulcrum refresh**:
-Taking the current Fulcrum metadata over into the selected Sensors, or every visible Sensor when none is selected, on request; PIs and admins may refresh every Sensor they can see. Never creates or removes a Sensor, unlike the Fulcrum Document sync.
+Taking the current Sensor Fulcrum metadata over into the selected Sensors, or every visible Sensor when none is selected, on request; PIs and admins may refresh every Sensor they can see. Never creates or removes a Sensor, unlike the Fulcrum Document sync.
 _Avoid_: Sync, import, Aktualisieren (alone)
 
 **Last Fulcrum refresh**:
-When MONTEIS last took a Sensor's Fulcrum metadata over, on a Fulcrum refresh (whether or not anything changed) or on saving a new or changed Fulcrum ID; a Sensor without a Fulcrum ID has none.
+When MONTEIS last took the Sensor Fulcrum metadata of a Sensor over, on a Fulcrum refresh (whether or not anything changed) or on saving a new or changed Fulcrum ID; a Sensor without a Fulcrum ID has none.
 _Avoid_: Last sync, updated at
 
 ## Alarming

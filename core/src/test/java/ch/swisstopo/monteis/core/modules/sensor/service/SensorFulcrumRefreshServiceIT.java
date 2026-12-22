@@ -8,6 +8,7 @@ import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doCallRealMethod;
 
 import ch.swisstopo.monteis.contracts.Das;
@@ -334,7 +335,7 @@ class SensorFulcrumRefreshServiceIT {
     doCallRealMethod()
         .doThrow(new DataAccessResourceFailureException("connection lost"))
         .when(sensorRepository)
-        .updateRefreshedFulcrumMetadata(any());
+        .updateSensorFulcrumMetadata(any(), anyInt(), any(), any());
     Set<UUID> selected = Set.of(first, second, unchanged);
 
     // when

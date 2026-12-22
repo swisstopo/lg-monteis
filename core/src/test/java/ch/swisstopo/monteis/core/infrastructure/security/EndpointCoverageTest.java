@@ -27,12 +27,12 @@ import ch.swisstopo.monteis.core.modules.organisation.service.OrganisationServic
 import ch.swisstopo.monteis.core.modules.organisation.web.OrganisationWebMapper;
 import ch.swisstopo.monteis.core.modules.sensor.query.SensorCsvExportQueryRepository;
 import ch.swisstopo.monteis.core.modules.sensor.query.SensorParameterRowQueryRepository;
-import ch.swisstopo.monteis.core.modules.sensor.service.FulcrumMetadataService;
 import ch.swisstopo.monteis.core.modules.sensor.service.SensorDocumentService;
+import ch.swisstopo.monteis.core.modules.sensor.service.SensorFulcrumMetadataService;
 import ch.swisstopo.monteis.core.modules.sensor.service.SensorFulcrumRefreshService;
 import ch.swisstopo.monteis.core.modules.sensor.service.SensorService;
-import ch.swisstopo.monteis.core.modules.sensor.web.FulcrumMetadataWebMapper;
 import ch.swisstopo.monteis.core.modules.sensor.web.SensorDocumentWebMapper;
+import ch.swisstopo.monteis.core.modules.sensor.web.SensorFulcrumMetadataWebMapper;
 import ch.swisstopo.monteis.core.modules.sensor.web.SensorWebMapper;
 import ch.swisstopo.monteis.core.modules.visualization.service.TilesetService;
 import java.time.Clock;
@@ -133,8 +133,8 @@ class EndpointCoverageTest {
   @MockitoBean private SensorService sensorService;
   @MockitoBean private SensorFulcrumRefreshService sensorFulcrumRefreshService;
   @MockitoBean private SensorWebMapper sensorWebMapper;
-  @MockitoBean private FulcrumMetadataService fulcrumMetadataService;
-  @MockitoBean private FulcrumMetadataWebMapper fulcrumMetadataWebMapper;
+  @MockitoBean private SensorFulcrumMetadataService sensorFulcrumMetadataService;
+  @MockitoBean private SensorFulcrumMetadataWebMapper sensorFulcrumMetadataWebMapper;
   @MockitoBean private SensorCsvExportQueryRepository sensorCsvExportQueryRepository;
   @MockitoBean private SensorParameterRowQueryRepository sensorParameterRowQueryRepository;
   @MockitoBean private SensorDocumentService sensorDocumentService;

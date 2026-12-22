@@ -10,8 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ch.swisstopo.monteis.core.itconfig.ControllerTest;
 import ch.swisstopo.monteis.core.itconfig.PrivilegeLevel;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Coordinates;
-import ch.swisstopo.monteis.core.modules.sensor.domain.FulcrumMetadata;
-import ch.swisstopo.monteis.core.modules.sensor.service.FulcrumMetadataService;
+import ch.swisstopo.monteis.core.modules.sensor.domain.SensorFulcrumMetadata;
+import ch.swisstopo.monteis.core.modules.sensor.service.SensorFulcrumMetadataService;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,9 +22,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
-@ControllerTest(FulcrumMetadataController.class)
-@Import(FulcrumMetadataWebMapperImpl.class)
-class FulcrumMetadataControllerTest {
+@ControllerTest(SensorFulcrumMetadataController.class)
+@Import(SensorFulcrumMetadataWebMapperImpl.class)
+class SensorFulcrumMetadataControllerTest {
 
   private static final UUID FULCRUM_ID = UUID.fromString("29d8aee7-d9c6-4459-ac9d-bbd6e10f6518");
   private static final String ACCESS_DENIED_BODY =
@@ -33,14 +33,14 @@ class FulcrumMetadataControllerTest {
 
   @Autowired private MockMvc mockMvc;
 
-  @MockitoBean private FulcrumMetadataService fulcrumMetadataService;
+  @MockitoBean private SensorFulcrumMetadataService sensorFulcrumMetadataService;
 
   @Test
-  void should_let_an_admin_look_up_the_fulcrum_metadata_of_a_sensor() throws Exception {
+  void should_let_an_admin_look_up_the_sensor_fulcrum_metadata() throws Exception {
     // given
-    given(fulcrumMetadataService.findOrFail(FULCRUM_ID))
+    given(sensorFulcrumMetadataService.getMetadataOf(FULCRUM_ID))
         .willReturn(
-            new FulcrumMetadata(
+            new SensorFulcrumMetadata(
                 FULCRUM_ID, "BFS-2 Piezometer", new Coordinates(2579321.5, 1247865.25, 512.0)));
 
     // when / then
@@ -75,6 +75,6 @@ class FulcrumMetadataControllerTest {
         .andExpect(status().isForbidden())
         .andExpect(content().json(ACCESS_DENIED_BODY, JsonCompareMode.STRICT));
 
-    then(fulcrumMetadataService).shouldHaveNoInteractions();
+    then(sensorFulcrumMetadataService).shouldHaveNoInteractions();
   }
 }

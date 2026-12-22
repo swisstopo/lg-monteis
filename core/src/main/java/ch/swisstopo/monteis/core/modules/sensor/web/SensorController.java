@@ -132,7 +132,7 @@ public class SensorController {
   @Operation(
       summary = "Refresh sensors from Fulcrum",
       description =
-          "Takes the current Fulcrum metadata (name and coordinates) over into the given"
+          "Takes the current Sensor Fulcrum metadata (name and coordinates) over into the given"
               + " sensors, or into every sensor the caller can see when no sensorIds are given."
               + " Sensors the caller can't see or without a Fulcrum ID are left out, sensors whose"
               + " Fulcrum record is missing, no sensor, without complete coordinates or with a"
