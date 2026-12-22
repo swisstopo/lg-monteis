@@ -86,8 +86,9 @@ public class MeasurementQueryRepository implements MeasurementQuery {
           Map.entry("comment", SENSORS.COMMENT));
 
   // Fixed bucket origin: buckets stay aligned to the same instants whatever range is requested, so
-  // panning or zooming never shifts a bucket's boundaries (and thus its average).
-  private static final OffsetDateTime BUCKET_ORIGIN = OffsetDateTime.parse("2000-01-01T00:00:00Z");
+  // panning or zooming never shifts a bucket's boundaries (and thus its average). It is the
+  // default origin of TimescaleDB's time_bucket, so a continuous aggregate uses the same grid.
+  private static final OffsetDateTime BUCKET_ORIGIN = OffsetDateTime.parse("2000-01-03T00:00:00Z");
 
   // The trend is a ~28px-high table sparkline: hourly averages give ~96 points per row instead of
   // every raw reading (~1150 at a 5-minute rate).

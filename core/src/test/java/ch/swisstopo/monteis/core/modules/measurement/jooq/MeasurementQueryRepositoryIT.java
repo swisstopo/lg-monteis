@@ -451,11 +451,16 @@ class MeasurementQueryRepositoryIT {
     assertEquals(boundary, MeasurementQueryRepository.bucketFloor(inside, bucket));
     assertEquals(boundary, MeasurementQueryRepository.bucketCeil(boundary, bucket));
     assertEquals(boundary.plus(bucket), MeasurementQueryRepository.bucketCeil(inside, bucket));
-    // before the origin (2000-01-01) too
-    OffsetDateTime early = OffsetDateTime.parse("1999-12-31T23:50:00Z");
+    // before the origin (2000-01-03) too
+    OffsetDateTime early = OffsetDateTime.parse("2000-01-02T23:50:00Z");
     assertEquals(
-        OffsetDateTime.parse("1999-12-31T23:30:00Z"),
+        OffsetDateTime.parse("2000-01-02T23:30:00Z"),
         MeasurementQueryRepository.bucketFloor(early, bucket));
+    // multi-day buckets start where TimescaleDB's time_bucket starts them (default origin)
+    assertEquals(
+        OffsetDateTime.parse("2026-12-21T00:00:00Z"),
+        MeasurementQueryRepository.bucketFloor(
+            OffsetDateTime.parse("2026-12-22T12:00:00Z"), Duration.ofDays(3)));
   }
 
   @Test
