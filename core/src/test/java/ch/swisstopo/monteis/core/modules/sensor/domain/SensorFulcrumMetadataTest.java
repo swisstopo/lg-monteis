@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import ch.swisstopo.monteis.core.infrastructure.exception.ObjectBusinessValidationException;
 import java.util.UUID;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -38,6 +39,18 @@ class SensorFulcrumMetadataTest {
   @ValueSource(strings = {"  "})
   void should_reject_a_missing_or_blank_name(String name) {
     assertNameInvalid(name);
+  }
+
+  @Test
+  void should_reject_an_invalid_name_without_a_fulcrum_id() {
+    // when
+    ObjectBusinessValidationException exception =
+        assertThrows(
+            ObjectBusinessValidationException.class,
+            () -> new SensorFulcrumMetadata(null, "a", COORDINATES));
+
+    // then
+    assertEquals("sensor.fulcrum.nameInvalid", exception.getMessageKey());
   }
 
   private static void assertNameInvalid(String name) {

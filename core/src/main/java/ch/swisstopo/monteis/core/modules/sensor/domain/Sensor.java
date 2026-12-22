@@ -15,6 +15,8 @@ import org.javers.core.metamodel.annotation.TypeName;
 @TypeName(Sensor.JAVERS_TYPE)
 public class Sensor implements Auditable {
   public static final String JAVERS_TYPE = "Sensor";
+  public static final int NAME_MIN_LENGTH = 2;
+  public static final int NAME_MAX_LENGTH = 50;
 
   @Id private UUID id;
 
