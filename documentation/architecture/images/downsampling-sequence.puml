@@ -8,23 +8,23 @@ participant "Angular Frontend\n(Chart.js)" as UI
 participant "Core API (Backend)" as Backend
 database "PostgreSQL mit TimescaleDB" as TSDB
 
-User -> UI : Klick "Plot 10 Jahre"
-UI -> Backend : GET /sensor/123/series?range=10y
+User -> UI : Zeitraum wählen (z. B. 1 Jahr)
+UI -> Backend : GET /api/measurements/charts/data\n?id&from&to
 activate Backend
 
-Backend -> Backend : Zeitspanne prüfen -> Downsampling notwendig
-Backend -> TSDB : jOOQ Query (mit time_bucket / Aggregation)
+Backend -> Backend : ChartResolution:\nBucket = range/1500\n(Raw falls <= 1h)
+Backend -> TSDB : jOOQ: date_bin + avg(norm_value)\nWHERE sensor_parameter_id + timestamp-Range\n(sensor_parameter JOIN sensor_reading)
 activate TSDB
 
-TSDB -> TSDB : Join mit sensor_parameter (Einheit/Formel) in derselben Datenbank
-TSDB -> TSDB : Nativ Millionen Messwerte auf tausende Punkte verdichten
-TSDB --> Backend : Return aggregiertes Resultset
+TSDB -> TSDB : RLS auf sensor_parameter\n(can_access_sensor)
+TSDB -> TSDB : Aggregat auf ~1500 Buckets
+TSDB --> Backend : aggregiertes Resultset
 deactivate TSDB
 
-Backend --> UI : Komprimiertes JSON (Payload optimiert)
+Backend --> UI : JSON (max. ~1500 Punkte)
 deactivate Backend
 
-UI -> UI : Chart.js rendert Plot
-UI --> User : Graph wird angezeigt
+UI -> UI : Chart.js rendert
+UI --> User : Chart
 
 @enduml

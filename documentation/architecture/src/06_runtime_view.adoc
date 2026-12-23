@@ -77,13 +77,14 @@ include::../images/filtering-sequence.puml[]
 
 === Szenario 5: Visualisierung langer Zeitreihen (Downsampling)
 
-Das Abfragen von Zeitreihen, die Jahre zurückreichen, ist hochgradig datenintensiv. Hier kommt die Performance der `TimeScaleDB` in Kombination mit Downsampling zum Tragen.
+Das Abfragen von Zeitreihen, die Jahre zurückreichen, ist hochgradig datenintensiv. Die Core API begrenzt die Punktzahl serverseitig auf ~1500 Punkte pro Chart-Request. Die Aggregation läuft direkt in der Datenbank (PostgreSQL mit TimescaleDB), in der auch die Metadaten liegen.
 
 **Ablauf:**
 
-1. Der Nutzer wählt einen Sensor und einen grossen Zeitraum (z. B. 10 Jahre) für einen Plot (`Chart.js`) aus.
-2. Das Backend prüft die Zeitspanne und leitet einen Downsampling-Request an die TimeScaleDB weiter. (Vordefinierte Buckets, z.B. Zeitspanne > 1 Jahr -> Bucket=hourly)
-3. Die TimeScaleDB aggregiert die Messwerte nativ (z. B. via `time_bucket`). Notwendige Metadaten (wie Einheiten) liegen in derselben Datenbank und werden direkt per Join gelesen.
+1. Der Nutzer wählt einen Sensor-Parameter und einen grossen Zeitraum (z. B. 1 Jahr) für einen Plot (`Chart.js`) aus.
+2. Das Backend bestimmt die Auflösung anhand der Zeitspanne: Zeiträume bis 1 Stunde liefern Rohdaten, längere Zeiträume werden in festen Zeit-Buckets (Minuten- bis Tages-Raster) auf maximal ~1500 Punkte verdichtet. Die Bucket-Grenzen sind an einem festen Zeitursprung (2000-01-03T00:00Z, der Standard-Ursprung von TimescaleDBs `time_bucket`) ausgerichtet, damit Kurven bei Zoom/Pan nicht springen und künftige Continuous Aggregates dasselbe Raster verwenden.
+Die Buckets sind UTC-ausgerichtet: Tages-Buckets reichen von 00:00 bis 00:00 UTC. Der angefragte Zeitraum wird auf ganze Buckets erweitert, damit auch der erste und der letzte Bucket über alle ihre Messwerte gemittelt werden; der erste Punkt kann deshalb bis zu einem Bucket vor dem Beginn des Zeitraums liegen.
+3. Die Abfrage liest die Messwerte nur über den sichtbaren Parameter (`sensor_parameter` mit Row-Level Security, Join auf `sensor_reading`) und bildet den Mittelwert pro Bucket in derselben Datenbank (`date_bin`).
 4. Das Backend empfängt ein stark komprimiertes, aber visuell akkurates JSON-Array und liefert es an das Frontend aus.
 
 [plantuml, seq-downsampling, format="svg"]

@@ -592,3 +592,88 @@ Die Regel wird im Build durchgesetzt, durch `SensorReadingAccessPathIT`:
 *Funktionen mit `SECURITY DEFINER` (z. B. `latest_reading(param_id)`, `readings(param_id, from, to)`):* die Datenbank würde weiterhin filtern und ohne Seitenkanal, aber Sortieren und Filtern der Messwerttabelle über jOOQ müssten um Funktionsaufrufe herum gebaut werden, und die Leseregel stünde wieder an zwei Stellen. +
 *RLS direkt auf `sensor_reading`:* TimescaleDB lehnt dann Kompression und Continuous Aggregates ab.
 |===
+
+[cols="2,5", options="header"]
+|===
+| Kriterium | Beschreibung
+
+| Titel
+| ADR: Continuous Aggregate `sensor_reading_1h` für Chart und Trend, ohne Retention und ohne Hierarchie
+
+| Datum
+| 22.12.2026
+
+| Status
+| Entwurf (MON-134), noch nicht entschieden. Offen sind drei Fragen an die Fachseite (siehe unten). Weicht von Szenario 8 in Kapitel 6 ab, das bei der Entscheidung angepasst wird.
+
+| Kontext & Problem
+| Chart und Trend mitteln die Messwerte heute zur Laufzeit mit `date_bin` auf den Rohdaten (`MeasurementQueryRepository`, Buckets aus `ChartResolution`, höchstens ~1500 Punkte, Ursprung 2000-01-03T00:00Z). Auf der Perf-DB (150 Parameter, ein Jahr im 2-Minuten-Raster, 23,3 Mio. Messwerte, Rolle `core`, warmer Cache) braucht der Chart über das ganze Jahr (6h-Buckets) 467–585 ms, der Trend der letzten 4 Tage 64–102 ms. Ziele: Chart < 500 ms, Trend-Seite < 300 ms. Das Ziel von 200 Mrd. Messwerten liegt rund vier Grössenordnungen über der Perf-DB.
+
+Szenario 8 sieht eine Kette von Continuous Aggregates vor (1m → 15m → 1h → 1d), jede Stufe mit Retention. Gleichzeitig verlangt Kapitel 4, dass Formeländerungen über die Pipeline nachgerechnet werden: das Reprocessing (`HistoricalReadingChunkProcessor`) schreibt `norm_value` alter Messwerte neu, in Transaktionen zu 1000 Messwerten. Dazu kommen Nachlieferungen, die Tage bis Monate alt sein können.
+
+Wie TimescaleDB 2.28.3 Änderungen in Aggregate überträgt (Invalidation Engine), bestimmt, welche Stufen und Retentions mit dem Reprocessing vereinbar sind. Gemessen auf der Perf-DB, wiederholbar mit `db/perf/verify_cagg_invalidation.sql`:
+
+* Ungültige Bereiche werden **nur als Zeitraum** geführt, ohne Parameter (`_timescaledb_catalog.continuous_aggs_hypertable_invalidation_log`: `hypertable_id`, `lowest_modified_value`, `greatest_modified_value`). Ein Refresh nach dem Reprocessing **eines** Parameters rechnet den Zeitraum für **alle** Parameter neu: ein Jahr 24–27 s, so lange wie die Erstbefüllung (21–22 s), ein Monat 1,7 s.
+* Eine Refresh-Policy verarbeitet nur ungültige Bereiche in ihrem Fenster (`start_offset`). Ältere bleiben liegen, bis ein expliziter `refresh_continuous_aggregate` den Bereich abdeckt.
+* Real-time Aggregation ergänzt nur den Bereich nach dem zuletzt materialisierten Zeitpunkt. Eine Änderung in einem schon materialisierten Bucket zeigt sie nicht.
+* Hierarchie: eine Stufe sieht nur die Stufe direkt darunter. Wird die obere vor der unteren refresht, bleibt sie veraltet ("already up-to-date").
+* Ein Drop (Retention-Policy oder `drop_chunks`, kein Unterschied) auf einer Stufe trägt für jeden gedroppten Chunk einen ungültigen Bereich ein. Die Stufe darüber übernimmt ihn bei ihrem nächsten Refresh, und **der nächste Refresh, der den Bereich überschneidet, löscht ihre Werte**. Im Test fehlten danach alle Tageswerte von Januar bis August, auch Monate ohne jede Änderung.
+
+Dokumentiert ist davon, dass ein Refresh über gelöschte Quelldaten die Aggregate entfernt und das Refresh-Fenster deshalb nicht in gelöschte Daten reichen darf (https://www.tigerdata.com/docs/learn/data-lifecycle/data-retention/data-retention-with-continuous-aggregates[Data retention with continuous aggregates]), und dass Policy und `drop_chunks` gleich löschen (https://www.tigerdata.com/docs/learn/data-lifecycle/data-retention/about-data-retention[About data retention]). Dass ein Drop auf einem Aggregate die Stufe darüber ungültig macht, steht nicht in der Doku; es ist gemessenes Verhalten.
+
+| Entscheidung
+| **Eine Stufe:** ein Continuous Aggregate `sensor_reading_1h` auf `sensor_reading` mit `sensor_parameter_id`, `time_bucket('1 hour', "timestamp")`, `sum(norm_value)` und `count(norm_value)`. Gespeichert werden Summe und Anzahl, nicht der Mittelwert, damit gröbere Buckets exakt (gewichtet) daraus folgen. `time_bucket` nutzt für Intervalle unter einem Monat den Ursprung 2000-01-03, denselben wie `bucketStart()`.
+
+**Keine Retention**, weder auf `sensor_reading_1h` noch auf `sensor_reading`.
+
+**Lesen:** Chart-Buckets ab 1 h (Ranges über 1500 × 30 min ≈ 31 Tage) und der Trend (`TREND_BUCKET` = 1 h) lesen `sensor_reading_1h` und fassen Summe und Anzahl zum Bucket zusammen. Buckets unter 1 h lesen weiter die Rohdaten. Alle Buckets der Leiter ab 1 h und die ganzen Tage darüber sind Vielfache von 1 h auf demselben Ursprung, das Ergebnis ist identisch mit `date_bin` auf den Rohdaten (geprüft: 1433 von 1433 6h-Buckets gleich).
+
+**Aktualität:** `timescaledb.materialized_only = false` (Real-time), damit die jüngsten Stunden aus den Rohdaten ergänzt werden. Refresh-Policy mit `start_offset` 30 Tage, `end_offset` 1 h, stündlich; sie erfasst Nachlieferungen und Korrekturen bis 30 Tage zurück.
+
+**Ältere Änderungen über eine Auftragstabelle:** Für Änderungen älter als das Policy-Fenster (Reprocessing, späte Nachlieferungen) trägt die Pipeline einen Zeitraum in eine Tabelle `cagg_refresh_request (from_ts, to_ts)` ein; `pipeline` hat darauf nur `INSERT`. Ein TimescaleDB-Job mit Owner `monteis` fasst die offenen Aufträge zusammen, ruft `refresh_continuous_aggregate` auf und löscht sie. Die Pipeline kann den Refresh nicht selbst auslösen: er verlangt den Owner des Aggregates, läuft nicht in einer Transaktion und nicht in einer `SECURITY DEFINER`-Funktion.
+
+**Rechte:** wie bei `sensor_reading` (siehe "ADR: Lesezugriff auf Messwerte nur über `sensor_parameter` statt gefiltertem View"): `REVOKE ALL` und `GRANT SELECT` für `core`, Zugriff nur über `sensor_parameter`; die Lesepfade auf `sensor_reading_1h` kommen in `SensorReadingAccessPathIT` und `DatabasePermissionsIT`.
+
+**Migration:** Aggregate (`WITH NO DATA`), Rechte, `materialized_only` und Policy legt eine Flyway-Migration in einer Transaktion an. Die Erstbefüllung erfolgt nicht in der Migration (der Refresh läuft nicht in einer Transaktion), sondern als Auftrag über den ganzen Zeitraum in `cagg_refresh_request`. Bis der Job ihn abgearbeitet hat, rechnet Real-time aus den Rohdaten: richtig, aber so langsam wie heute.
+
+**Weitere Stufen nur bei Auslösern**, nach diesen Regeln:
+
+* Eine Stufe darf auf einer anderen aufbauen, wenn die untere keine Retention hat (z. B. 1d auf 1h, falls Charts über viele Jahre das Ziel verfehlen).
+* Eine Stufe mit Retention (z. B. 1m oder 15m, falls Ranges zwischen 1 und 31 Tagen zu langsam werden) liegt flach auf `sensor_reading` und ist nie Quelle einer anderen Stufe. Ihr Refresh (Policy und Aufträge) wird auf ihr Fenster zugeschnitten, und Abfragen wählen sie nur innerhalb dieses Fensters.
+* Aufträge werden pro Stufe von unten nach oben abgearbeitet.
+
+| Begründung
+| **Schnell genug:** Auf der Perf-DB als `core`: Chart über ein Jahr 1,7–4 ms statt 184–217 ms (ein Parameter, 5-Minuten-Daten), Trend 7–9 ms statt 36–65 ms. Das Aggregate belegt 220 MB bei 8,3 GB Rohdaten (1,32 Mio. Zeilen bei 23,3 Mio. Messwerten).
+
+**1 h deckt die Leiter ab:** Darunter (Ranges bis ~31 Tage) sind die Rohdaten schnell genug (10 Tage mit 10-Minuten-Buckets: 22 ms). Darüber ist jeder Bucket ein Vielfaches von 1 h. Eine 1m- oder 15m-Stufe würde Ranges bedienen, die heute kein Problem sind, und brächte Retention ins Spiel.
+
+**Mit dem Reprocessing vereinbar:** Ohne Retention kann jeder Zeitraum jederzeit aus den Rohdaten neu berechnet werden, ein zu breiter oder doppelter Refresh kostet nur Zeit. Mit Retention auf einer Zwischenstufe (Szenario 8) löscht ein einziger Refresh, der einen gedroppten Bereich berührt, die Stufe darüber; jede Formeländerung über die Historie müsste zuerst die feinste Stufe für alle Parameter neu materialisieren.
+
+**Ein Pfad für alle Refreshs:** Erstbefüllung, Reprocessing und alte Nachlieferungen laufen über dieselbe Auftragstabelle; `pipeline` braucht weder Owner-Rechte noch `SELECT` oder `DELETE` auf das Aggregate.
+
+| Konsequenzen
+| **Refresh-Kosten wachsen mit Zeitraum mal Datenmenge aller Parameter:** Weil nur Zeiträume ungültig werden, kostet ein Reprocessing eines Parameters über ein Jahr so viel wie die Erstbefüllung dieses Jahres. Auf der Perf-DB 24–27 s; linear hochgerechnet auf das Zielvolumen Stunden (nicht gemessen). Der Job fasst Aufträge zusammen; wie oft das vorkommt, hängt von den offenen Fragen ab.
+
+**Rohdaten bleiben in der Datenbank:** Die Entscheidung setzt voraus, dass `sensor_reading` keine Retention bekommt (komprimiert nach 120 Tagen, siehe Kompressions-Story). Kommt später eine Retention, darf kein Refresh von `sensor_reading_1h` mehr in den gelöschten Bereich reichen, und Formeländerungen wirken nur noch bis zu dieser Grenze zurück.
+
+**Veraltete Werte bis zum Refresh:** Eine Korrektur älter als 30 Tage erscheint im Chart erst, wenn der Job den Auftrag abgearbeitet hat; Real-time hilft dort nicht. Zwischen Erstbefüllung und Abschluss des ersten Auftrags sind lange Charts so langsam wie heute.
+
+**Verhalten von TimescaleDB ist teils nur gemessen:** `db/perf/verify_cagg_invalidation.sql` prüft die Annahmen dieser ADR (PASS/FAIL je Punkt) und wird nach jedem Upgrade von TimescaleDB auf der Perf-DB ausgeführt.
+
+**Kompression des Aggregates** ist möglich (seit 2.20), aber nicht Teil dieser ADR.
+
+**Szenario 8** in Kapitel 6 wird bei der Entscheidung angepasst: eine Stufe 1h ohne Retention, die Regeln für weitere Stufen, keine 1d-Stufe als "Archiv".
+
+| Offene Fragen an die Fachseite
+| 1. Bleiben die Messwerte in `sensor_reading` dauerhaft (komprimiert), oder werden sie nach einer Frist gelöscht? Die Originale liegen ohnehin in S3 Glacier, dienen aber nur der Notfall-Wiederherstellung und werden nicht abgefragt. +
+2. Wie oft ändern Formeln, und für wie viele Parameter auf einmal? +
+3. Wirkt eine Formeländerung immer auf die ganze Historie eines Parameters, oder nur ab einem Stichtag?
+
+| Verworfene Alternativen
+| *Kette 1m → 15m → 1h → 1d mit Retention auf jeder Stufe (Szenario 8):* nicht mit dem Reprocessing vereinbar, siehe Begründung. +
+*Mehrere flache Stufen sofort (1m, 15m, 1h, 1d):* jede Stufe liest beim Refresh die Rohdaten (1d flach 5,7 s statt 1,2 s auf 1h); 1m und 15m bedienen Ranges, die heute schnell genug sind. +
+*Weiter zur Laufzeit mit `date_bin` auf den Rohdaten:* verfehlt das Ziel schon auf einem Jahr Perf-Daten und wächst mit der Datenmenge. +
+*Normale Materialized Views:* `REFRESH MATERIALIZED VIEW` rechnet immer alles neu, ohne Invalidierung je Zeitraum. +
+*Refresh direkt durch die Pipeline:* verlangt Owner-Rechte auf das Aggregate (und damit `DELETE`/`DROP` und `SELECT` auf die Rohdaten); per `SECURITY DEFINER` nicht möglich. +
+*`materialized_only = true`:* der Trend der letzten 4 Tage zeigte die jüngsten Stunden erst nach dem nächsten Policy-Lauf.
+|===
