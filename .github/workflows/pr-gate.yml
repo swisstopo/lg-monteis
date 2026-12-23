@@ -251,9 +251,27 @@ jobs:
 
   # noinspection YAMLSchemaValidation
   run-backend-tests:
-    name: Backend Tests
+    name: Backend Tests (${{ matrix.name }})
     needs: warmup-caches
     runs-on: ubuntu-26.04
+    strategy:
+      # one job per suite: a failure only needs "Re-run failed jobs" for that suite, and no two Maven
+      # runs share a target dir (the old parallel steps raced on compiling core)
+      fail-fast: false
+      matrix:
+        include:
+          - name: core-unit
+            module: core
+            goals: test jacoco:report
+          - name: core-integration
+            module: core
+            goals: test-compile jacoco:prepare-agent-integration failsafe:integration-test jacoco:report-integration failsafe:verify
+          - name: pipeline-unit
+            module: pipeline
+            goals: test jacoco:report
+          - name: pipeline-integration
+            module: pipeline
+            goals: test-compile jacoco:prepare-agent-integration failsafe:integration-test jacoco:report-integration failsafe:verify
     steps:
       - uses: actions/checkout@v7
 
@@ -279,31 +297,35 @@ jobs:
               image: ${{ env.TIMESCALE_DB_IMAGE }}
 
       - name: Generate Sources
-        run: mvn -T 2C install -DskipTests
-      - parallel:
-          - name: Run Core Unit Tests
-            run: mvn -T 2C test jacoco:report -pl core -Djooq.codegen.skip=true
+        run: mvn -T 2C install -DskipTests -pl ${{ matrix.module }} -am
 
-          - name: Run Core Integration Tests
-            run: mvn -T 2C test-compile jacoco:prepare-agent-integration failsafe:integration-test jacoco:report-integration failsafe:verify -pl core -Djooq.codegen.skip=true
-
-          - name: Run Pipeline Unit Tests
-            run: mvn -T 2C test jacoco:report -pl pipeline -Djooq.codegen.skip=true
-
-          - name: Run Pipeline Integration Tests
-            run: mvn -T 2C test-compile jacoco:prepare-agent-integration failsafe:integration-test jacoco:report-integration failsafe:verify -pl pipeline -Djooq.codegen.skip=true
+      - name: Run Tests
+        run: mvn -T 2C ${{ matrix.goals }} -pl ${{ matrix.module }} -Djooq.codegen.skip=true
 
       - name: Upload Build and Coverage Artifacts
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: backend-coverage-reports
+          name: backend-coverage-reports-${{ matrix.name }}
           path: |
             **/target/classes/**
             **/target/test-classes/**
             **/target/site/jacoco/jacoco.xml
             **/target/site/jacoco-it/jacoco.xml
           retention-days: 1
+
+  # keeps the required "Backend Tests" check name stable for the ruleset
+  backend-tests-result:
+    name: Backend Tests
+    if: always()
+    needs: run-backend-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check backend test outcome
+        run: |
+          result='${{ needs.run-backend-tests.result }}'
+          echo "run-backend-tests: $result"
+          [[ "$result" == "success" ]]
 
   # noinspection YAMLSchemaValidation
   run-frontend-unit-tests:
@@ -518,7 +540,8 @@ jobs:
           - name: Download Build and Coverage Artifacts
             uses: actions/download-artifact@v8
             with:
-              name: backend-coverage-reports
+              pattern: backend-coverage-reports-*
+              merge-multiple: true
 
           - name: Load Test Containers Docker Cache
             uses: ./.github/actions/global-docker-cache
