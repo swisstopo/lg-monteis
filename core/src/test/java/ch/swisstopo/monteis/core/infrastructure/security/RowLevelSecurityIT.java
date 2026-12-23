@@ -22,7 +22,6 @@ import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.PermissionDeniedDataAccessException;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -36,8 +35,6 @@ import org.springframework.transaction.annotation.Transactional;
  * an unbound context must fail closed.
  */
 @IT
-// counts every seeded row, so it needs a database no other class has written to
-@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
 class RowLevelSecurityIT {
 
   // Fixed IDs from db/seed/R__seed_dev_data.sql: "Mont Terri Alpha" and "Mont Terri Beta".
