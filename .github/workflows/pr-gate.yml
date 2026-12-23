@@ -65,12 +65,12 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
 
-      - parallel:
-          - name: Setup Node and pnpm Environment
-            uses: ./.github/actions/setup-node-pnpm
+      # not parallel to the Node setup: the runner loses step state when both save it at the same time
+      - name: Setup Java Environment
+        uses: ./.github/actions/setup-java-maven
 
-          - name: Setup Java Environment
-            uses: ./.github/actions/setup-java-maven
+      - name: Setup Node and pnpm Environment
+        uses: ./.github/actions/setup-node-pnpm
 
       # Resolve mvn dependencies once globally
       - name: Download Maven Dependencies
@@ -205,11 +205,12 @@ jobs:
             webapp/frontend-sbom.json
           key: ${{ runner.os }}-sboms-${{ hashFiles('**/pom.xml', '**/pnpm-lock.yaml') }}
 
-      - parallel:
-          - name: Setup Java Environment (Hits Cache)
-            if: steps.sbom-cache.outputs.cache-hit != 'true'
-            uses: ./.github/actions/setup-java-maven
+      # not parallel to the Node setup: the runner loses step state when both save it at the same time
+      - name: Setup Java Environment (Hits Cache)
+        if: steps.sbom-cache.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup-java-maven
 
+      - parallel:
           - name: Setup Node Environment (Hits Cache)
             if: steps.sbom-cache.outputs.cache-hit != 'true'
             uses: ./.github/actions/setup-node-pnpm
@@ -342,10 +343,11 @@ jobs:
           key: warmup-noop
           lookup-only: true
 
-      - parallel:
-          - name: Setup Java Environment (Hits Cache)
-            uses: ./.github/actions/setup-java-maven
+      # not parallel to the Node setup: the runner loses step state when both save it at the same time
+      - name: Setup Java Environment (Hits Cache)
+        uses: ./.github/actions/setup-java-maven
 
+      - parallel:
           - name: Setup Node Environment (Hits Cache)
             uses: ./.github/actions/setup-node-pnpm
           - name: Load Test Containers Docker Cache
@@ -390,12 +392,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - parallel:
-          - name: Setup Java Environment (Hits Cache)
-            uses: ./.github/actions/setup-java-maven
+      # not parallel to the Node setup: the runner loses step state when both save it at the same time
+      - name: Setup Java Environment (Hits Cache)
+        uses: ./.github/actions/setup-java-maven
 
-          - name: Setup Node Environment (Hits Cache)
-            uses: ./.github/actions/setup-node-pnpm
+      - name: Setup Node Environment (Hits Cache)
+        uses: ./.github/actions/setup-node-pnpm
 
       # Warm the browser + apt-.deb caches once, before the matrix fans out.
       # run-e2e-tests legs `needs:` this job, so they start after the caches are
@@ -462,10 +464,11 @@ jobs:
           key: warmup-noop
           lookup-only: true
 
-      - parallel:
-          - name: Setup Java Environment (Hits Cache)
-            uses: ./.github/actions/setup-java-maven
+      # not parallel to the Node setup: the runner loses step state when both save it at the same time
+      - name: Setup Java Environment (Hits Cache)
+        uses: ./.github/actions/setup-java-maven
 
+      - parallel:
           - name: Setup Node Environment (Hits Cache)
             uses: ./.github/actions/setup-node-pnpm
 
