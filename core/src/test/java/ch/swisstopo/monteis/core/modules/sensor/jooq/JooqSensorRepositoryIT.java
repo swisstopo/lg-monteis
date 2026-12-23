@@ -469,19 +469,23 @@ class JooqSensorRepositoryIT {
 
   @Test
   @Transactional
-  void should_write_refreshed_coordinates_and_increment_the_version() {
+  void should_write_refreshed_sensor_fulcrum_metadata_and_increment_the_version() {
     SecurityContextTestSupport.runAsAdmin(() -> {
       // Arrange
       Sensor sensor =
           repository
               .findById(repository.create(createDummySensor("REF-001", "Refreshed", "x")).getId())
               .orElseThrow();
-      sensor.setCoordinates(new Coordinates(2579333.768, 1247000.0, 500.0));
-      sensor.setLastFulcrumRefreshAt(REFRESHED_AT);
-      sensor.setName("not written by a refresh");
+      SensorFulcrumMetadata metadata =
+          new SensorFulcrumMetadata(
+              sensor.getFulcrumId(),
+              "Title in Fulcrum",
+              new Coordinates(2579333.768, 1247000.0, 500.0));
 
       // Act
-      Sensor refreshed = repository.updateRefreshedCoordinates(sensor);
+      Sensor refreshed =
+          repository.updateSensorFulcrumMetadata(
+              sensor.getId(), sensor.getVersion(), metadata, REFRESHED_AT);
 
       // Assert
       Sensor stored = repository.findById(sensor.getId()).orElseThrow();
@@ -489,24 +493,29 @@ class JooqSensorRepositoryIT {
       assertEquals(2, stored.getVersion());
       assertEquals(new Coordinates(2579333.768, 1247000.0, 500.0), stored.getCoordinates());
       assertTrue(REFRESHED_AT.isEqual(stored.getLastFulcrumRefreshAt()));
-      assertEquals("Refreshed", stored.getName());
+      assertEquals("Title in Fulcrum", stored.getName());
     });
   }
 
   @Test
   @Transactional
-  void should_reject_refreshed_coordinates_read_at_a_stale_version() {
+  void should_reject_refreshed_sensor_fulcrum_metadata_read_at_a_stale_version() {
     SecurityContextTestSupport.runAsAdmin(() -> {
       // Arrange
       Sensor sensor =
           repository
               .findById(repository.create(createDummySensor("REF-002", "Stale", "x")).getId())
               .orElseThrow();
-      sensor.setVersion(sensor.getVersion() - 1);
-      sensor.setLastFulcrumRefreshAt(REFRESHED_AT);
+      SensorFulcrumMetadata metadata =
+          new SensorFulcrumMetadata(sensor.getFulcrumId(), "Stale", sensor.getCoordinates());
+      int staleVersion = sensor.getVersion() - 1;
 
       // Act & Assert
-      assertThrows(DataChangedException.class, () -> repository.updateRefreshedCoordinates(sensor));
+      assertThrows(
+          DataChangedException.class,
+          () ->
+              repository.updateSensorFulcrumMetadata(
+                  sensor.getId(), staleVersion, metadata, REFRESHED_AT));
     });
   }
 

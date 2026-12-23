@@ -38,6 +38,20 @@ public class FulcrumStubConfiguration {
   public static final UUID UNKNOWN_RECORD_ID =
       UUID.fromString("00000000-0000-4000-8000-000000000000");
 
+  public static final UUID NOT_A_SENSOR_RECORD_ID =
+      UUID.fromString("00000000-0000-4000-8000-000000000001");
+
+  public static final UUID COORDINATES_INCOMPLETE_RECORD_ID =
+      UUID.fromString("00000000-0000-4000-8000-000000000002");
+
+  public static final UUID TITLE_INVALID_RECORD_ID =
+      UUID.fromString("00000000-0000-4000-8000-000000000003");
+
+  public static final String STUB_TITLE = "E2E STUB SENSOR";
+  public static final String TOO_LONG_TITLE = "T".repeat(51);
+  public static final List<String> SENSOR_CATEGORY = List.of("Sensor", "Point", "T");
+  public static final List<String> SYSTEM_CATEGORY = List.of("System", "Borehole");
+
   public static final double STUB_X = 2579321;
 
   public static final double STUB_Y = 1247865;
@@ -134,8 +148,22 @@ public class FulcrumStubConfiguration {
           "No record id filter found in Fulcrum statement, answering with no rows: {}", statement);
       return emptyResponse();
     }
-    UUID id = UUID.fromString(recordId.group(1));
-    return UNKNOWN_RECORD_ID.equals(id) ? emptyResponse() : sensorResponse(id);
+    return singleRecordResponse(UUID.fromString(recordId.group(1)));
+  }
+
+  private static String singleRecordResponse(UUID id) {
+    if (UNKNOWN_RECORD_ID.equals(id)) {
+      return emptyResponse();
+    }
+    StubSensor sensor = new StubSensor(id, STUB_TITLE, SENSOR_CATEGORY, STUB_X, STUB_Y, STUB_Z);
+    if (NOT_A_SENSOR_RECORD_ID.equals(id)) {
+      sensor = new StubSensor(id, STUB_TITLE, SYSTEM_CATEGORY, STUB_X, STUB_Y, STUB_Z);
+    } else if (COORDINATES_INCOMPLETE_RECORD_ID.equals(id)) {
+      sensor = new StubSensor(id, STUB_TITLE, SENSOR_CATEGORY, STUB_X, STUB_Y, null);
+    } else if (TITLE_INVALID_RECORD_ID.equals(id)) {
+      sensor = new StubSensor(id, TOO_LONG_TITLE, SENSOR_CATEGORY, STUB_X, STUB_Y, STUB_Z);
+    }
+    return sensorTableResponse(List.of(sensor));
   }
 
   private static Set<UUID> recordIdsIn(String quotedIds) {
@@ -197,27 +225,6 @@ public class FulcrumStubConfiguration {
     return "{\"rows\": []}";
   }
 
-  private static String sensorResponse(UUID recordId) {
-    return """
-    {
-      "rows": [
-        {
-          "_record_id": "%s",
-          "_title": "E2E STUB SENSOR",
-          "_status": "In progress",
-          "_version": 1,
-          "system_or_component_category_and_type": ["Sensor", "Point", "T"],
-          "automatic_name": "E2E STUB SENSOR",
-          "fx_point_with_offset": %s,
-          "fy_point_with_offset": %s,
-          "fz_point_with_offset": %s
-        }
-      ]
-    }
-    """
-        .formatted(recordId, STUB_X, STUB_Y, STUB_Z);
-  }
-
   private static String sensorTableResponse(List<StubSensor> sensors) {
     return "{\"rows\": [%s]}"
         .formatted(
@@ -228,14 +235,20 @@ public class FulcrumStubConfiguration {
     return """
     {
       "_record_id": "%s",
-      "_title": "STUB SENSOR",
-      "system_or_component_category_and_type": ["Sensor", "Point", "T"],
+      "_title": %s,
+      "system_or_component_category_and_type": [%s],
       "fx_point_with_offset": %s,
       "fy_point_with_offset": %s,
       "fz_point_with_offset": %s
     }
     """
-        .formatted(sensor.fulcrumId(), sensor.x(), sensor.y(), sensor.z());
+        .formatted(
+            sensor.fulcrumId(),
+            sensor.title() == null ? "null" : jsonString(sensor.title()),
+            jsonStrings(sensor.categoryAndType()),
+            sensor.x(),
+            sensor.y(),
+            sensor.z());
   }
 
   private static String literatureResponse(List<StubDocument> documents) {
@@ -363,9 +376,20 @@ public class FulcrumStubConfiguration {
     }
   }
 
-  // null axis => json null, like Fulcrum leaves an unmeasured coordinate
+  // null axis or title => json null, like Fulcrum leaves an unmeasured coordinate
   public record StubSensor(
-      UUID fulcrumId, @Nullable Double x, @Nullable Double y, @Nullable Double z) {}
+      UUID fulcrumId,
+      @Nullable String title,
+      List<String> categoryAndType,
+      @Nullable Double x,
+      @Nullable Double y,
+      @Nullable Double z) {
+
+    public StubSensor(
+        UUID fulcrumId, String title, @Nullable Double x, @Nullable Double y, @Nullable Double z) {
+      this(fulcrumId, title, SENSOR_CATEGORY, x, y, z);
+    }
+  }
 
   public enum QueryFailure {
     NONE,
@@ -423,7 +447,7 @@ public class FulcrumStubConfiguration {
       return documents;
     }
 
-    // rows the refresh lookup can find by id, the single-id lookup keeps its synthetic sensor
+    // rows the refresh lookup can find by id, the single-id lookup keeps its fixed records
     public void serveSensors(StubSensor... sensors) {
       this.sensors = List.of(sensors);
     }

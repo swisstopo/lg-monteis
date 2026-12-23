@@ -1,16 +1,11 @@
 package ch.swisstopo.monteis.core.modules.sensor.service;
 
-import static ch.swisstopo.monteis.core.modules.sensor.service.FulcrumCoordinatesMapper.coordinatesOf;
-
-import ch.swisstopo.monteis.core.infrastructure.exception.ObjectBusinessValidationException;
 import ch.swisstopo.monteis.core.infrastructure.exception.ObjectNotFoundException;
-import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumSensor;
-import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumService;
 import ch.swisstopo.monteis.core.infrastructure.javers.AuditChanges;
 import ch.swisstopo.monteis.core.infrastructure.kafka.SensorConfigPublisher;
-import ch.swisstopo.monteis.core.modules.sensor.domain.Coordinates;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Formula;
 import ch.swisstopo.monteis.core.modules.sensor.domain.Sensor;
+import ch.swisstopo.monteis.core.modules.sensor.domain.SensorFulcrumMetadata;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorParameter;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorRepository;
 import ch.swisstopo.monteis.core.modules.sensor.domain.SensorType;
@@ -20,29 +15,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
 public class SensorService {
   private final SensorRepository repository;
   private final SensorConfigPublisher configPublisher;
-  private final FulcrumService fulcrumService;
   private final Clock clock;
 
   public SensorService(
-      SensorRepository repository,
-      SensorConfigPublisher configPublisher,
-      FulcrumService fulcrumService,
-      Clock clock) {
+      SensorRepository repository, SensorConfigPublisher configPublisher, Clock clock) {
     this.repository = repository;
     this.configPublisher = configPublisher;
-    this.fulcrumService = fulcrumService;
     this.clock = clock;
   }
 
+  // name and coordinates as sent, no Fulcrum call: the dialog took them from the lookup
   @AuditChanges
   public Sensor createSensor(Sensor sensor) {
-    takeCoordinatesFromFulcrum(sensor);
+    takeOverLastFulcrumRefresh(sensor, null);
 
     Sensor created = repository.create(sensor);
     for (SensorParameter parameter : created.getParameters()) {
@@ -55,7 +47,7 @@ public class SensorService {
   public Sensor updateSensor(Sensor sensor) {
     Sensor before = repository.findById(sensor.getId()).orElse(null);
 
-    takeCoordinatesFromFulcrum(sensor);
+    takeOverLastFulcrumRefresh(sensor, before);
     Sensor updated = repository.update(sensor);
 
     Map<UUID, SensorParameter> parametersBefore =
@@ -73,40 +65,22 @@ public class SensorService {
     return updated;
   }
 
-  private void takeCoordinatesFromFulcrum(Sensor sensor) {
+  // never from the request. same Fulcrum ID => nothing taken over, editing a comment claims no read
+  private void takeOverLastFulcrumRefresh(Sensor sensor, @Nullable Sensor before) {
     if (!sensor.hasFulcrumId()) {
       sensor.setLastFulcrumRefreshAt(null);
-      return;
+    } else if (before != null && sensor.getFulcrumId().equals(before.getFulcrumId())) {
+      sensor.setLastFulcrumRefreshAt(before.getLastFulcrumRefreshAt());
+    } else {
+      sensor.setLastFulcrumRefreshAt(OffsetDateTime.now(clock));
     }
-    sensor.setCoordinates(findCoordinatesInFulcrumOrFail(sensor.getFulcrumId()));
-    sensor.setLastFulcrumRefreshAt(OffsetDateTime.now(clock));
-  }
-
-  private Coordinates findCoordinatesInFulcrumOrFail(UUID fulcrumId) {
-    FulcrumSensor fulcrumSensor = findInFulcrumOrFail(fulcrumId);
-    return coordinatesOf(fulcrumSensor)
-        .orElseThrow(() -> coordinatesMissing(fulcrumId, fulcrumSensor));
-  }
-
-  private FulcrumSensor findInFulcrumOrFail(UUID fulcrumId) {
-    return fulcrumService
-        .findSensorByFulcrumId(fulcrumId)
-        .orElseThrow(
-            () -> new ObjectBusinessValidationException("fulcrum.sensor.not-found", Map.of()));
-  }
-
-  private static ObjectBusinessValidationException coordinatesMissing(
-      UUID fulcrumId, FulcrumSensor fulcrumSensor) {
-    return new ObjectBusinessValidationException(
-        "sensor.fulcrum.coordinatesMissing",
-        Map.of(
-            "fulcrumId", fulcrumId.toString(),
-            "missing", String.join(", ", fulcrumSensor.missingCoordinateAxes())));
   }
 
   @AuditChanges
-  public Sensor saveRefreshedCoordinates(Sensor sensor) {
-    return repository.updateRefreshedCoordinates(sensor);
+  public Sensor saveSensorFulcrumMetadata(
+      Sensor sensor, SensorFulcrumMetadata metadata, OffsetDateTime refreshedAt) {
+    return repository.updateSensorFulcrumMetadata(
+        sensor.getId(), sensor.getVersion(), metadata, refreshedAt);
   }
 
   public Sensor getSensor(UUID id) {

@@ -255,6 +255,10 @@ public class JooqSensorRepository implements SensorRepository {
   @Override
   @Transactional(readOnly = true)
   public Optional<Sensor> findById(UUID id) {
+    return fetchById(id);
+  }
+
+  private Optional<Sensor> fetchById(UUID id) {
     Optional<Sensor> sensorOpt =
         sensorsWithExperiments()
             .where(SENSORS.ID.eq(id))
@@ -308,22 +312,24 @@ public class JooqSensorRepository implements SensorRepository {
 
   @Override
   @Transactional
-  public Sensor updateRefreshedCoordinates(Sensor sensor) {
+  public Sensor updateSensorFulcrumMetadata(
+      UUID sensorId, int version, SensorFulcrumMetadata metadata, OffsetDateTime refreshedAt) {
     // not via update(): that rewrites every column and the experiment memberships
-    Integer version =
+    int updated =
         dsl.update(SENSORS)
-            .set(SENSORS.X, sensor.getCoordinates().x())
-            .set(SENSORS.Y, sensor.getCoordinates().y())
-            .set(SENSORS.Z, sensor.getCoordinates().z())
-            .set(SENSORS.LAST_FULCRUM_REFRESH_AT, sensor.getLastFulcrumRefreshAt())
+            .set(SENSORS.NAME, metadata.name())
+            .set(SENSORS.X, metadata.coordinates().x())
+            .set(SENSORS.Y, metadata.coordinates().y())
+            .set(SENSORS.Z, metadata.coordinates().z())
+            .set(SENSORS.LAST_FULCRUM_REFRESH_AT, refreshedAt)
             .set(SENSORS.VERSION, SENSORS.VERSION.plus(1))
-            .where(SENSORS.ID.eq(sensor.getId()))
-            .and(SENSORS.VERSION.eq(sensor.getVersion()))
-            .returningResult(SENSORS.VERSION)
-            .fetchOptional(SENSORS.VERSION)
-            .orElseThrow(() -> new DataChangedException("Database record has been changed"));
-    sensor.setVersion(version);
-    return sensor;
+            .where(SENSORS.ID.eq(sensorId))
+            .and(SENSORS.VERSION.eq(version))
+            .execute();
+    if (updated == 0) {
+      throw new DataChangedException("Database record has been changed");
+    }
+    return fetchById(sensorId).orElseThrow(() -> new ObjectNotFoundException(Sensor.class));
   }
 
   @Override

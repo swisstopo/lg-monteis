@@ -69,7 +69,15 @@
           matInput
           [formField]="sensorForm.fulcrumId"
           [placeholder]="'sensor.fulcrumId.placeholder' | translate"
+          [errorStateMatcher]="fulcrumIdErrorStateMatcher"
+          (blur)="lookUpSensorFulcrumMetadata()"
         />
+        @if (fulcrumLookup().status === 'loading') {
+          <mat-progress-spinner matSuffix mode="indeterminate" diameter="20" />
+        }
+        @if (fulcrumLookupHint(); as hint) {
+          <mat-hint>{{ hint }}</mat-hint>
+        }
         <mat-error [appFieldErrors]="sensorForm.fulcrumId" />
       </mat-form-field>
     </div>

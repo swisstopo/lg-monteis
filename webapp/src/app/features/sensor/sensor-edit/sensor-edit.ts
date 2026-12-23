@@ -3,6 +3,7 @@ import {
   applyEach,
   applyWhen,
   disabled,
+  type Field,
   FieldTree,
   form,
   FormField,
@@ -19,18 +20,21 @@ import {
 } from '@angular/forms/signals';
 import { MatAutocomplete, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatButton } from '@angular/material/button';
-import { MatOption } from '@angular/material/core';
+import { ErrorStateMatcher, MatOption } from '@angular/material/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatError, MatFormField, MatInput, MatLabel } from '@angular/material/input';
 import { MatDivider } from '@angular/material/list';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { PermissionsService } from '@core/auth/permissions.service';
 import {
+  ErrorDto,
   ExperimentResponseDto,
   FormulaResponseDto,
+  SensorFulcrumMetadataResponseDto,
   SensorResponseDto,
   SensorTypeResponseDto,
   WriteSensorDto,
@@ -49,6 +53,7 @@ import {
   Unit,
 } from '@features/sensor/models/sensor.model';
 import { SensorDocumentSource } from '@features/sensor/services/sensor-document.source';
+import { SensorFulcrumMetadataService } from '@features/sensor/services/sensor-fulcrum-metadata.service';
 import { SensorService } from '@features/sensor/services/sensor.service';
 import { translate, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DialogLayout, DialogMode } from '@ui/dialog/dialog-layout';
@@ -62,6 +67,20 @@ import { FieldErrors } from '@ui/field-errors/field-errors';
 // version-restricted: the backend accepts any UUID here, and Fulcrum owns the ids we store.
 const UUID_PATTERN =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+// lookup not done => validation error to block Save, but no mistake of the admin: hint, not red
+const FULCRUM_LOOKUP_HINT_KINDS = ['fulcrumLookupPending', 'fulcrumLookupRunning'];
+
+class FulcrumIdErrorStateMatcher extends ErrorStateMatcher {
+  override isSignalErrorState(field: Field<unknown> | null): boolean {
+    if (!field) return false;
+    const state = field();
+    return (
+      state.touched() &&
+      state.errors().some((error) => !FULCRUM_LOOKUP_HINT_KINDS.includes(error.kind))
+    );
+  }
+}
 
 // TODO: MON-145 refactor sensor parameter into own component
 interface SensorParameterFormData {
@@ -95,6 +114,9 @@ interface SensorParameterFormData {
   specialAlarmLimits: OptionalLimits;
   active: boolean;
 }
+
+type FulcrumLookup =
+  { status: 'none' } | { status: 'loading' } | { status: 'failed'; error: ErrorDto | undefined };
 
 interface OptionalLimits {
   lower: number | null;
@@ -221,6 +243,7 @@ function domainModelToFormModel(domainModel: SensorResponseDto): SensorFormData 
     MatAutocompleteTrigger,
     TranslatePipe,
     MatDivider,
+    MatProgressSpinner,
     Documents,
   ],
   templateUrl: './sensor-edit.html',
@@ -228,6 +251,7 @@ function domainModelToFormModel(domainModel: SensorResponseDto): SensorFormData 
 })
 export default class SensorEdit {
   private readonly sensorService = inject(SensorService);
+  private readonly sensorFulcrumMetadataService = inject(SensorFulcrumMetadataService);
   private readonly experimentService = inject(ExperimentService);
   private readonly toastService = inject(ToastService);
   private readonly translateService = inject(TranslateService);
@@ -293,6 +317,25 @@ export default class SensorEdit {
       domainModel ? domainModelToFormModel(domainModel) : this.initSensorModel(),
   });
 
+  // saved ID counts as looked up: opening a sensor asks Fulcrum nothing
+  private readonly lookedUpFulcrumId = linkedSignal({
+    source: this.domainModel,
+    computation: (domainModel) => domainModel.fulcrumId ?? '',
+  });
+  protected readonly fulcrumLookup = linkedSignal<SensorResponseDto, FulcrumLookup>({
+    source: this.domainModel,
+    computation: () => ({ status: 'none' }),
+  });
+  protected readonly fulcrumIdErrorStateMatcher = new FulcrumIdErrorStateMatcher();
+  protected readonly fulcrumLookupHint = computed(
+    () =>
+      this.sensorForm
+        .fulcrumId()
+        .errors()
+        .find((error) => FULCRUM_LOOKUP_HINT_KINDS.includes(error.kind))?.message,
+  );
+  private latestLookup = 0;
+
   private initSensorModel(): SensorFormData {
     return {
       dasSensorAlias: '',
@@ -332,6 +375,37 @@ export default class SensorEdit {
           kind: 'invalidUuid',
           message: this.translateService.translate('sensor.fulcrumId.validation.invalid')(),
         };
+      });
+      // name and coordinates must come from Fulcrum while there is an ID: no save before that.
+      // Enter submits without blur, a changed ID must not save the old values
+      validate(schema.fulcrumId, ({ value }) => {
+        const fulcrumId = value().trim();
+        const lookup = this.fulcrumLookup();
+        // malformed: the UUID error above already blocks the save
+        if (!UUID_PATTERN.test(fulcrumId)) return undefined;
+        if (fulcrumId !== this.lookedUpFulcrumId()) {
+          return {
+            kind: 'fulcrumLookupPending',
+            message: this.translateService.translate('sensor.fulcrumId.lookup.pending')(),
+          };
+        }
+        if (lookup.status === 'none') return undefined;
+        if (lookup.status === 'loading') {
+          return {
+            kind: 'fulcrumLookupRunning',
+            message: this.translateService.translate('sensor.fulcrumId.lookup.running')(),
+          };
+        }
+        return {
+          kind: 'fulcrumLookupFailed',
+          message: this.translateService.translate(
+            lookup.error?.messageKey ?? 'error.system.generic',
+            lookup.error?.params,
+          )(),
+        };
+      });
+      disabled(schema.name, {
+        when: ({ valueOf }) => valueOf(schema.fulcrumId).trim().length > 0,
       });
       maxLength(schema.comment, 4096, {
         message: translate('sensor.comment.validation.maxLength')(),
@@ -488,6 +562,43 @@ export default class SensorEdit {
           }
         : undefined,
     );
+  }
+
+  async lookUpSensorFulcrumMetadata(): Promise<void> {
+    const fulcrumId = this.sensorForm.fulcrumId().value().trim();
+    if (fulcrumId === this.lookedUpFulcrumId()) return;
+
+    // any other ID drops the answer still on its way
+    const lookup = ++this.latestLookup;
+    if (!fulcrumId || !UUID_PATTERN.test(fulcrumId)) {
+      this.lookedUpFulcrumId.set('');
+      this.fulcrumLookup.set({ status: 'none' });
+      return;
+    }
+
+    this.lookedUpFulcrumId.set(fulcrumId);
+    this.fulcrumLookup.set({ status: 'loading' });
+    try {
+      const metadata = await this.sensorFulcrumMetadataService.find(fulcrumId);
+      if (lookup !== this.latestLookup) return;
+      this.takeOverSensorFulcrumMetadata(metadata);
+      this.fulcrumLookup.set({ status: 'none' });
+    } catch (err) {
+      if (lookup !== this.latestLookup) return;
+      this.fulcrumLookup.set({ status: 'failed', error: toErrorDtos(err)[0] });
+    }
+  }
+
+  private takeOverSensorFulcrumMetadata(metadata: SensorFulcrumMetadataResponseDto): void {
+    this.formModel.update((data) => ({
+      ...data,
+      name: metadata.name ?? data.name,
+      coordinates: {
+        x: metadata.coordinates?.x ?? data.coordinates.x,
+        y: metadata.coordinates?.y ?? data.coordinates.y,
+        z: metadata.coordinates?.z ?? data.coordinates.z,
+      },
+    }));
   }
 
   filteredTypesFor(parameter: FieldTree<SensorParameterFormData>): SensorTypeResponseDto[] {

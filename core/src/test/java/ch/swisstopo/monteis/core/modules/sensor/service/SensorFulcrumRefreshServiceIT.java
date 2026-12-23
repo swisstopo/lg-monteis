@@ -8,6 +8,7 @@ import static ch.swisstopo.monteis.core.jooq.generated.Tables.SENSOR_PARAMETER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doCallRealMethod;
 
 import ch.swisstopo.monteis.contracts.Das;
@@ -63,6 +64,7 @@ class SensorFulcrumRefreshServiceIT {
   private static final UUID PI_SUBJECT = UUID.randomUUID();
   private static final Coordinates STORED = new Coordinates(2579000.0, 1247000.0, 500.0);
   private static final Coordinates IN_FULCRUM = new Coordinates(2579321.5, 1247865.25, 512.0);
+  private static final String TITLE_IN_FULCRUM = "BFS-2 Piezometer";
 
   @Autowired private SensorFulcrumRefreshService service;
   @MockitoSpyBean private SensorRepository sensorRepository;
@@ -119,6 +121,23 @@ class SensorFulcrumRefreshServiceIT {
   }
 
   @Test
+  void should_take_a_changed_name_over_and_audit_it() {
+    // given
+    UUID fulcrumId = UUID.randomUUID();
+    UUID sensorId = createSensor(writtenByPi, fulcrumId, "Hand-typed name", IN_FULCRUM);
+    fulcrum.serveSensors(inFulcrum(fulcrumId, IN_FULCRUM));
+
+    // when
+    asPi(() -> service.refreshSelected(Set.of(sensorId)));
+
+    // then
+    Sensor stored = storedSensor(sensorId);
+    assertThat(stored.getName()).isEqualTo(TITLE_IN_FULCRUM);
+    assertThat(stored.getLastFulcrumRefreshAt()).isNotNull();
+    assertThat(snapshotsOf(sensorId)).singleElement();
+  }
+
+  @Test
   void should_record_the_last_fulcrum_refresh_of_an_unchanged_sensor_without_an_audit_entry() {
     // given
     UUID fulcrumId = UUID.randomUUID();
@@ -149,20 +168,46 @@ class SensorFulcrumRefreshServiceIT {
   }
 
   @Test
-  void should_leave_sensors_missing_or_incomplete_in_fulcrum_as_they_were() {
+  void should_leave_sensors_missing_unusable_or_no_sensor_in_fulcrum_as_they_were() {
     // given
-    UUID notInFulcrum = createSensor(writtenByPi, UUID.randomUUID(), STORED);
+    UUID notInFulcrum = createSensor(writtenByPi, UUID.randomUUID(), "Hand-typed name", STORED);
     UUID withoutHeightFulcrumId = UUID.randomUUID();
-    UUID withoutHeight = createSensor(writtenByPi, withoutHeightFulcrumId, STORED);
+    UUID withoutHeight =
+        createSensor(writtenByPi, withoutHeightFulcrumId, "Hand-typed name", STORED);
+    UUID systemFulcrumId = UUID.randomUUID();
+    UUID linkedToSystem = createSensor(writtenByPi, systemFulcrumId, "Hand-typed name", STORED);
+    UUID tooLongTitleFulcrumId = UUID.randomUUID();
+    UUID withTooLongTitle =
+        createSensor(writtenByPi, tooLongTitleFulcrumId, "Hand-typed name", STORED);
+    UUID emptyTitleFulcrumId = UUID.randomUUID();
+    UUID withEmptyTitle = createSensor(writtenByPi, emptyTitleFulcrumId, "Hand-typed name", STORED);
     fulcrum.serveSensors(
-        new StubSensor(withoutHeightFulcrumId, IN_FULCRUM.x(), IN_FULCRUM.y(), null));
+        new StubSensor(
+            withoutHeightFulcrumId, TITLE_IN_FULCRUM, IN_FULCRUM.x(), IN_FULCRUM.y(), null),
+        new StubSensor(
+            systemFulcrumId,
+            TITLE_IN_FULCRUM,
+            FulcrumStubConfiguration.SYSTEM_CATEGORY,
+            IN_FULCRUM.x(),
+            IN_FULCRUM.y(),
+            IN_FULCRUM.z()),
+        new StubSensor(
+            tooLongTitleFulcrumId,
+            FulcrumStubConfiguration.TOO_LONG_TITLE,
+            IN_FULCRUM.x(),
+            IN_FULCRUM.y(),
+            IN_FULCRUM.z()),
+        new StubSensor(emptyTitleFulcrumId, "", IN_FULCRUM.x(), IN_FULCRUM.y(), IN_FULCRUM.z()));
+    Set<UUID> selected =
+        Set.of(notInFulcrum, withoutHeight, linkedToSystem, withTooLongTitle, withEmptyTitle);
 
     // when
-    asPi(() -> service.refreshSelected(Set.of(notInFulcrum, withoutHeight)));
+    asPi(() -> service.refreshSelected(selected));
 
     // then
-    assertThat(Stream.of(notInFulcrum, withoutHeight).map(this::storedSensor))
+    assertThat(selected.stream().map(this::storedSensor))
         .allSatisfy(sensor -> {
+          assertThat(sensor.getName()).isEqualTo("Hand-typed name");
           assertThat(sensor.getCoordinates()).isEqualTo(STORED);
           assertThat(sensor.getLastFulcrumRefreshAt()).isNull();
         });
@@ -290,7 +335,7 @@ class SensorFulcrumRefreshServiceIT {
     doCallRealMethod()
         .doThrow(new DataAccessResourceFailureException("connection lost"))
         .when(sensorRepository)
-        .updateRefreshedCoordinates(any());
+        .updateSensorFulcrumMetadata(any(), anyInt(), any(), any());
     Set<UUID> selected = Set.of(first, second, unchanged);
 
     // when
@@ -362,26 +407,25 @@ class SensorFulcrumRefreshServiceIT {
     return callAsAdmin(() -> experimentRepository.create(experiment));
   }
 
+  // named like its record in Fulcrum: only the coordinates can differ
   private UUID createSensor(
       Experiment experiment, @Nullable UUID fulcrumId, Coordinates coordinates) {
+    return createSensor(experiment, fulcrumId, TITLE_IN_FULCRUM, coordinates);
+  }
+
+  private UUID createSensor(
+      Experiment experiment, @Nullable UUID fulcrumId, String name, Coordinates coordinates) {
     String alias = "REFRESH-IT-" + UUID.randomUUID().toString().substring(0, 8);
     Sensor sensor =
-        new Sensor(
-            "Sensor " + alias,
-            alias,
-            Das.SOL_EXPERTS,
-            fulcrumId,
-            experiment,
-            coordinates,
-            true,
-            null);
+        new Sensor(name, alias, Das.SOL_EXPERTS, fulcrumId, experiment, coordinates, true, null);
     UUID id = callAsAdmin(() -> sensorRepository.create(sensor)).getId();
     createdSensorIds.add(id);
     return id;
   }
 
   private static StubSensor inFulcrum(UUID fulcrumId, Coordinates coordinates) {
-    return new StubSensor(fulcrumId, coordinates.x(), coordinates.y(), coordinates.z());
+    return new StubSensor(
+        fulcrumId, TITLE_IN_FULCRUM, coordinates.x(), coordinates.y(), coordinates.z());
   }
 
   // another user's save: new version, the refresh's read is stale

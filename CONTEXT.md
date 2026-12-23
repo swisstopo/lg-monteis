@@ -33,15 +33,19 @@ A file a Monteis-Admin or a PI of one of the Sensor's Experiments uploaded to a 
 _Avoid_: Document (alone), Attachment, Experiment document
 
 **Fulcrum ID**:
-The optional link from a Sensor to its record in Fulcrum; only a Sensor with a Fulcrum ID takes its coordinates from Fulcrum.
+The optional link from a Sensor to its record in Fulcrum; only a Sensor with a Fulcrum ID takes its Sensor Fulcrum metadata from Fulcrum.
 _Avoid_: Fulcrum record id, external id
 
+**Sensor Fulcrum metadata**:
+The name and coordinates MONTEIS takes from a Sensor's Fulcrum record.
+_Avoid_: Fulcrum metadata (also fits a Fulcrum Document), Fulcrum data, Stammdaten, metadata (alone)
+
 **Fulcrum refresh**:
-Taking the current coordinates from Fulcrum over into the selected Sensors, or every visible Sensor when none is selected, on request; PIs and admins may refresh every Sensor they can see.
+Taking the current Sensor Fulcrum metadata over into the selected Sensors, or every visible Sensor when none is selected, on request; PIs and admins may refresh every Sensor they can see. Never creates or removes a Sensor, unlike the Fulcrum Document sync.
 _Avoid_: Sync, import, Aktualisieren (alone)
 
 **Last Fulcrum refresh**:
-When MONTEIS last read a Sensor's coordinates from Fulcrum, whether or not they changed; a Sensor without a Fulcrum ID has none.
+When MONTEIS last took the Sensor Fulcrum metadata of a Sensor over, on a Fulcrum refresh (whether or not anything changed) or on saving a new or changed Fulcrum ID; a Sensor without a Fulcrum ID has none.
 _Avoid_: Last sync, updated at
 
 ## Alarming
@@ -91,6 +95,10 @@ _Avoid_: Experiment documents, related literature
 **Attachment**:
 Fulcrum's term for a file it holds; when Fulcrum lists several for one Fulcrum Document, the first one is taken.
 _Avoid_: Fulcrum file
+
+**Fulcrum Document sync**:
+Making the Fulcrum Documents in MONTEIS match those Fulcrum marks for MONTEIS, on a schedule or on request; unlike a Fulcrum refresh it adds and removes Fulcrum Documents.
+_Avoid_: Refresh, Fulcrum refresh, import
 
 ## People and access
 

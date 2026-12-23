@@ -154,6 +154,7 @@ class SecurityConfigAuthorizationTest {
         Arguments.of(HttpMethod.GET, fulcrumDocument, everyone),
         Arguments.of(HttpMethod.GET, "/api/fulcrum-sync", everyone),
         Arguments.of(HttpMethod.POST, "/api/fulcrum-sync", everyone),
+        Arguments.of(HttpMethod.GET, "/api/fulcrum/sensors/" + UUID.randomUUID(), adminOnly),
         Arguments.of(HttpMethod.GET, "/api/measurements", everyone),
         Arguments.of(HttpMethod.GET, "/api/measurements/csv", everyone),
         Arguments.of(HttpMethod.GET, "/api/me", everyone),
@@ -338,6 +339,11 @@ class SecurityConfigAuthorizationTest {
       "/api/sensors/{id}"
     })
     public String readOne(@PathVariable String id) {
+      return "ok";
+    }
+
+    @GetMapping("/api/fulcrum/sensors/{fulcrumId}")
+    public String fulcrumSensor(@PathVariable String fulcrumId) {
       return "ok";
     }
 
