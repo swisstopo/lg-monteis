@@ -24,6 +24,7 @@ import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -36,7 +37,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * SensorReadingAccessPathIT checks that every query of core does). A drifting grant, or an access
  * path that filters differently from the policy, must fail here.
  */
+// commits changes to seeded rows, so the context is discarded after this class
 @IT
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class DatabasePermissionsIT {
 
   private static final String CRUD = "SELECT, INSERT, UPDATE, DELETE";

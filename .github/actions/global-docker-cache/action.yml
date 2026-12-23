@@ -14,9 +14,11 @@ runs:
       shell: bash
       run: echo "dir_name=$(echo '${{ inputs.image }}' | tr '/:' '-')" >> "$GITHUB_OUTPUT"
 
+    # restore/save instead of actions/cache: that one saves step state, and the runner crashes at random
+    # when composite steps running in `parallel:` do so at the same time
     - name: Access Global Cache
       id: global-cache
-      uses: actions/cache@v6
+      uses: actions/cache/restore@v6
       with:
         path: /tmp/docker-cache/${{ steps.vars.outputs.dir_name }}
         key: docker-cache-${{ steps.vars.outputs.dir_name }}
@@ -26,10 +28,17 @@ runs:
       shell: bash
       run: docker load -i /tmp/docker-cache/${{ steps.vars.outputs.dir_name }}/image.tar || true
 
-    - name: Pull and Upload to Global Cache
+    - name: Pull Image
       if: steps.global-cache.outputs.cache-hit != 'true'
       shell: bash
       run: |
         mkdir -p /tmp/docker-cache/${{ steps.vars.outputs.dir_name }}
         docker pull ${{ inputs.image }}
         docker save ${{ inputs.image }} -o /tmp/docker-cache/${{ steps.vars.outputs.dir_name }}/image.tar
+
+    - name: Save to Global Cache
+      if: steps.global-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: /tmp/docker-cache/${{ steps.vars.outputs.dir_name }}
+        key: docker-cache-${{ steps.vars.outputs.dir_name }}

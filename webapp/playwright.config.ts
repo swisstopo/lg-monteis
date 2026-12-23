@@ -51,7 +51,7 @@ export default defineConfig({
     {
       // Installing core (and, via -am, contracts) first makes this self-sufficient.
       command:
-        'mvn -pl core -am install -DskipTests && cd core && SPRING_PROFILES_ACTIVE=e2e-test mvn spring-boot:test-run',
+        'mvn -pl core -am install -DskipTests && cd core && SPRING_PROFILES_ACTIVE=e2e-test mvn spring-boot:test-run -Djooq.codegen.skip=true -Dmaven.main.skip=true',
       cwd: '..',
       // Without this, Playwright has no way to detect readiness and starts running tests
       // immediately, well before Postgres/Keycloak are actually up.

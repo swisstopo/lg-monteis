@@ -45,6 +45,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -55,10 +56,11 @@ import org.springframework.transaction.support.TransactionTemplate;
  * sensor_reading.sensor_parameter_id}, the base for the hard deletion in MON-265.
  *
  * <p>Not transactional: the readings are written by the role {@code pipeline} on its own
- * connection, which only sees committed rows. The data stays in this class's own database.
+ * connection, which only sees committed rows, so the context is discarded after this class.
  */
 @IT
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class SensorParameterDeletionIT {
 
   private static final String SENSOR_NAME = "SoftDelete Sensor";
