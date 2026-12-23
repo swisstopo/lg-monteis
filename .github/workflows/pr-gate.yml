@@ -335,6 +335,13 @@ jobs:
             with:
               image: ${{ env.TIMESCALE_DB_IMAGE }}
 
+      # Ryuk removes the codegen Testcontainers ~10s after Maven exits, i.e. while vitest boots; the veth
+      # IPv6 change makes Chromium abort localhost imports (vitest-dev/vitest#11636). Loopback ::1 stays.
+      - name: Keep Docker veths from triggering Chromium network changes
+        run: |
+          sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1
+          sudo sysctl -w net.ipv6.conf.docker0.disable_ipv6=1
+
       - name: Generate Sources
         run: mvn -T 2C install -DskipTests -Dopenapi.codegen.skip=false
 
