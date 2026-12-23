@@ -1,0 +1,19 @@
+name: 'Generate Webapp API Client'
+description: >-
+  Generates the Angular API client from core's OpenAPI spec. Requires setup-java-maven, setup-node-pnpm
+  and a core build with -Dopenapi.codegen.skip=false to have run first.
+
+runs:
+  using: "composite"
+  steps:
+    # the CLI downloads its jar from Maven Central, which rate-limits the shared runner IPs (HTTP 429)
+    - name: Cache OpenAPI generator jar
+      uses: actions/cache@v6
+      with:
+        path: ~/.openapi-generator
+        key: openapi-generator-${{ hashFiles('webapp/openapitools.json') }}
+
+    - name: Generate API
+      shell: bash
+      working-directory: webapp
+      run: pnpm exec openapi-generator-cli generate -g typescript-angular -i ../core/target/openapi/openapi.json -o src/app/core/generated
