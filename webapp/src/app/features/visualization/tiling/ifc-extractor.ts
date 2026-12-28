@@ -1,4 +1,4 @@
-import type { FlatMesh, IfcAPI } from 'web-ifc';
+import type { FlatMesh, IfcAPI, IfcLineObject } from 'web-ifc';
 import { AabbYUp } from './aabb';
 import { RawIfcElement } from './ifc-element';
 
@@ -154,19 +154,19 @@ function extractOneMesh(api: IfcAPI, modelID: number, mesh: FlatMesh): RawIfcEle
   if (bounds.isEmpty()) {
     return null;
   }
-
   const line = api.GetLine(modelID, mesh.expressID) as
-    { GlobalId?: unknown; Name?: unknown; constructor: { name: string } } | undefined;
+    (IfcLineObject & { GlobalId?: unknown; Name?: unknown }) | undefined;
 
   return {
     globalId: stringAttribute(line?.GlobalId),
-    ifcType: line?.constructor.name ?? 'IfcElement',
+    ifcType: line ? api.GetNameFromTypeCode(line.type) : 'IfcElement',
     name: stringAttribute(line?.Name),
     positions,
     normals,
     indices,
     baseColor,
     bounds: bounds.transformToZUp(),
+    properties: line,
   };
 }
 

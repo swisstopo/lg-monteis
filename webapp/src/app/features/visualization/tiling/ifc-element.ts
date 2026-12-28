@@ -1,3 +1,5 @@
+import type { IfcLineObject } from 'web-ifc';
+
 import { AabbZUp } from './aabb';
 
 /**
@@ -21,6 +23,8 @@ export interface IfcElement {
   baseColor: [number, number, number, number];
 
   bounds: AabbZUp;
+
+  properties: IfcLineObject | undefined;
 }
 
 /**

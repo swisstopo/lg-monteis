@@ -18,6 +18,7 @@ function triangleElement(overrides: Partial<IfcElement> = {}): IfcElement {
     indices: new Uint32Array([0, 1, 2]),
     baseColor: [0.5, 0.6, 0.7, 1],
     bounds,
+    properties: undefined,
     ...overrides,
   };
 }
@@ -87,15 +88,26 @@ describe('writeGlb', () => {
     expect(() => writeGlb([emptyElement], [0])).toThrow();
   });
 
-  it('packs multiple elements into separate primitives with their own material', () => {
+  it('packs multiple elements into separate meshes with their own primitive and material', () => {
     const a = triangleElement({ globalId: 'A', baseColor: [1, 0, 0, 1] });
     const b = triangleElement({ globalId: 'B', baseColor: [0, 1, 0, 1] });
     const glb = writeGlb([a, b], [0, 1]);
 
     const { gltf } = parseGlb(glb) as unknown as {
-      gltf: { meshes: { primitives: unknown[] }[]; materials: { name: string }[] };
+      gltf: {
+        scene: number;
+        scenes: number[];
+        nodes: { mesh: number }[];
+        meshes: { primitives: unknown[] }[];
+        materials: { name: string }[];
+      };
     };
-    expect(gltf.meshes[0].primitives).toHaveLength(2);
+    expect(gltf.scenes).toEqual([{ nodes: [0, 1] }]);
+    expect(gltf.scene).toEqual(0);
+    expect(gltf.nodes).toEqual([{ mesh: 0 }, { mesh: 1 }]);
+    expect(gltf.meshes).toHaveLength(2);
+    expect(gltf.meshes[0].primitives).toHaveLength(1);
+    expect(gltf.meshes[1].primitives).toHaveLength(1);
     expect(gltf.materials.map((m) => m.name)).toEqual(['A', 'B']);
   });
 });
