@@ -49,10 +49,8 @@ function getMeshInfo(obj: Mesh) {
     let infos = `class: ${className}`;
 
     // do we have a IfcLabel?
-    let properties = data['ifcProperties'];
-    let name;
-    if ('Name' in properties) {
-      name = properties['Name']['value'];
+    const name = data['ifcProperties']?.Name?.value;
+    if (name) {
       infos += `\nname: ${name}`;
     }
     return infos;
