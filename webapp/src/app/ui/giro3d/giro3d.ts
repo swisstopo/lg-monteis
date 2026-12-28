@@ -123,7 +123,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       // that don't bring visual value
       const hideIfcSpaces = (event: { obj: Object3D }) => {
         event.obj.traverse((obj) => {
-          if (obj.userData?.['class'] === 'IfcSpace') {
+          if (obj.userData?.['ifcType'] === 'IfcSpace') {
             obj.visible = false;
             instance.notifyChange();
           }

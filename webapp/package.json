@@ -18,9 +18,6 @@
     "e2e:headless": "playwright test",
     "e2e:report": "playwright show-report"
   },
-  "bin": {
-    "tiler": "./dist-cli/tiler.js"
-  },
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "dependencies": {

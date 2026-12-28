@@ -2,13 +2,13 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { Vector3 } from 'three';
 
 import {
   tileIfcFile,
   TilingConfig,
   TilingProgressPhase,
-} from '@features/visualization/tiling/ifc-tiler';
-import { Vector3 } from 'three';
+} from '../app/features/visualization/tiling/ifc-tiler';
 
 const DEFAULT_MAX_ELEMENTS_PER_TILE = 50;
 const DEFAULT_MAX_DEPTH = 8;
@@ -19,17 +19,9 @@ const PHASE_LABELS: Record<TilingProgressPhase, string> = {
   writing: 'Writing glTF tiles...',
 };
 
-interface CliOptions {
+interface CliOptions extends TilingConfig {
   inputFile: string;
   outputDir: string;
-  maxElementsPerTile: number;
-  maxDepth: number;
-  worldPosition: Vector3;
-}
-
-interface FileInfo {
-  name: string;
-  data: ArrayBuffer;
 }
 
 const USAGE = `Usage: ifc-tiler <input.ifc> <outputDir> [options]
@@ -129,54 +121,27 @@ function parseCli(argv: string[]): CliOptions {
   };
 }
 
-function saveFiles(outputDir: string, files: FileInfo[]): void {
-  for (const file of files) {
-    // save file in the correct directory
-    writeFileSync(join(outputDir, file.name), new Uint8Array(file.data));
-  }
-}
+async function main(): Promise<void> {
+  const { inputFile, outputDir, ...config } = parseCli(process.argv.slice(2));
 
-async function runTiling(ifcBytes: Uint8Array, config: TilingConfig): Promise<FileInfo[]> {
-  const result = await tileIfcFile(
-    ifcBytes,
+  console.log('Input file         :', inputFile);
+  console.log('Output directory   :', outputDir);
+  console.log('maxElementsPerTile :', config.maxElementsPerTile);
+  console.log('maxDepth           :', config.maxDepth);
+
+  const { files, skippedCount } = await tileIfcFile(
+    readFileSync(inputFile),
     config,
-    (phase: TilingProgressPhase) => {
-      console.log(PHASE_LABELS[phase]);
-    },
+    (phase) => console.log(PHASE_LABELS[phase]),
     'node_modules/web-ifc/',
   );
-  const tilesetBytes = new TextEncoder().encode(JSON.stringify(result.tilesetJson, null, 2));
-  const files: { name: string; data: ArrayBuffer }[] = [
-    { name: 'tileset.json', data: tilesetBytes.buffer as ArrayBuffer },
-  ];
-  for (const [name, bytes] of result.tiles) {
-    files.push({ name, data: bytes.buffer as ArrayBuffer });
+
+  console.log('Saving files...');
+  mkdirSync(outputDir, { recursive: true });
+  for (const { name, data } of files) {
+    writeFileSync(join(outputDir, name), new Uint8Array(data));
   }
-  return files;
+  console.log(`Wrote ${files.length} files, skipped ${skippedCount} element(s)`);
 }
 
-function main(): void {
-  const options = parseCli(process.argv.slice(2));
-
-  mkdirSync(options.outputDir, { recursive: true });
-
-  console.log('Input file         :', options.inputFile);
-  console.log('Output directory   :', options.outputDir);
-  console.log('maxElementsPerTile :', options.maxElementsPerTile);
-  console.log('maxDepth           :', options.maxDepth);
-
-  const ifcBytes: Uint8Array = readFileSync(options.inputFile);
-
-  const config = {
-    maxElementsPerTile: options.maxElementsPerTile,
-    maxDepth: options.maxDepth,
-    worldPosition: options.worldPosition,
-  };
-
-  runTiling(ifcBytes, config).then((files) => {
-    console.log('Saving files...');
-    saveFiles(options.outputDir, files);
-  });
-}
-
-main();
+void main();

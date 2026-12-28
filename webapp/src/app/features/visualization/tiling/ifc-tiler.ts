@@ -1,105 +1,60 @@
-import { Vector3 } from 'three';
+import { Vector3, Vector3Like } from 'three';
 import { IfcAPI } from 'web-ifc';
-import { AabbZUp } from './aabb';
-import { RawIfcElement } from './ifc-element';
 import { extractElements } from './ifc-extractor';
-import { buildOctree } from './octree';
-import { recenterElements } from './recenter';
-import { buildTileset, TilesetResult } from './tileset-writer';
+import { buildOctree, OctreeConfig } from './octree';
+import { TileFile, toZUp, writeTileset } from './tileset-writer';
 
 export type TilingProgressPhase = 'parsing' | 'triangulating' | 'partitioning' | 'writing';
 
-export interface TilingOutcome extends TilesetResult {
-  /** Number of IFC elements web-ifc could not triangulate (unsupported BREP/mesh types, or
-   * degenerate geometry) and that were therefore left out of the tileset. */
+export interface TilingConfig extends OctreeConfig {
+  /** Where to place a model with local coordinates (LV95). Ignored if it already is in LV95. */
+  worldPosition?: Vector3Like;
+}
+
+export interface TilingResult {
+  /** `tileset.json` and its `tile_N.glb` files. */
+  files: TileFile[];
+  /** Number of elements that are missing in the tileset, as they could not be triangulated. */
   skippedCount: number;
 }
 
-export interface TilingConfig {
-  /** A node stops subdividing once it holds this many or fewer elements. */
-  maxElementsPerTile: number;
-  /** Hard depth cap, independent of element count, so a handful of huge elements spread across
-   * the whole model can't recurse forever. */
-  maxDepth: number;
-  /**
-   * world position of the dataset, if the coordinates of the geometries are local */
-  worldPosition: Vector3;
-}
-
-/**
- * Tiles a raw IFC file entirely client-side: parses and triangulates it with web-ifc (WASM),
- * partitions the result into an octree, and writes a 3D Tiles tileset - the in-browser
- * equivalent of the whole monteis-tiling native pipeline (see /tiling/README.md), so it can run
- * inside a Web Worker on upload instead of needing a server-side IfcOpenShell build.
- */
+/** Converts an IFC file to a 3D Tiles tileset, see `tiling.worker.ts` and `cli/tiler.ts`. */
 export async function tileIfcFile(
   ifcBytes: Uint8Array,
   config: TilingConfig,
   onProgress?: (phase: TilingProgressPhase) => void,
-  wasmPath: string = '/wasm/',
-): Promise<TilingOutcome> {
+  wasmPath = '/wasm/',
+): Promise<TilingResult> {
   const api = new IfcAPI();
   api.SetWasmPath(wasmPath, true);
-  // Only the single-threaded wasm binary is bundled (public/wasm/web-ifc.wasm), so force
-  // single-threaded mode rather than letting web-ifc probe for a nonexistent -mt variant.
+  // only the single-threaded wasm binary is deployed
   await api.Init(undefined, true);
 
   onProgress?.('parsing');
   const modelID = api.OpenModel(ifcBytes);
-  if (modelID < 0) {
-    throw new Error('Failed to parse IFC file');
-  }
+  if (modelID < 0) throw new Error('Failed to parse IFC file');
 
   try {
     onProgress?.('triangulating');
-    const { elements: allElements, skippedExpressIds } = extractElements(api, modelID);
-    if (allElements.length === 0) {
-      throw new Error('No triangulated elements found in IFC file');
-    }
+    const { elements, origin, skippedExpressIds } = extractElements(api, modelID);
+    if (elements.length === 0) throw new Error('No triangulated elements found in IFC file');
     if (skippedExpressIds.length > 0) {
-      console.warn(
-        `web-ifc could not triangulate ${skippedExpressIds.length} element(s), skipping them:`,
-        skippedExpressIds,
-      );
+      console.warn('IFC elements without triangulated geometry:', skippedExpressIds);
     }
-
-    // For dev tests, it's possible to filter elements on their name here
-    // const filtered = applyDebugElementFilter(allElements, 'a name');
-    const filtered = allElements;
-    const globalAabb = calculateGlobalAabb(filtered);
-    const globalOffset: [number, number, number] = globalAabb.center;
-    const elements = recenterElements(filtered, globalOffset);
 
     onProgress?.('partitioning');
-    const root = buildOctree(elements, {
-      maxDepth: config.maxDepth,
-      maxElementsPerTile: config.maxElementsPerTile,
-    });
+    const root = buildOctree(elements, config);
 
     onProgress?.('writing');
-    let tilesetResult = buildTileset(root, elements, globalOffset);
-    let tileset = tilesetResult.tilesetJson;
-    if (tileset['root'].transform == undefined) {
-      // identity matrix
-      tileset['root'].transform = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
-    }
-    // offset starts at index 12 in the transform matrix
-    tileset['root'].transform[12] += config.worldPosition.x;
-    tileset['root'].transform[13] += config.worldPosition.y;
-    tileset['root'].transform[14] += config.worldPosition.z;
-    return { ...tilesetResult, skippedCount: skippedExpressIds.length };
+    const position = toZUp(origin);
+    if (config.worldPosition && !isLv95(position)) position.add(config.worldPosition);
+    return { files: writeTileset(root, position), skippedCount: skippedExpressIds.length };
   } finally {
     api.CloseModel(modelID);
   }
 }
 
-function calculateGlobalAabb(elements: RawIfcElement[]): AabbZUp {
-  if (elements.length === 0) {
-    return new AabbZUp();
-  }
-  const overallBounds = new AabbZUp();
-  for (const element of elements) {
-    overallBounds.expandByAabb(element.bounds);
-  }
-  return overallBounds;
+/** Whether the position is within (roughly) Switzerland in LV95, far from any local coordinate. */
+function isLv95({ x, y }: Vector3): boolean {
+  return x > 2_400_000 && x < 2_900_000 && y > 1_000_000 && y < 1_400_000;
 }

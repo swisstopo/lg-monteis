@@ -21,8 +21,6 @@ import {
 
 const TILE_UPLOAD_URL = '/api/tiles';
 
-// Matches the defaults the native monteis-tiling binary uses (see /tiling/README.md), so tilesets
-// produced client-side and server-side are comparably sized.
 const TILING_CONFIG: TilingConfig = {
   maxElementsPerTile: 50,
   maxDepth: 8,
@@ -115,9 +113,7 @@ export default class ModelReplace implements OnDestroy {
   }
 
   /**
-   * Reads the selected IFC file, tiles it in a Web Worker (parsing, triangulation and octree
-   * partitioning all happen off the main thread via web-ifc/WASM - see ../../visualization/tiling/tiling.worker.ts),
-   * uploads the resulting tileset to the backend, then reloads the viewer against it.
+   * Tiles the selected IFC file in a Web Worker, then uploads the resulting tileset.
    */
   protected async onSubmit(ifcFile: File): Promise<void> {
     this.errorMessage.set(null);

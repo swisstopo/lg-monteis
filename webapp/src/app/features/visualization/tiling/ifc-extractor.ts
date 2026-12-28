@@ -1,207 +1,158 @@
-import type { FlatMesh, IfcAPI, IfcLineObject } from 'web-ifc';
-import { AabbYUp } from './aabb';
-import { RawIfcElement } from './ifc-element';
+import { Box3, Matrix3, Matrix4, Quaternion, Vector3 } from 'three';
+import { IfcAPI, IFCELEMENT, IFCFEATUREELEMENTSUBTRACTION, PlacedGeometry } from 'web-ifc';
+import { IfcElement, MeshGeometry, MeshPart } from './ifc-element';
 
-/** web-ifc returns vertex data interleaved as [x, y, z, nx, ny, nz] per vertex Y-up, in the
- * geometry's own local space; `matrix` is the placement (column-major, matching three.js'
- * Matrix4.elements) that bakes it into world space - the same "use world coords" behavior the
- * native tiler gets from IfcOpenShell's UseWorldCoords setting. */
-function transformAndConvert(
-  interleaved: Float32Array,
-  matrix: number[],
-): { positions: Float64Array; normals: Float32Array } {
-  const vertexCount = interleaved.length / 6;
-  // Float64: this is world-space, and a real project's IFC coordinates routinely carry a large
-  // absolute offset (site/project coordinate system) - truncating that to float32 here, before
-  // recenterElements has a chance to subtract it out, would throw away the model's actual
-  // (much smaller) detail. Normals are unit directions, not positions, so they don't have this
-  // problem and can stay float32.
-  const positions = new Float64Array(vertexCount * 3);
-  const normals = new Float32Array(vertexCount * 3);
-
-  for (let i = 0; i < vertexCount; i++) {
-    const base = i * 6;
-    const px = interleaved[base];
-    const py = interleaved[base + 1];
-    const pz = interleaved[base + 2];
-    const nx = interleaved[base + 3];
-    const ny = interleaved[base + 4];
-    const nz = interleaved[base + 5];
-
-    const px2 = matrix[0] * px + matrix[4] * py + matrix[8] * pz + matrix[12];
-    const py2 = matrix[1] * px + matrix[5] * py + matrix[9] * pz + matrix[13];
-    const pz2 = matrix[2] * px + matrix[6] * py + matrix[10] * pz + matrix[14];
-
-    let dx = matrix[0] * nx + matrix[4] * ny + matrix[8] * nz;
-    let dy = matrix[1] * nx + matrix[5] * ny + matrix[9] * nz;
-    let dz = matrix[2] * nx + matrix[6] * ny + matrix[10] * nz;
-    const length = Math.hypot(dx, dy, dz) || 1;
-    dx /= length;
-    dy /= length;
-    dz /= length;
-
-    const out = i * 3;
-    positions[out] = px2;
-    positions[out + 1] = py2;
-    positions[out + 2] = pz2;
-    normals[out] = dx;
-    normals[out + 1] = dy;
-    normals[out + 2] = dz;
-  }
-
-  return { positions, normals };
-}
-
-function concatFloat32(chunks: Float32Array[]): Float32Array {
-  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  const out = new Float32Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return out;
-}
-
-function concatFloat64(chunks: Float64Array[]): Float64Array {
-  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  const out = new Float64Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return out;
-}
-
-function concatUint32(chunks: Uint32Array[]): Uint32Array {
-  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  const out = new Uint32Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return out;
-}
-
-/** Raw IFC line attributes come back wrapped as `{ value, type, name }` for simple attributes -
- * this unwraps that regardless of whether the attribute is present. */
-function stringAttribute(attribute: unknown): string {
-  if (attribute && typeof attribute === 'object' && 'value' in attribute) {
-    const value = (attribute as { value: unknown }).value;
-    return value === null || value === undefined ? '' : String(value);
-  }
-  return '';
-}
-
-function extractOneMesh(api: IfcAPI, modelID: number, mesh: FlatMesh): RawIfcElement | null {
-  const geometryCount = mesh.geometries.size();
-  if (geometryCount === 0) {
-    return null;
-  }
-
-  const positionChunks: Float64Array[] = [];
-  const normalChunks: Float32Array[] = [];
-  const indexChunks: Uint32Array[] = [];
-  let baseColor: [number, number, number, number] = [0.7, 0.7, 0.7, 1];
-  let vertexOffset = 0;
-
-  for (let i = 0; i < geometryCount; i++) {
-    const placedGeometry = mesh.geometries.get(i);
-    const geometry = api.GetGeometry(modelID, placedGeometry.geometryExpressID);
-    const vertexDataSize = geometry.GetVertexDataSize();
-    const indexDataSize = geometry.GetIndexDataSize();
-    if (vertexDataSize === 0 || indexDataSize === 0) {
-      continue;
-    }
-
-    const interleaved = api.GetVertexArray(geometry.GetVertexData(), vertexDataSize);
-    const rawIndices = api.GetIndexArray(geometry.GetIndexData(), indexDataSize);
-    const { positions, normals } = transformAndConvert(
-      interleaved,
-      placedGeometry.flatTransformation,
-    );
-
-    const offsetIndices = new Uint32Array(rawIndices.length);
-    for (let j = 0; j < rawIndices.length; j++) {
-      offsetIndices[j] = rawIndices[j] + vertexOffset;
-    }
-
-    if (i === 0) {
-      const { color } = placedGeometry;
-      baseColor = [color.x, color.y, color.z, color.w];
-    }
-
-    positionChunks.push(positions);
-    normalChunks.push(normals);
-    indexChunks.push(offsetIndices);
-    vertexOffset += positions.length / 3;
-  }
-
-  if (positionChunks.length === 0) {
-    return null;
-  }
-
-  const positions = concatFloat64(positionChunks);
-  const normals = concatFloat32(normalChunks);
-  const indices = concatUint32(indexChunks);
-
-  const bounds = new AabbYUp();
-  for (let i = 0; i + 2 < positions.length; i += 3) {
-    bounds.expandByPoint(positions[i], positions[i + 1], positions[i + 2]);
-  }
-  if (bounds.isEmpty()) {
-    return null;
-  }
-  const line = api.GetLine(modelID, mesh.expressID) as
-    (IfcLineObject & { GlobalId?: unknown; Name?: unknown }) | undefined;
-
-  return {
-    globalId: stringAttribute(line?.GlobalId),
-    ifcType: line ? api.GetNameFromTypeCode(line.type) : 'IfcElement',
-    name: stringAttribute(line?.Name),
-    positions,
-    normals,
-    indices,
-    baseColor,
-    bounds: bounds.transformToZUp(),
-    properties: line,
-  };
-}
+const GEOM_TRIANGLES = 0;
+/** Position and normal. */
+const FLOATS_PER_VERTEX = 6;
 
 export interface ExtractionResult {
-  elements: RawIfcElement[];
-  /** Express IDs web-ifc could not produce triangulated geometry for - either because its BREP
-   * engine logged an "unexpected mesh type"/"no basis found" warning internally and returned no
-   * geometry, or because extracting this one mesh threw outright. Either way, the rest of the
-   * model still extracts fine, so these are just dropped rather than failing the whole tiling
-   * run. */
+  elements: IfcElement[];
+  /** World position (Y-up) that all element coordinates are relative to. */
+  origin: Vector3;
+  /** Elements that have a shape in the file, but for which web-ifc produced no triangles. */
   skippedExpressIds: number[];
 }
 
-/** Parses every product's geometry out of an already-open web-ifc model, triangulated and
- * already in world-space, Y-up coordinates - the browser-side equivalent of
- * tiling/src/geometry/IfcGeometryExtractor.cpp. Positions are still full double precision at
- * this point - see {@link RawIfcElement} and recenter.ts. */
+/** Triangulates all elements of an open web-ifc model. */
 export function extractElements(api: IfcAPI, modelID: number): ExtractionResult {
-  const elements: RawIfcElement[] = [];
-  const skippedExpressIds: number[] = [];
+  const elements: IfcElement[] = [];
+  const extractedIds = new Set<number>();
+  const expectedIds = shapedElementIds(api, modelID);
+  const readGeometry = geometryReader(api, modelID);
+  // Site coordinates are too large for float32, so everything is placed relative to the first
+  // vertex of the model.
+  // shortcut: loses sub-millimetre detail ~10 km from that vertex, use one origin per tile then
+  let origin: Vector3 | undefined;
+
+  function extractPart(placed: PlacedGeometry): MeshPart | null {
+    // lines and points, e.g. of annotations
+    if (placed.geomType !== GEOM_TRIANGLES) return null;
+    const geometry = readGeometry(placed.geometryExpressID);
+    if (!geometry) return null;
+
+    const transform = new Matrix4().fromArray(placed.flatTransformation);
+    origin ??= new Vector3().fromArray(geometry.vertices).applyMatrix4(transform);
+    transform.setPosition(new Vector3().setFromMatrixPosition(transform).sub(origin));
+
+    const { x, y, z, w } = placed.color;
+    return {
+      // a glTF node can move, rotate and scale, but not skew
+      ...(isSkewed(transform)
+        ? { geometry: applyTransform(geometry, transform), transform: new Matrix4() }
+        : { geometry, transform }),
+      color: [x, y, z, w],
+    };
+  }
 
   api.StreamAllMeshes(modelID, (mesh) => {
-    let element: RawIfcElement | null = null;
     try {
-      element = extractOneMesh(api, modelID, mesh);
-    } catch (error) {
-      console.warn(`Skipping IFC element ${mesh.expressID}: could not be triangulated`, error);
-    }
+      const parts: MeshPart[] = [];
+      for (let i = 0; i < mesh.geometries.size(); i++) {
+        const part = extractPart(mesh.geometries.get(i));
+        if (part) parts.push(part);
+      }
+      if (parts.length === 0) return;
 
-    if (element) {
-      elements.push(element);
-    } else {
-      skippedExpressIds.push(mesh.expressID);
+      const line = api.GetLine(modelID, mesh.expressID);
+      elements.push({
+        ifcType: api.GetNameFromTypeCode(line.type),
+        properties: line,
+        parts,
+        bounds: boundsOf(parts),
+      });
+      extractedIds.add(mesh.expressID);
+    } catch (error) {
+      expectedIds.add(mesh.expressID);
+      console.warn(`IFC element ${mesh.expressID} could not be triangulated`, error);
     }
   });
 
-  return { elements, skippedExpressIds };
+  return {
+    elements,
+    origin: origin ?? new Vector3(),
+    skippedExpressIds: [...expectedIds].filter((id) => !extractedIds.has(id)),
+  };
+}
+
+/** web-ifc silently leaves out elements it cannot triangulate, so ask the file what to expect. */
+function shapedElementIds(api: IfcAPI, modelID: number): Set<number> {
+  // openings and other cut-outs have a shape, but are never drawn
+  const cutOuts = new Set(api.GetLineIDsWithType(modelID, IFCFEATUREELEMENTSUBTRACTION, true));
+  const ids = new Set<number>();
+  for (const id of api.GetLineIDsWithType(modelID, IFCELEMENT, true)) {
+    if (!cutOuts.has(id) && api.GetLine(modelID, id).Representation) ids.add(id);
+  }
+  return ids;
+}
+
+/** Reads geometries out of WASM memory, returning the same object for the same shape. */
+function geometryReader(
+  api: IfcAPI,
+  modelID: number,
+): (geometryExpressID: number) => MeshGeometry | null {
+  // Several per id: a shape that is cut, e.g. by an opening, keeps the id of the uncut one.
+  const known = new Map<number, MeshGeometry[]>();
+
+  return (geometryExpressID) => {
+    const geometry = api.GetGeometry(modelID, geometryExpressID);
+    try {
+      // views on WASM memory, only valid until the geometry is deleted
+      const vertices = api.GetVertexArray(geometry.GetVertexData(), geometry.GetVertexDataSize());
+      const indices = api.GetIndexArray(geometry.GetIndexData(), geometry.GetIndexDataSize());
+      if (vertices.length === 0 || indices.length === 0) return null;
+
+      const variants = known.get(geometryExpressID) ?? [];
+      known.set(geometryExpressID, variants);
+      let shared = variants.find(
+        (variant) => isEqual(variant.indices, indices) && isEqual(variant.vertices, vertices),
+      );
+      if (!shared) {
+        shared = { vertices: vertices.slice(), indices: indices.slice() };
+        variants.push(shared);
+      }
+      return shared;
+    } finally {
+      // WASM memory is not garbage collected
+      geometry.delete();
+    }
+  };
+}
+
+function isEqual<T extends Float32Array | Uint32Array>(a: T, b: T): boolean {
+  return a.length === b.length && a.every((value, i) => value === b[i]);
+}
+
+function isSkewed(transform: Matrix4): boolean {
+  const position = new Vector3();
+  const rotation = new Quaternion();
+  const scale = new Vector3();
+  transform.decompose(position, rotation, scale);
+  const { elements } = new Matrix4().compose(position, rotation, scale);
+  return elements.some((value, i) => Math.abs(value - transform.elements[i]) > 1e-6);
+}
+
+function applyTransform({ vertices, indices }: MeshGeometry, transform: Matrix4): MeshGeometry {
+  const transformed = new Float32Array(vertices.length);
+  const normalMatrix = new Matrix3().getNormalMatrix(transform);
+  const vector = new Vector3();
+  for (let i = 0; i < vertices.length; i += FLOATS_PER_VERTEX) {
+    vector.fromArray(vertices, i).applyMatrix4(transform).toArray(transformed, i);
+    vector
+      .fromArray(vertices, i + 3)
+      .applyNormalMatrix(normalMatrix)
+      .toArray(transformed, i + 3);
+  }
+  return { vertices: transformed, indices };
+}
+
+function boundsOf(parts: MeshPart[]): Box3 {
+  const bounds = new Box3();
+  const vector = new Vector3();
+  for (const { geometry, transform } of parts) {
+    for (let i = 0; i < geometry.vertices.length; i += FLOATS_PER_VERTEX) {
+      bounds.expandByPoint(vector.fromArray(geometry.vertices, i).applyMatrix4(transform));
+    }
+  }
+  return bounds;
 }
