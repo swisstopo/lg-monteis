@@ -37,9 +37,7 @@ import { TilesFetch, TilesFetchPlugin } from './tiles-fetch-plugin';
 
 const BLACK = new Color('#000');
 
-// MON-203: this builds the popup as a string that `setInfo` writes with `innerHTML`, so a sensor
-// name or comment coming from the api is interpreted as markup. should be a real angular template,
-// or at minimum `textContent`
+// MON-203: should be a real angular template
 function getMeshInfo(obj: Mesh) {
   const data = obj.userData;
   if (data['type'] === 'sensor') {
@@ -284,7 +282,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
     }
 
     function setInfo(info3DElem: CSS2DObject, elem: Mesh, position: Vector3) {
-      info3DElem.element.innerHTML = getMeshInfo(elem);
+      info3DElem.element.textContent = getMeshInfo(elem);
       info3DElem.visible = true;
       info3DElem.position.copy(position);
       info3DElem.updateMatrixWorld();
@@ -292,7 +290,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
 
     function resetInfo(info3DElem: CSS2DObject) {
       // remove content
-      info3DElem.element.innerHTML = '';
+      info3DElem.element.textContent = '';
       info3DElem.visible = false;
     }
 
