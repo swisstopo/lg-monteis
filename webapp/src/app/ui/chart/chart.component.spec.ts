@@ -370,6 +370,48 @@ describe('Chart', () => {
 
       expect((component as any).initialDateRange).toEqual({ min: 100, max: 100 });
     });
+
+    it('should keep the requested range as initial range across resets, whatever the data extent', async () => {
+      const instance = (component as any).instance;
+      // the requested range of the first, unzoomed load
+      fixture.componentRef.setInput('requestedRange', { min: 0, max: 100 });
+      (component as any).captureInitialRange = true;
+      fixture.componentRef.setInput('datasets', [
+        {
+          id: 'sensor-1',
+          label: 'Sensor 1',
+          data: [
+            { x: -5, y: 1 },
+            { x: 90, y: 2 },
+          ],
+        },
+      ]);
+      await fixture.whenStable();
+      expect((component as any).initialDateRange).toEqual({ min: 0, max: 100 });
+
+      // zoom in, then reset: the reset asks for the requested range, not the data extent
+      fixture.componentRef.setInput('requestedRange', { min: 20, max: 40 });
+      const emitSpy = vi.spyOn(component.rangeSelected, 'emit');
+      instance.resetZoom = vi.fn(() => {
+        instance.options.plugins.zoom.zoom.onZoomComplete({ chart: { scales: {} } });
+      });
+      component.resetZoom();
+      expect(emitSpy).toHaveBeenLastCalledWith({ min: 0, max: 100 });
+
+      fixture.componentRef.setInput('requestedRange', { min: 0, max: 100 });
+      fixture.componentRef.setInput('datasets', [
+        {
+          id: 'sensor-1',
+          label: 'Sensor 1',
+          data: [
+            { x: -5, y: 1 },
+            { x: 80, y: 2 },
+          ],
+        },
+      ]);
+      await fixture.whenStable();
+      expect((component as any).initialDateRange).toEqual({ min: 0, max: 100 });
+    });
     it('should store the Y-axis zoom range when a drag-zoom selection completes', () => {
       const instance = (component as any).instance;
       const mockChart = {

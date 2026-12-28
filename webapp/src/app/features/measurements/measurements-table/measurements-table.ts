@@ -274,6 +274,11 @@ export default class MeasurementsTable {
       });
     });
 
+    const requestedRange = computed((): ChartRangeEvent | undefined => {
+      const range = this.currentRange();
+      return range ? { min: range.start.getTime(), max: range.end.getTime() } : undefined;
+    });
+
     this.dialog.open(ChartComponent, {
       width: '95vw',
       maxWidth: '100%',
@@ -284,6 +289,7 @@ export default class MeasurementsTable {
         inputBinding('title', () => title()),
         inputBinding('datasets', () => this.measurementsService.chartData.value()?.datasets ?? []),
         inputBinding('options', chartOptions),
+        inputBinding('requestedRange', requestedRange),
         outputBinding('rangeSelected', (range) => this.onRangeSelected(<ChartRangeEvent>range)),
       ],
     });
