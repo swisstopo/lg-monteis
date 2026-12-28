@@ -25,6 +25,7 @@ public class KafkaTestcontainersConfiguration {
   @Bean
   KafkaContainer kafkaContainer() {
     return new KafkaContainer(DockerImageName.parse("apache/kafka:4.3.1"))
+        .withStartupAttempts(3)
         .withLogConsumer(new Slf4jLogConsumer(log).withPrefix("KAFKA"));
   }
 
