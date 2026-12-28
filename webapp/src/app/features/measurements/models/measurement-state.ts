@@ -1,4 +1,5 @@
 import { MeasurementResponseDto } from '@core/generated';
+import { RowClassRules } from 'ag-grid-community';
 
 type MeasurementStatus = MeasurementResponseDto.AlarmStatusEnum;
 const { TooLow, TooHigh } = MeasurementResponseDto.AlarmStatusEnum;
@@ -24,7 +25,9 @@ export function measurementRowState(row?: MeasurementResponseDto): MeasurementRo
   return 'ok';
 }
 
-export function measurementRowClass(row?: MeasurementResponseDto): string | undefined {
-  const state = measurementRowState(row);
-  return state === 'ok' ? undefined : `measurement-row-${state}`;
-}
+// rules, not getRowClass: ag-grid never removes a getRowClass class when the row data changes
+export const measurementRowClassRules: RowClassRules<MeasurementResponseDto> = {
+  'measurement-row-alarm': ({ data }) => measurementRowState(data) === 'alarm',
+  'measurement-row-timeout': ({ data }) => measurementRowState(data) === 'timeout',
+  'measurement-row-exceeds-range': ({ data }) => measurementRowState(data) === 'exceeds-range',
+};

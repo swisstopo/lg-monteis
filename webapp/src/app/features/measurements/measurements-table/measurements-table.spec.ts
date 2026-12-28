@@ -95,6 +95,23 @@ describe('MeasurementsTable', () => {
     expect(component.selectedSensorIds()).toEqual(['1', '2']);
   });
 
+  it('updates the row color when a reload changes the state', async () => {
+    const reading = { sensorParameterId: '1', timeoutStatus: true };
+    measurementApi.getMeasurements.mockImplementation(() =>
+      of({ rows: [{ ...reading }], totalCount: 1 }),
+    );
+    configure();
+    const fixture = TestBed.createComponent(MeasurementsTable);
+    await fixture.whenStable();
+    const classes = () => fixture.nativeElement.querySelector('.ag-row[row-id="1"]')?.classList;
+    await vi.waitFor(() => expect(classes()).toContain('measurement-row-timeout'));
+
+    reading.timeoutStatus = false;
+    fixture.nativeElement.querySelector('.reload-button').click();
+
+    await vi.waitFor(() => expect(classes()).not.toContain('measurement-row-timeout'));
+  });
+
   function downloadable(): DownloadAccess {
     configure();
     const component = TestBed.createComponent(MeasurementsTable)
