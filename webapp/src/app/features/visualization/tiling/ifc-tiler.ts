@@ -1,6 +1,6 @@
 import { Vector3, Vector3Like } from 'three';
 import { IfcAPI } from 'web-ifc';
-import { extractElements } from './ifc-extractor';
+import { extractElements, ExtractionResult } from './ifc-extractor';
 import { buildOctree, OctreeConfig } from './octree';
 import { TileFile, toZUp, writeTileset } from './tileset-writer';
 
@@ -25,32 +25,48 @@ export async function tileIfcFile(
   onProgress?: (phase: TilingProgressPhase) => void,
   wasmPath = '/wasm/',
 ): Promise<TilingResult> {
+  const { elements, origin, skippedExpressIds } = await readElements(
+    ifcBytes,
+    onProgress,
+    wasmPath,
+  );
+  if (elements.length === 0) throw new Error('No triangulated elements found in IFC file');
+  if (skippedExpressIds.length > 0) {
+    console.warn('IFC elements without triangulated geometry:', skippedExpressIds);
+  }
+
+  onProgress?.('partitioning');
+  const root = buildOctree(elements, config);
+
+  onProgress?.('writing');
+  const position = toZUp(origin);
+  if (config.worldPosition && !isLv95(position)) position.add(config.worldPosition);
+  return { files: writeTileset(root, position), skippedCount: skippedExpressIds.length };
+}
+
+/**
+ * On its own, so that nothing refers to web-ifc anymore while the tiles are written: its memory
+ * (hundreds of MB) never shrinks, not even after `CloseModel`, it can only be dropped as a whole.
+ */
+async function readElements(
+  ifcBytes: Uint8Array,
+  onProgress: ((phase: TilingProgressPhase) => void) | undefined,
+  wasmPath: string,
+): Promise<ExtractionResult> {
   const api = new IfcAPI();
   api.SetWasmPath(wasmPath, true);
   // only the single-threaded wasm binary is deployed
   await api.Init(undefined, true);
 
-  onProgress?.('parsing');
-  const modelID = api.OpenModel(ifcBytes);
-  if (modelID < 0) throw new Error('Failed to parse IFC file');
-
   try {
+    onProgress?.('parsing');
+    const modelID = api.OpenModel(ifcBytes);
+    if (modelID < 0) throw new Error('Failed to parse IFC file');
+
     onProgress?.('triangulating');
-    const { elements, origin, skippedExpressIds } = extractElements(api, modelID);
-    if (elements.length === 0) throw new Error('No triangulated elements found in IFC file');
-    if (skippedExpressIds.length > 0) {
-      console.warn('IFC elements without triangulated geometry:', skippedExpressIds);
-    }
-
-    onProgress?.('partitioning');
-    const root = buildOctree(elements, config);
-
-    onProgress?.('writing');
-    const position = toZUp(origin);
-    if (config.worldPosition && !isLv95(position)) position.add(config.worldPosition);
-    return { files: writeTileset(root, position), skippedCount: skippedExpressIds.length };
+    return extractElements(api, modelID);
   } finally {
-    api.CloseModel(modelID);
+    api.Dispose();
   }
 }
 
