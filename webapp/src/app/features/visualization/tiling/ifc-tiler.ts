@@ -45,8 +45,9 @@ export async function tileIfcFile(
 }
 
 /**
- * On its own, so that nothing refers to web-ifc anymore while the tiles are written: its memory
- * (hundreds of MB) never shrinks, not even after `CloseModel`, it can only be dropped as a whole.
+ * On its own, so that nothing refers to web-ifc anymore while the tiles are written. Its memory
+ * (hundreds of MB) never shrinks, not even after `CloseModel`: only the garbage collector can
+ * release it, as a whole.
  */
 async function readElements(
   ifcBytes: Uint8Array,
