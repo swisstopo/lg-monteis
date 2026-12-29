@@ -285,6 +285,7 @@ describe('tileIfcFile', () => {
     api.SetWasmPath('/node_modules/web-ifc/', true);
     await api.Init(undefined, true);
     const { elements } = extractElements(api, api.OpenModel(ifcFile()));
+    api.Dispose();
 
     const { vertices, indices } = elements[0].parts[0].geometry;
     // a view would have the whole WASM memory as its buffer
