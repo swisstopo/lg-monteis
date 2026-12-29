@@ -141,9 +141,14 @@ describe('Giro3d', () => {
     expect(darkened()).toEqual([true, true, false]);
   });
 
-  describe('tile requests', () => {
-    const renderer = () => (component as unknown as { tileset: () => Tiles3D }).tileset().tiles;
+  const renderer = () => (component as unknown as { tileset: () => Tiles3D }).tileset().tiles;
 
+  it('has room for all tiles of a whole lab model in view', () => {
+    // the cache refuses further tiles once it is full, which leaves holes in the model
+    expect(renderer().lruCache.maxBytesSize).toBeGreaterThan(1_000_000_000);
+  });
+
+  describe('tile requests', () => {
     it('routes them through the injected fetch function, never through `fetch` itself', async () => {
       const { signal } = new AbortController();
 

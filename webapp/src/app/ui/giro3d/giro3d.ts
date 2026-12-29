@@ -37,6 +37,8 @@ import { TilesFetch, TilesFetchPlugin } from './tiles-fetch-plugin';
 
 const BLACK = new Color('#000');
 
+const GIGABYTE = 2 ** 30;
+
 // MON-203: should be a real angular template
 function getMeshInfo(obj: Mesh) {
   const data = obj.userData;
@@ -103,6 +105,11 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       // Giro3d's own fetch plugin would win over ours if not disabled.
       enableFetchPlugin: false,
     });
+    // Once full, the cache silently refuses the tiles still missing in the view. The default of
+    // 0.4 GB is less than one lab model (0.57 GB).
+    // shortcut: holds up to 2 GB in view, use coarser tiles for the distance beyond that
+    tileset.tiles.lruCache.minBytesSize = 1.5 * GIGABYTE;
+    tileset.tiles.lruCache.maxBytesSize = 2 * GIGABYTE;
     // Resolve the fetch function per request, and `untracked`, so that replacing it does not
     // rebuild the whole tileset.
     tileset.tiles.registerPlugin(
