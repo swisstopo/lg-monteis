@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type Instance from '@giro3d/giro3d/core/Instance.js';
 import type Tiles3D from '@giro3d/giro3d/entities/Tiles3D.js';
 import { provideTranslateService } from '@ngx-translate/core';
+import { Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Giro3d } from './giro3d';
 import { TilesFetch } from './tiles-fetch-plugin';
@@ -103,6 +105,40 @@ describe('Giro3d', () => {
     await fixture.whenStable();
 
     expect(fetchedUrls()).toContain(OTHER_TILESET_URL);
+  });
+
+  it('highlights and selects all parts of an element, not only the one under the mouse', () => {
+    const part = (expressID: number) => {
+      const mesh = new Mesh(undefined, new MeshLambertMaterial({ color: 0xffffff }));
+      mesh.userData = { ifcProperties: { expressID } };
+      return mesh;
+    };
+    const parts = [part(1), part(1), part(2)];
+    const [frame, pane] = parts;
+    new Group().add(...parts);
+    const darkened = () => parts.map(({ material }) => material.color.r < 1);
+
+    const instance = (component as unknown as { instance: () => Instance }).instance();
+    const pick = vi.spyOn(instance, 'pickObjectsAt');
+    const mouse = (type: string, picked?: Mesh) => {
+      pick.mockReturnValue(picked ? [{ object: picked, point: new Vector3() } as never] : []);
+      instance.domElement.dispatchEvent(new MouseEvent(type));
+    };
+
+    mouse('mousemove', pane);
+    expect(darkened()).toEqual([true, true, false]);
+    mouse('mousemove');
+    expect(darkened()).toEqual([false, false, false]);
+
+    // a click always comes after hovering, which must not reset the selection later on
+    mouse('mousemove', pane);
+    mouse('mousedown');
+    mouse('mouseup', pane);
+    expect(darkened()).toEqual([true, true, false]);
+    // still the selected element
+    mouse('mousemove', frame);
+    mouse('mousemove');
+    expect(darkened()).toEqual([true, true, false]);
   });
 
   describe('tile requests', () => {

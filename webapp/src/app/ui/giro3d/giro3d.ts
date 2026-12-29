@@ -55,6 +55,21 @@ function getMeshInfo(obj: Mesh) {
   }
 }
 
+/** All parts of the same IFC element: the tiler writes a mesh per colored part, into one tile. */
+function partsOf(mesh: Mesh): Mesh[] {
+  const id = mesh.userData['ifcProperties']?.expressID;
+  if (id === undefined || !mesh.parent) return [mesh];
+  return mesh.parent.children.filter(
+    (part): part is Mesh =>
+      part instanceof Mesh && part.userData['ifcProperties']?.expressID === id,
+  );
+}
+
+/** The same mesh for all parts of an element, so that elements can be compared. */
+function elementOf(object: Object3D): Object3D {
+  return object instanceof Mesh ? partsOf(object)[0] : object;
+}
+
 function createInfoDiv() {
   const domElem = document.createElement('div');
   domElem.className = 'giro3d-popup';
@@ -252,12 +267,12 @@ export class Giro3d implements AfterViewInit, OnDestroy {
 
     function selectElem(elem: Mesh) {
       selectedElem = elem;
-      darkenObjectColor(elem, 0.3);
+      partsOf(elem).forEach((part) => darkenObjectColor(part, 0.3));
     }
 
     function deselectElem() {
       if (selectedElem != null) {
-        resetObjectColor(selectedElem);
+        partsOf(selectedElem).forEach(resetObjectColor);
         instance.notifyChange(selectedElem);
         selectedElem = null;
       }
@@ -265,7 +280,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
 
     function highlightElem(elem: Mesh) {
       highlightedElem = elem;
-      darkenObjectColor(elem, 0.5);
+      partsOf(elem).forEach((part) => darkenObjectColor(part, 0.5));
     }
 
     function setInfo(info3DElem: CSS2DObject, elem: Mesh, position: Vector3) {
@@ -289,20 +304,24 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       }
     }
 
+    function resetHighlight() {
+      if (highlightedElem != null) {
+        partsOf(highlightedElem).forEach(resetObjectColor);
+        resetInfo(highlightedInfo);
+        highlightedElem = null;
+      }
+    }
+
     // MON-203: a full `pickObjectsAt` on every single mousemove, no throttle and no early out
     this._mouseMoveEventListener = (event) => {
       canPick = false;
       const picked = instance.pickObjectsAt(event, { sortByDistance: true });
-      if (highlightedElem != null) {
-        resetObjectColor(highlightedElem);
-        resetInfo(highlightedInfo);
-        highlightedElem = null;
-      }
+      resetHighlight();
       if (picked.length > 0) {
         // let's consider the first one in the picking order
         // we *don't* iterate, as we don't want to highlight a sensor that would be behind another object
-        const object = picked[0].object;
-        if (object === highlightedElem || object == selectedElem) {
+        const object = elementOf(picked[0].object);
+        if (object === selectedElem) {
           // nothing to do
           return;
         }
@@ -325,7 +344,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       } else {
         // let's consider the first one in the picking order
         // we *don't* iterate, as we don't want to highlight a sensor that would be behind another object
-        const object = picked[0].object;
+        const object = elementOf(picked[0].object);
         if (selectedElem == object) {
           // nothing to do
           return;
@@ -333,6 +352,8 @@ export class Giro3d implements AfterViewInit, OnDestroy {
         deselectElem();
         resetInfo(selectedInfo);
         if (object instanceof Mesh) {
+          // otherwise the next mouse move resets the color of the selection
+          resetHighlight();
           selectElem(object);
           setInfo(selectedInfo, object, picked[0].point);
         }
