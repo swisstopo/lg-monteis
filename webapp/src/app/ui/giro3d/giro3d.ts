@@ -29,6 +29,7 @@ import {
   MeshLambertMaterial,
   Object3D,
   SphereGeometry,
+  Vector2,
   Vector3,
 } from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -38,6 +39,7 @@ import { TilesFetch, TilesFetchPlugin } from './tiles-fetch-plugin';
 const BLACK = new Color('#000');
 
 const GIGABYTE = 2 ** 30;
+const HOVER_DELAY_MS = 50;
 
 // MON-203: should be a real angular template
 function getMeshInfo(obj: Mesh) {
@@ -125,6 +127,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
   private sensorGroup: Group | null = null;
   private readonly sensorsObj = computed(() => this.sensors().map(this.createSensorObject3D));
 
+  private hoverTimer?: ReturnType<typeof setTimeout>;
   private _mouseMoveEventListener: ((evt: MouseEvent) => void) | null = null;
   private _mouseDownEventListener: ((evt: MouseEvent) => void) | null = null;
   private _mouseUpEventListener: ((evt: MouseEvent) => void) | null = null;
@@ -191,6 +194,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
   // MON-203: the listeners are removed after `instance.dispose()`, so they are unregistered from
   // a dom element the instance already tore down
   ngOnDestroy(): void {
+    clearTimeout(this.hoverTimer);
     const instance = this.instance();
     if (instance) {
       instance.dispose();
@@ -319,10 +323,8 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       }
     }
 
-    // MON-203: a full `pickObjectsAt` on every single mousemove, no throttle and no early out
-    this._mouseMoveEventListener = (event) => {
-      canPick = false;
-      const picked = instance.pickObjectsAt(event, { sortByDistance: true });
+    const highlightAt = (coords: Vector2) => {
+      const picked = instance.pickObjectsAt(coords, { sortByDistance: true });
       resetHighlight();
       if (picked.length > 0) {
         // let's consider the first one in the picking order
@@ -338,6 +340,15 @@ export class Giro3d implements AfterViewInit, OnDestroy {
           setInfo(highlightedInfo, object, picked[0].point);
         }
       }
+    };
+    this._mouseMoveEventListener = (event) => {
+      canPick = false;
+      clearTimeout(this.hoverTimer);
+      // Picking takes up to 70 ms on the lab model, so not while the camera is dragged, and only
+      // once the mouse rests.
+      if (event.buttons !== 0) return;
+      const coords = instance.eventToCanvasCoords(event, new Vector2());
+      this.hoverTimer = setTimeout(() => highlightAt(coords), HOVER_DELAY_MS);
     };
     this._mouseDownEventListener = () => (canPick = true);
     this._mouseUpEventListener = (event) => {

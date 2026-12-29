@@ -3,7 +3,7 @@ import type Instance from '@giro3d/giro3d/core/Instance.js';
 import type Tiles3D from '@giro3d/giro3d/entities/Tiles3D.js';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
 import { Giro3d } from './giro3d';
 import { TilesFetch } from './tiles-fetch-plugin';
 
@@ -107,38 +107,79 @@ describe('Giro3d', () => {
     expect(fetchedUrls()).toContain(OTHER_TILESET_URL);
   });
 
-  it('highlights and selects all parts of an element, not only the one under the mouse', () => {
+  describe('picking', () => {
     const part = (expressID: number) => {
       const mesh = new Mesh(undefined, new MeshLambertMaterial({ color: 0xffffff }));
       mesh.userData = { ifcProperties: { expressID } };
       return mesh;
     };
-    const parts = [part(1), part(1), part(2)];
-    const [frame, pane] = parts;
-    new Group().add(...parts);
-    const darkened = () => parts.map(({ material }) => material.color.r < 1);
+    let parts: ReturnType<typeof part>[];
+    let instance: Instance;
+    let pick: MockInstance<Instance['pickObjectsAt']>;
 
-    const instance = (component as unknown as { instance: () => Instance }).instance();
-    const pick = vi.spyOn(instance, 'pickObjectsAt');
-    const mouse = (type: string, picked?: Mesh) => {
+    const darkened = () => parts.map(({ material }) => material.color.r < 1);
+    const mouse = (type: string, picked?: Mesh, buttons = 0) => {
       pick.mockReturnValue(picked ? [{ object: picked, point: new Vector3() } as never] : []);
-      instance.domElement.dispatchEvent(new MouseEvent(type));
+      instance.domElement.dispatchEvent(new MouseEvent(type, { buttons }));
+    };
+    const hover = (picked?: Mesh) => {
+      mouse('mousemove', picked);
+      vi.advanceTimersByTime(100);
     };
 
-    mouse('mousemove', pane);
-    expect(darkened()).toEqual([true, true, false]);
-    mouse('mousemove');
-    expect(darkened()).toEqual([false, false, false]);
+    beforeEach(() => {
+      parts = [part(1), part(1), part(2)];
+      new Group().add(...parts);
+      instance = (component as unknown as { instance: () => Instance }).instance();
+      pick = vi.spyOn(instance, 'pickObjectsAt');
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
 
-    // a click always comes after hovering, which must not reset the selection later on
-    mouse('mousemove', pane);
-    mouse('mousedown');
-    mouse('mouseup', pane);
-    expect(darkened()).toEqual([true, true, false]);
-    // still the selected element
-    mouse('mousemove', frame);
-    mouse('mousemove');
-    expect(darkened()).toEqual([true, true, false]);
+    afterEach(() => vi.useRealTimers());
+
+    it('highlights and selects all parts of an element, not only the one under the mouse', () => {
+      const [frame, pane] = parts;
+
+      hover(pane);
+      expect(darkened()).toEqual([true, true, false]);
+      hover();
+      expect(darkened()).toEqual([false, false, false]);
+
+      // a click always comes after hovering, which must not reset the selection later on
+      hover(pane);
+      mouse('mousedown');
+      mouse('mouseup', pane);
+      expect(darkened()).toEqual([true, true, false]);
+      // still the selected element
+      hover(frame);
+      hover();
+      expect(darkened()).toEqual([true, true, false]);
+    });
+
+    it('searches the element under the mouse only once the mouse rests', () => {
+      mouse('mousemove', parts[0]);
+      mouse('mousemove', parts[0]);
+      expect(pick).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(100);
+      expect(pick).toHaveBeenCalledOnce();
+    });
+
+    it('does not search while the camera is dragged', () => {
+      mouse('mousemove', parts[0]);
+      mouse('mousemove', parts[0], 1);
+      vi.advanceTimersByTime(100);
+
+      expect(pick).not.toHaveBeenCalled();
+    });
+
+    it('does not search anymore once the viewer is closed', () => {
+      mouse('mousemove', parts[0]);
+      fixture.destroy();
+      vi.advanceTimersByTime(100);
+
+      expect(pick).not.toHaveBeenCalled();
+    });
   });
 
   const renderer = () => (component as unknown as { tileset: () => Tiles3D }).tileset().tiles;
