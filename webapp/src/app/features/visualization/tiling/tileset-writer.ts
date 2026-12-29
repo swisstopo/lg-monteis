@@ -36,7 +36,7 @@ export function writeTileset(root: OctreeNode<IfcElement>, position: Vector3): T
 
   const rootTile = writeTile(root);
   const tileset = {
-    asset: { version: '1.0', generator: 'monteis-tiling-web' },
+    asset: { version: '1.1', generator: 'monteis-tiling-web' },
     geometricError: rootTile.geometricError,
     root: {
       ...rootTile,
