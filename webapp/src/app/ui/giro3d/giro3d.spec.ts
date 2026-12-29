@@ -173,6 +173,29 @@ describe('Giro3d', () => {
       expect(pick).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['the camera is dragged', 'mousemove', 1],
+      ['the mouse leaves the viewer', 'mouseleave', 0],
+    ])('removes the highlight but keeps the selection when %s', (_, type, buttons) => {
+      const [wall, , door] = parts;
+      hover(wall);
+      mouse('mousedown');
+      mouse('mouseup', wall);
+      hover(door);
+      expect(darkened()).toEqual([true, true, true]);
+
+      mouse(type, door, buttons);
+      expect(darkened()).toEqual([true, true, false]);
+    });
+
+    it('does not search anymore once the mouse has left the viewer', () => {
+      mouse('mousemove', parts[0]);
+      mouse('mouseleave');
+      vi.advanceTimersByTime(100);
+
+      expect(pick).not.toHaveBeenCalled();
+    });
+
     it('does not search anymore once the viewer is closed', () => {
       mouse('mousemove', parts[0]);
       fixture.destroy();

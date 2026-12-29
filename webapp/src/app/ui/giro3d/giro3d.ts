@@ -129,6 +129,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
 
   private hoverTimer?: ReturnType<typeof setTimeout>;
   private _mouseMoveEventListener: ((evt: MouseEvent) => void) | null = null;
+  private _mouseLeaveEventListener: (() => void) | null = null;
   private _mouseDownEventListener: ((evt: MouseEvent) => void) | null = null;
   private _mouseUpEventListener: ((evt: MouseEvent) => void) | null = null;
 
@@ -346,9 +347,16 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       clearTimeout(this.hoverTimer);
       // Picking takes up to 70 ms on the lab model, so not while the camera is dragged, and only
       // once the mouse rests.
-      if (event.buttons !== 0) return;
+      if (event.buttons !== 0) {
+        resetHighlight();
+        return;
+      }
       const coords = instance.eventToCanvasCoords(event, new Vector2());
       this.hoverTimer = setTimeout(() => highlightAt(coords), HOVER_DELAY_MS);
+    };
+    this._mouseLeaveEventListener = () => {
+      clearTimeout(this.hoverTimer);
+      resetHighlight();
     };
     this._mouseDownEventListener = () => (canPick = true);
     this._mouseUpEventListener = (event) => {
@@ -378,6 +386,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       }
     };
     instance.domElement.addEventListener('mousemove', this._mouseMoveEventListener);
+    instance.domElement.addEventListener('mouseleave', this._mouseLeaveEventListener);
     instance.domElement.addEventListener('mousedown', this._mouseDownEventListener);
     instance.domElement.addEventListener('mouseup', this._mouseUpEventListener);
   }
@@ -407,6 +416,9 @@ export class Giro3d implements AfterViewInit, OnDestroy {
   private removeEventListeners(instance: Instance) {
     if (this._mouseMoveEventListener != null) {
       instance.domElement.removeEventListener('mousemove', this._mouseMoveEventListener);
+    }
+    if (this._mouseLeaveEventListener != null) {
+      instance.domElement.removeEventListener('mouseleave', this._mouseLeaveEventListener);
     }
     if (this._mouseDownEventListener != null) {
       instance.domElement.removeEventListener('mousedown', this._mouseDownEventListener);
