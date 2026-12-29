@@ -16,8 +16,15 @@ interface Tile {
   children?: Tile[];
 }
 
-/** Writes the `tileset.json` describing the octree, and one `.glb` per leaf. */
-export function writeTileset(root: OctreeNode<IfcElement>, position: Vector3): TileFile[] {
+/**
+ * Writes the `tileset.json` describing the octree, and one `.glb` per leaf. The viewer reads the
+ * floor height from the `extras`, it is in the same axes as the position.
+ */
+export function writeTileset(
+  root: OctreeNode<IfcElement>,
+  position: Vector3,
+  floorHeight?: number,
+): TileFile[] {
   const tiles: TileFile[] = [];
 
   function writeTile({ bounds, elements, children }: OctreeNode<IfcElement>): Tile {
@@ -37,6 +44,7 @@ export function writeTileset(root: OctreeNode<IfcElement>, position: Vector3): T
   const rootTile = writeTile(root);
   const tileset = {
     asset: { version: '1.1', generator: 'monteis-tiling-web' },
+    extras: { floorHeight },
     geometricError: rootTile.geometricError,
     root: {
       ...rootTile,

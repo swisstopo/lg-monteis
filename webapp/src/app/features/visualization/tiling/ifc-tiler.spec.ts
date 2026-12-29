@@ -267,6 +267,22 @@ describe('tileIfcFile', () => {
     expect(center.z).toBeCloseTo(533, 3);
   });
 
+  it('stores the typical height of the gallery floors, for the grid of the viewer', async () => {
+    const gallery = (id: number, z: number) => `#${id}=IFCCARTESIANPOINT((10.,20.,${z}.));
+#${id + 1}=IFCAXIS2PLACEMENT3D(#${id},$,$);
+#${id + 2}=IFCLOCALPLACEMENT($,#${id + 1});
+#${id + 3}=IFCVIRTUALELEMENT('00000000000000000001${id}',$,'Gallery',$,$,#${id + 2},#81,$);`;
+    const floorHeight = async (extra?: string) => {
+      const worldPosition = { x: 2_579_370, y: 1_247_646, z: 520 };
+      const { files } = await tile(ifcFile({ extra }), { ...CONFIG, worldPosition });
+      return JSON.parse(new TextDecoder().decode(files[0].data)).extras.floorHeight;
+    };
+
+    const galleries = [gallery(100, 5), gallery(110, -40), gallery(120, 2)].join('\n');
+    expect(await floorHeight(galleries)).toBeCloseTo(522, 3);
+    expect(await floorHeight()).toBeUndefined();
+  });
+
   it('counts the elements that web-ifc could not triangulate, but not the openings', async () => {
     const { skippedCount } = await tile(ifcFile({ solids: [BROKEN, BROKEN] }));
 

@@ -474,11 +474,16 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       .add(bbox.getSize(tmpVec3).multiply(new Vector3(-2, -2, ratio)));
 
     const lookAt = bbox.getCenter(tmpVec3);
-    lookAt.z = bbox.min.z;
+    // written by our tiler, as the boreholes reach far below the floor
+    const floorHeight = tileset.tiles.rootTileset?.extras?.['floorHeight'];
+    lookAt.z = typeof floorHeight === 'number' ? floorHeight : bbox.min.z;
 
     this.placeCamera(instance, controls, position, lookAt);
 
-    const grid = new GridHelper(60, 10);
+    // 10 m cells, reaching beyond the whole site
+    const { x: width, y: depth } = bbox.getSize(new Vector3());
+    const cells = Math.ceil((Math.max(width, depth) * 1.2) / 10);
+    const grid = new GridHelper(cells * 10, cells);
     grid.rotateX(MathUtils.degToRad(90));
 
     grid.position.copy(lookAt);

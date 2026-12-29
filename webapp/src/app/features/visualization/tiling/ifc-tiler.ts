@@ -1,5 +1,6 @@
 import { Vector3, Vector3Like } from 'three';
 import { IfcAPI } from 'web-ifc';
+import { IfcElement } from './ifc-element';
 import { extractElements, ExtractionResult } from './ifc-extractor';
 import { buildOctree, OctreeConfig } from './octree';
 import { TileFile, toZUp, writeTileset } from './tileset-writer';
@@ -41,7 +42,24 @@ export async function tileIfcFile(
   onProgress?.('writing');
   const position = toZUp(origin);
   if (config.worldPosition && !isLv95(position)) position.add(config.worldPosition);
-  return { files: writeTileset(root, position), skippedCount: skippedExpressIds.length };
+  const floor = floorOf(elements);
+  const floorHeight = floor === undefined ? undefined : position.z + floor;
+  return {
+    files: writeTileset(root, position, floorHeight),
+    skippedCount: skippedExpressIds.length,
+  };
+}
+
+/**
+ * The typical height of the gallery floors, relative to the model's origin. The lab model has its
+ * galleries and niches as `IfcVirtualElement`s, and nothing else. Other models have no floor.
+ */
+function floorOf(elements: IfcElement[]): number | undefined {
+  const floors = elements
+    .filter(({ ifcType }) => ifcType === 'IfcVirtualElement')
+    .map(({ bounds }) => bounds.min.y)
+    .sort((a, b) => a - b);
+  return floors.at(floors.length / 2);
 }
 
 /**

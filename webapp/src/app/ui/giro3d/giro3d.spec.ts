@@ -2,7 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type Instance from '@giro3d/giro3d/core/Instance.js';
 import type Tiles3D from '@giro3d/giro3d/entities/Tiles3D.js';
 import { provideTranslateService } from '@ngx-translate/core';
-import { Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
+import { Box3, GridHelper, Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
+import type { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
 import { Giro3d } from './giro3d';
 import { TilesFetch } from './tiles-fetch-plugin';
@@ -203,6 +204,33 @@ describe('Giro3d', () => {
 
       expect(pick).not.toHaveBeenCalled();
     });
+  });
+
+  it.each([
+    ['on the gallery floor', { floorHeight: 512 }, 512],
+    ['below a model without a known floor', undefined, 440],
+  ])('puts the grid %s, reaching beyond the whole site', async (_, extras, expected) => {
+    const box = [0, 0, 500, 100, 0, 0, 0, 200, 0, 0, 0, 60];
+    const tileset = { ...TILESET, extras, root: { ...TILESET.root, boundingVolume: { box } } };
+    fetchTiles.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(tileset))));
+    fixture.componentRef.setInput('tilesetUrl', OTHER_TILESET_URL);
+
+    const { instance, controls } = component as unknown as {
+      instance: () => Instance;
+      controls: () => MapControls;
+    };
+    // the camera rotates around the same point
+    await vi.waitFor(() => expect(controls().target.z).toBeCloseTo(expected));
+    const grids: GridHelper[] = [];
+    instance().scene.traverse((object) => {
+      if (object instanceof GridHelper) grids.push(object);
+    });
+    expect(grids).toHaveLength(1);
+    const { min, max } = new Box3().setFromObject(grids[0]);
+    expect(min.z).toBeCloseTo(expected);
+    expect(max.z).toBeCloseTo(expected);
+    expect(min.x).toBeLessThan(-200);
+    expect(max.y).toBeGreaterThan(200);
   });
 
   const renderer = () => (component as unknown as { tileset: () => Tiles3D }).tileset().tiles;
