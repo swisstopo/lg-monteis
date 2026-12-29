@@ -12,7 +12,7 @@ export interface MeshGeometry {
 /** One single-coloured piece of an element. */
 export interface MeshPart {
   geometry: MeshGeometry;
-  /** Places the geometry, Y-up and relative to the model's origin. Never skewed. */
+  /** Places the geometry, Y-up and relative to the model's origin. Never skewed or mirrored. */
   transform: Matrix4;
   /** RGBA, 0 to 1. */
   color: [number, number, number, number];

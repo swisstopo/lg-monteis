@@ -1,5 +1,7 @@
-import { Box3, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three';
+import { Box3, Mesh, MeshStandardMaterial, Object3D, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { IfcAPI } from 'web-ifc';
+import { extractElements } from './ifc-extractor';
 import { tileIfcFile, TilingConfig } from './ifc-tiler';
 
 const CONFIG: TilingConfig = { maxElementsPerTile: 50, maxDepth: 8 };
@@ -183,6 +185,31 @@ describe('tileIfcFile', () => {
     expect(size.z).toBeCloseTo(3 * Math.SQRT2, 4);
   });
 
+  it.each([
+    ['mirrored', 'IFCCARTESIANTRANSFORMATIONOPERATOR3D(#90,$,#10,$,$)'],
+    ['mirrored and scaled', 'IFCCARTESIANTRANSFORMATIONOPERATOR3DNONUNIFORM(#90,$,#10,3.,$,2.,1.)'],
+    ['mirrored and skewed', 'IFCCARTESIANTRANSFORMATIONOPERATOR3D(#90,#91,#10,$,$)'],
+  ])('keeps the outside of a %s part outside', async (_, operator) => {
+    const directions = '#90=IFCDIRECTION((-1.,0.,0.));\n#91=IFCDIRECTION((0.3,1.,0.));';
+    const { files } = await tile(ifcFile({ extra: `${directions}\n${mappedWalls(operator)}` }));
+
+    const wall = (await meshesOf(files[1].data)).find((m) => nameOf(m) === 'Mapped 0')!;
+    wall.updateMatrixWorld(true);
+    const top = new Box3().setFromObject(wall).getCenter(new Vector3());
+    top.y += 3;
+    // from 1 m above, slightly off the edge between the two triangles of the top
+    const from = top.clone().add(new Vector3(0.1, 1, 0));
+    const [hit] = new Raycaster(from, new Vector3(0, -1, 0)).intersectObject(wall);
+
+    // a wrongly oriented top is looked through, down to the bottom at 7 m
+    expect(hit.distance).toBeCloseTo(1, 4);
+    const normal = new Vector3().fromBufferAttribute(
+      wall.geometry.getAttribute('normal'),
+      hit.face!.a,
+    );
+    expect(normal.dot(hit.face!.normal)).toBeCloseTo(1, 4);
+  });
+
   it('writes one file per leaf', async () => {
     const { files, root } = await tile(ifcFile({ wallAt: '50.,20.,30.' }), {
       ...CONFIG,
@@ -227,6 +254,25 @@ describe('tileIfcFile', () => {
     const { skippedCount } = await tile(ifcFile({ solids: [BROKEN, BROKEN] }));
 
     expect(skippedCount).toBe(1);
+  });
+
+  it('counts an unreadable element, and still converts the others', async () => {
+    const { files, skippedCount } = await tile(ifcFile({ extra: '#99=IFCWALL();' }));
+
+    expect(skippedCount).toBe(1);
+    expect((await meshesOf(files[1].data)).map(nameOf)).toContain('Wall');
+  });
+
+  it('gets copies from web-ifc, as its memory is reused for the next geometry', async () => {
+    const api = new IfcAPI();
+    api.SetWasmPath('/node_modules/web-ifc/', true);
+    await api.Init(undefined, true);
+    const { elements } = extractElements(api, api.OpenModel(ifcFile()));
+
+    const { vertices, indices } = elements[0].parts[0].geometry;
+    // a view would have the whole WASM memory as its buffer
+    expect(vertices.buffer.byteLength).toBe(vertices.byteLength);
+    expect(indices.buffer.byteLength).toBe(indices.byteLength);
   });
 
   it('fails on a file without any elements', async () => {

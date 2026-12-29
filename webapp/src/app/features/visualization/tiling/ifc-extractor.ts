@@ -37,8 +37,9 @@ export function extractElements(api: IfcAPI, modelID: number): ExtractionResult 
 
     const { x, y, z, w } = placed.color;
     return {
-      // a glTF node can move, rotate and scale, but not skew
-      ...(isSkewed(transform)
+      // a glTF node cannot skew, and for a mirrored one web-ifc already turned the triangles
+      // around, which a glTF viewer would do again
+      ...(isSkewed(transform) || transform.determinant() < 0
         ? { geometry: applyTransform(geometry, transform), transform: new Matrix4() }
         : { geometry, transform }),
       color: [x, y, z, w],
@@ -81,7 +82,14 @@ function shapedElementIds(api: IfcAPI, modelID: number): Set<number> {
   const cutOuts = new Set(api.GetLineIDsWithType(modelID, IFCFEATUREELEMENTSUBTRACTION, true));
   const ids = new Set<number>();
   for (const id of api.GetLineIDsWithType(modelID, IFCELEMENT, true)) {
-    if (!cutOuts.has(id) && api.GetLine(modelID, id).Representation) ids.add(id);
+    if (cutOuts.has(id)) continue;
+    try {
+      if (api.GetLine(modelID, id).Representation) ids.add(id);
+    } catch (error) {
+      // one unreadable line must not stop the whole file
+      ids.add(id);
+      console.warn(`IFC element ${id} could not be read`, error);
+    }
   }
   return ids;
 }
@@ -97,7 +105,7 @@ function geometryReader(
   return (geometryExpressID) => {
     const geometry = api.GetGeometry(modelID, geometryExpressID);
     try {
-      // views on WASM memory, only valid until the geometry is deleted
+      // copies, so they stay valid after the geometry is deleted
       const vertices = api.GetVertexArray(geometry.GetVertexData(), geometry.GetVertexDataSize());
       const indices = api.GetIndexArray(geometry.GetIndexData(), geometry.GetIndexDataSize());
       if (vertices.length === 0 || indices.length === 0) return null;
@@ -108,7 +116,7 @@ function geometryReader(
         (variant) => isEqual(variant.indices, indices) && isEqual(variant.vertices, vertices),
       );
       if (!shared) {
-        shared = { vertices: vertices.slice(), indices: indices.slice() };
+        shared = { vertices, indices };
         variants.push(shared);
       }
       return shared;
