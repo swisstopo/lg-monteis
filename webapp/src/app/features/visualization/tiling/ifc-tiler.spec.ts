@@ -16,7 +16,7 @@ function ifcFile({
   wallAt = at,
   solids = [BOX, BOX],
   extra = '',
-} = {}): Uint8Array {
+}: { at?: string; wallAt?: string; solids?: string[]; extra?: string } = {}): Uint8Array {
   return new TextEncoder().encode(`ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION((''),'2;1');
@@ -248,6 +248,23 @@ describe('tileIfcFile', () => {
     expect(center.x).toBeCloseTo(2_579_380.123, 4);
     expect(center.y).toBeCloseTo(1_247_666, 4);
     expect(box[3]).toBeCloseTo(1, 4);
+  });
+
+  it('recognizes a model in LV95 that uses millimetres', async () => {
+    const solid = 'IFCEXTRUDEDAREASOLID(#20,#11,#12,6000.)';
+    const ifc = ifcFile({ at: '2579380000.,1247656000.,530000.', solids: [solid, solid] });
+    const inMillimetres = new TextDecoder()
+      .decode(ifc)
+      .replace('.LENGTHUNIT.,$,', '.LENGTHUNIT.,.MILLI.,');
+    const worldPosition = { x: 2_579_370, y: 1_247_646, z: 520 };
+    const { center } = await tile(new TextEncoder().encode(inMillimetres), {
+      ...CONFIG,
+      worldPosition,
+    });
+
+    expect(center.x).toBeCloseTo(2_579_380, 3);
+    expect(center.y).toBeCloseTo(1_247_656, 3);
+    expect(center.z).toBeCloseTo(533, 3);
   });
 
   it('counts the elements that web-ifc could not triangulate, but not the openings', async () => {
