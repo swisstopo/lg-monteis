@@ -119,18 +119,6 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       let cancelled = false;
       let grid: GridHelper | undefined;
 
-      // If the tileset comes from an ifc converted with py3dtiles, hide some elements
-      // that don't bring visual value
-      const hideIfcSpaces = (event: { obj: Object3D }) => {
-        event.obj.traverse((obj) => {
-          if (obj.userData?.['ifcType'] === 'IfcSpace') {
-            obj.visible = false;
-            instance.notifyChange();
-          }
-        });
-      };
-      tileset.addEventListener('object-created', hideIfcSpaces);
-
       instance
         .add(tileset)
         .then(() => {
@@ -147,7 +135,6 @@ export class Giro3d implements AfterViewInit, OnDestroy {
 
       onCleanup(() => {
         cancelled = true;
-        tileset.removeEventListener('object-created', hideIfcSpaces);
         if (grid) instance.remove(grid);
         instance.remove(tileset);
       });
