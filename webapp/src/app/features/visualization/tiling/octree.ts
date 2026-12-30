@@ -14,6 +14,31 @@ export interface OctreeNode<T> {
   children: OctreeNode<T>[];
 }
 
+/** Smallest size in meters of the elements in each group, measured on the lab model. */
+const SIZE_GROUPS = [8, 2, 0];
+
+/**
+ * An octree per group of similarly sized elements, so that the viewer can leave out the tiles with
+ * small elements from far away. Repeated shapes also share more tiles, as they have the same size.
+ */
+export function buildOctreePerSize<T extends { bounds: Box3 }>(
+  elements: T[],
+  config: OctreeConfig,
+): OctreeNode<T> {
+  const children = SIZE_GROUPS.map((min, i) => {
+    const max = SIZE_GROUPS[i - 1] ?? Infinity;
+    return elements.filter(({ bounds }) => sizeOf(bounds) >= min && sizeOf(bounds) < max);
+  })
+    .filter((group) => group.length > 0)
+    .map((group) => buildOctree(group, config));
+  const bounds = children.reduce((box, child) => box.union(child.bounds), new Box3());
+  return { bounds, elements: [], children };
+}
+
+export function sizeOf(bounds: Box3): number {
+  return bounds.getSize(new Vector3()).length();
+}
+
 /** Splits at the center of the bounding box, each element goes whole to the octant of its center. */
 export function buildOctree<T extends { bounds: Box3 }>(
   elements: T[],

@@ -106,9 +106,12 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       url: this.tilesetUrl().toString(),
       // Giro3d's own fetch plugin would win over ours if not disabled.
       enableFetchPlugin: false,
+      // In pixels, our tiler uses the size of the largest element in a tile as its error. So tiles
+      // with only smaller elements are not loaded.
+      errorTarget: 12,
     });
-    // Once full, the cache silently refuses the tiles still missing in the view. The default of
-    // 0.4 GB is less than one lab model (0.57 GB).
+    // Once full, the cache silently refuses the tiles still missing in the view. The default is
+    // 0.4 GB, but lab models uploaded before the tiler grouped by size have 0.57 GB in view.
     // shortcut: holds up to 2 GB in view, use coarser tiles for the distance beyond that
     tileset.tiles.lruCache.minBytesSize = 1.5 * GIGABYTE;
     tileset.tiles.lruCache.maxBytesSize = 2 * GIGABYTE;

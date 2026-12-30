@@ -1,7 +1,7 @@
 import { Box3, Vector3 } from 'three';
 import { writeGlb } from './gltf-writer';
 import { IfcElement } from './ifc-element';
-import { OctreeNode } from './octree';
+import { OctreeNode, sizeOf } from './octree';
 
 export interface TileFile {
   name: string;
@@ -25,20 +25,26 @@ export function writeTileset(
   position: Vector3,
   floorHeight?: number,
 ): TileFile[] {
-  const tiles: TileFile[] = [];
+  const files: TileFile[] = [];
 
   function writeTile({ bounds, elements, children }: OctreeNode<IfcElement>): Tile {
-    const tile: Tile = {
-      boundingVolume: { box: toZUpBox(bounds) },
-      // leaves show full detail, the other nodes are empty and miss everything they contain
-      geometricError: children.length === 0 ? 0 : bounds.getSize(new Vector3()).length(),
-      refine: 'ADD',
-    };
-    if (children.length > 0) return { ...tile, children: children.map(writeTile) };
+    const boundingVolume = { box: toZUpBox(bounds) };
+    if (children.length > 0) {
+      const tiles = children.map(writeTile);
+      const geometricError = Math.max(...tiles.map((tile) => tile.geometricError));
+      return { boundingVolume, geometricError, refine: 'ADD', children: tiles };
+    }
 
-    const uri = `tile_${tiles.length}.glb`;
-    tiles.push({ name: uri, data: writeGlb(elements) });
-    return { ...tile, content: { uri } };
+    const uri = `tile_${files.length}.glb`;
+    files.push({ name: uri, data: writeGlb(elements) });
+    // The viewer loads the children of a tile whose error is large enough on the screen. So the
+    // content needs a parent of its own, with the size of the largest element as the error.
+    return {
+      boundingVolume,
+      geometricError: Math.max(...elements.map((element) => sizeOf(element.bounds))),
+      refine: 'ADD',
+      children: [{ boundingVolume, geometricError: 0, refine: 'ADD', content: { uri } }],
+    };
   }
 
   const rootTile = writeTile(root);
@@ -52,7 +58,7 @@ export function writeTileset(
     },
   };
   const data = new TextEncoder().encode(JSON.stringify(tileset)).buffer;
-  return [{ name: 'tileset.json', data }, ...tiles];
+  return [{ name: 'tileset.json', data }, ...files];
 }
 
 /** 3D Tiles is Z-up while glTF content is Y-up: x'=x, y'=-z, z'=y. */

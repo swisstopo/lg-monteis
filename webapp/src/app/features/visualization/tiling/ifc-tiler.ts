@@ -2,7 +2,7 @@ import { Vector3, Vector3Like } from 'three';
 import { IfcAPI } from 'web-ifc';
 import { IfcElement } from './ifc-element';
 import { extractElements, ExtractionResult } from './ifc-extractor';
-import { buildOctree, OctreeConfig } from './octree';
+import { buildOctreePerSize, OctreeConfig } from './octree';
 import { TileFile, toZUp, writeTileset } from './tileset-writer';
 
 export type TilingProgressPhase = 'parsing' | 'triangulating' | 'partitioning' | 'writing';
@@ -37,7 +37,7 @@ export async function tileIfcFile(
   }
 
   onProgress?.('partitioning');
-  const root = buildOctree(elements, config);
+  const root = buildOctreePerSize(elements, config);
 
   onProgress?.('writing');
   const position = toZUp(origin);

@@ -1,5 +1,5 @@
 import { Box3, Vector3 } from 'three';
-import { buildOctree, OctreeNode } from './octree';
+import { buildOctree, buildOctreePerSize, OctreeNode } from './octree';
 
 interface Item {
   bounds: Box3;
@@ -49,5 +49,22 @@ describe('buildOctree', () => {
     const same = [itemAt(1, 1, 1), itemAt(1, 1, 1)];
 
     expect(buildOctree(same, { maxElementsPerTile: 1, maxDepth: 8 }).elements).toEqual(same);
+  });
+});
+
+describe('buildOctreePerSize', () => {
+  const bar = (size: number): Item => ({
+    bounds: new Box3().setFromCenterAndSize(new Vector3(size, 0, 0), new Vector3(size, 0, 0)),
+  });
+
+  it('separates large, medium and small elements, even if they would fit in one leaf', () => {
+    const [large, limit, medium, small, flat] = [100, 8, 7.9, 1.9, 0].map(bar);
+    const root = buildOctreePerSize([small, large, flat, medium, limit], {
+      maxElementsPerTile: 50,
+      maxDepth: 8,
+    });
+
+    expect(leavesOf(root)).toEqual([[large, limit], [medium], [small, flat]]);
+    expect(root.bounds).toEqual(new Box3(new Vector3(0, 0, 0), new Vector3(150, 0, 0)));
   });
 });

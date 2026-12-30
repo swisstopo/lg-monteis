@@ -210,18 +210,23 @@ describe('tileIfcFile', () => {
     expect(normal.dot(hit.face!.normal)).toBeCloseTo(1, 4);
   });
 
-  it('writes one file per leaf', async () => {
-    const { files, root } = await tile(ifcFile({ wallAt: '50.,20.,30.' }), {
-      ...CONFIG,
-      maxElementsPerTile: 1,
-    });
+  it('writes one file per leaf, below a tile with the size of its largest element', async () => {
+    // a window of 7.5 m, and a wall that is twice as large
+    const large = mappedWalls('IFCCARTESIANTRANSFORMATIONOPERATOR3D($,$,#10,2.,$)');
+    const { files, root } = await tile(ifcFile({ extra: large }));
 
     expect(files.map((file) => file.name)).toEqual(['tileset.json', 'tile_0.glb', 'tile_1.glb']);
-    expect(root.content).toBeUndefined();
-    expect(root.children.map((child: { content: object }) => child.content)).toEqual([
-      { uri: 'tile_0.glb' },
-      { uri: 'tile_1.glb' },
+    const [group, otherGroup] = root.children;
+    const size = Math.hypot(2, 4, 6);
+    expect(root.geometricError).toBeCloseTo(2 * size, 4);
+    expect(group.geometricError).toBeCloseTo(2 * size, 4);
+    expect(otherGroup.geometricError).toBeCloseTo(size, 4);
+    // the viewer would always load a content in the group itself
+    expect(group.content).toBeUndefined();
+    expect(group.children).toEqual([
+      expect.objectContaining({ geometricError: 0, content: { uri: 'tile_0.glb' } }),
     ]);
+    expect(otherGroup.children[0].content).toEqual({ uri: 'tile_1.glb' });
   });
 
   it('describes the bounds in the Z-up axes of 3D Tiles', async () => {
