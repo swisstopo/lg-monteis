@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type Instance from '@giro3d/giro3d/core/Instance.js';
 import type Tiles3D from '@giro3d/giro3d/entities/Tiles3D.js';
 import { provideTranslateService } from '@ngx-translate/core';
-import { Box3, GridHelper, Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
+import { Box3, GridHelper, Group, Mesh, MeshLambertMaterial, Raycaster, Vector3 } from 'three';
 import type { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
 import { Giro3d } from './giro3d';
@@ -231,6 +231,10 @@ describe('Giro3d', () => {
     expect(max.z).toBeCloseTo(expected);
     expect(min.x).toBeLessThan(-200);
     expect(max.y).toBeGreaterThan(200);
+
+    // picking would find the grid instead of the objects behind it
+    const down = new Raycaster(new Vector3(0, 0, expected + 10), new Vector3(0, 0, -1));
+    expect(down.intersectObject(grids[0])).toEqual([]);
   });
 
   const renderer = () => (component as unknown as { tileset: () => Tiles3D }).tileset().tiles;

@@ -488,6 +488,8 @@ export class Giro3d implements AfterViewInit, OnDestroy {
     const cells = Math.ceil((Math.max(width, depth) * 1.2) / 10);
     const grid = new GridHelper(cells * 10, cells);
     grid.rotateX(MathUtils.degToRad(90));
+    // Picking would find its lines from up to 1 m away, instead of the objects behind them.
+    grid.raycast = () => undefined;
 
     grid.position.copy(lookAt);
 
