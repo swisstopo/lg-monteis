@@ -139,7 +139,9 @@ public class TilesetService {
     }
   }
 
-  /** The webapp writes the plain file names as the {@code uri}s, and at least one of them. */
+  /**
+   * The webapp writes the plain file names as the {@code uri}s, and at least one of them.
+   */
   private List<String> readTileUris(MultipartFile tileset) {
     List<String> uris = new ArrayList<>();
     try (InputStream in = tileset.getInputStream()) {
@@ -163,9 +165,9 @@ public class TilesetService {
   }
 
   /**
-   * Browsers cache the files of a tileset by its id, so no id may ever come back. A plain counter
-   * would start again after the storage was emptied, hence the minutes since 1970. A failed upload
-   * leaves files behind without becoming the current tileset, so its id counts as used as well.
+   * Browsers cache tiles by id. Use an id above all stored tilesets,
+   * including incomplete uploads. Minutes since 1970 also reduce the
+   * risk of reusing an id after the storage has been emptied.
    */
   private int nextId(OptionalInt previousId) {
     int minutes = (int) TimeUnit.MILLISECONDS.toMinutes(clock.millis());
