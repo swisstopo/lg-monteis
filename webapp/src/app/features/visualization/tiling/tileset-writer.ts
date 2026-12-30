@@ -27,10 +27,16 @@ export function writeTileset(
 ): TileFile[] {
   const files: TileFile[] = [];
 
-  function writeTile({ bounds, elements, children }: OctreeNode<IfcElement>): Tile {
+  // The largest elements get the size of the site as the error, so that the viewer always shows
+  // them. It would show nothing at all if they are tiny compared to the site.
+  const [largestElements] = root.children;
+
+  function writeTile({ bounds, elements, children }: OctreeNode<IfcElement>, minError = 0): Tile {
     const boundingVolume = { box: toZUpBox(bounds) };
     if (children.length > 0) {
-      const tiles = children.map(writeTile);
+      const tiles = children.map((child) =>
+        writeTile(child, child === largestElements ? sizeOf(root.bounds) : minError),
+      );
       const geometricError = Math.max(...tiles.map((tile) => tile.geometricError));
       return { boundingVolume, geometricError, refine: 'ADD', children: tiles };
     }
@@ -41,7 +47,7 @@ export function writeTileset(
     // content needs a parent of its own, with the size of the largest element as the error.
     return {
       boundingVolume,
-      geometricError: Math.max(...elements.map((element) => sizeOf(element.bounds))),
+      geometricError: Math.max(minError, ...elements.map((element) => sizeOf(element.bounds))),
       refine: 'ADD',
       children: [{ boundingVolume, geometricError: 0, refine: 'ADD', content: { uri } }],
     };

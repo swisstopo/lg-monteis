@@ -1,4 +1,13 @@
-import { Box3, Mesh, MeshStandardMaterial, Object3D, Raycaster, Vector3 } from 'three';
+import Tiles3D from '@giro3d/giro3d/entities/Tiles3D.js';
+import {
+  Box3,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  PerspectiveCamera,
+  Raycaster,
+  Vector3,
+} from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { IfcAPI } from 'web-ifc';
 import { extractElements } from './ifc-extractor';
@@ -227,6 +236,60 @@ describe('tileIfcFile', () => {
       expect.objectContaining({ geometricError: 0, content: { uri: 'tile_0.glb' } }),
     ]);
     expect(otherGroup.children[0].content).toEqual({ uri: 'tile_1.glb' });
+  });
+
+  describe('loaded by the viewer', () => {
+    /** Loads the tiles like the viewer. `updateUntil` moves the camera and waits for a file. */
+    function load({ files, center }: Awaited<ReturnType<typeof tile>>, height: number) {
+      const requested: string[] = [];
+      const { tiles } = new Tiles3D({ url: 'http://x/tileset.json', errorTarget: 12 });
+      tiles.registerPlugin({
+        priority: -Infinity,
+        fetchData: (url: string) => {
+          const name = url.split('/').at(-1)!;
+          requested.push(name);
+          return Promise.resolve(new Response(files.find((file) => file.name === name)!.data));
+        },
+      });
+      const camera = new PerspectiveCamera(30, 16 / 9, 0.1, 100_000);
+      camera.up.set(0, 0, 1);
+      tiles.setCamera(camera);
+      tiles.setResolution(camera, (height * 16) / 9, height);
+      onTestFinished(() => tiles.dispose());
+
+      const updateUntil = async (offset: Vector3, name: string) => {
+        camera.position.copy(center).add(offset);
+        camera.lookAt(center);
+        camera.updateMatrixWorld();
+        await vi.waitFor(() => {
+          tiles.update();
+          expect(requested).toContain(name);
+        });
+      };
+      return { requested, updateUntil };
+    }
+
+    it('shows the largest elements from the start, even if they are tiny', async () => {
+      // two elements of 7.5 m, 1 km apart
+      const tileset = await tile(ifcFile({ wallAt: '1010.,20.,30.' }));
+      const { box } = tileset;
+      const size = new Vector3(box[3], box[7], box[11]).multiplyScalar(2);
+      const start = size.clone().multiply(new Vector3(-2, -2, size.x / size.z));
+
+      // in a small window, where everything has fewer pixels
+      await load(tileset, 360).updateUntil(start, 'tile_0.glb');
+    });
+
+    it('shows small elements only when they are close', async () => {
+      // a wall of 15 m, and a window of 7.5 m
+      const large = mappedWalls('IFCCARTESIANTRANSFORMATIONOPERATOR3D($,$,#10,2.,$)');
+      const { requested, updateUntil } = load(await tile(ifcFile({ extra: large })), 1080);
+
+      await updateUntil(new Vector3(0, -2000, 0), 'tile_0.glb');
+      expect(requested).toEqual(['tileset.json', 'tile_0.glb']);
+
+      await updateUntil(new Vector3(0, -200, 0), 'tile_1.glb');
+    });
   });
 
   it('describes the bounds in the Z-up axes of 3D Tiles', async () => {
