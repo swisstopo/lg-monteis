@@ -78,9 +78,14 @@ The IFC tiler can be tested without the web application:
 
 ```
 # use this once to transpile the code
-pnpm build-tiler
-# execute the tiler, this will display the help
-pnpm run-tiler
+pnpm build-tiler-cli
+
+# Display available options
+pnpm run-tiler --help
+
+# Convert a locally positioned IFC model
+pnpm run-tiler model.ifc output \
+--worldPosition "[2579370, 1247646, 520]"
 ```
 
 ## Additional Resources

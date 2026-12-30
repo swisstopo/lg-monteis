@@ -3,12 +3,12 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { basename, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { Vector3 } from 'three';
 import {
   tileIfcFile,
   TilingConfig,
   TilingProgressPhase,
-} from '../app/features/visualization/tiling/ifc-tiler';
+} from '@features/visualization/tiling/ifc-tiler';
+import { Vector3 } from 'three';
 
 const DEFAULT_MAX_ELEMENTS_PER_TILE = 50;
 const DEFAULT_MAX_DEPTH = 8;
@@ -61,18 +61,14 @@ function parsePositiveInt(name: string, raw: string | undefined, fallback: numbe
 }
 
 function parseWorldPosition(raw: string): Vector3 {
-  if (raw === undefined) {
-    throw new Error('Missing required option --world-position, e.g. "[1, 2, 3]"');
-  }
-
   // Strip the surrounding brackets if present
   const match = raw.trim().match(/^\[(.*)\]$/);
   const inner = match ? match[1] : raw;
 
-  const parts = inner.split(',').map((s) => Number.parseFloat(s.trim()));
+  const parts = inner.split(',').map((s) => (s.trim() ? Number(s) : Number.NaN));
 
   if (parts.length !== 3 || parts.some((p) => !Number.isFinite(p))) {
-    throw new Error(`--world-position must contain exactly 3 finite floats, got "${raw}"`);
+    fail(`--worldPosition must be 3 numbers, got '${raw}'`);
   }
 
   return new Vector3().fromArray(parts);
