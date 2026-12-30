@@ -50,6 +50,7 @@ class TilesetServiceTest {
   void setUp() {
     given(lockProvider.lock(any())).willReturn(Optional.of(lock));
     given(storage.loadCurrentId()).willReturn(OptionalInt.empty());
+    given(storage.loadHighestId()).willReturn(OptionalInt.empty());
   }
 
   @Test
@@ -114,6 +115,21 @@ class TilesetServiceTest {
     // then
     verify(storage).storeCurrentId(newId);
     verify(storage).deleteOlderThan(previousId);
+  }
+
+  @Test
+  void should_not_reuse_the_id_of_a_failed_upload() {
+    // given
+    given(storage.loadCurrentId()).willReturn(OptionalInt.of(MINUTES - 1));
+    given(storage.loadHighestId()).willReturn(OptionalInt.of(MINUTES));
+
+    // when
+    service.store(List.of(TILESET));
+
+    // then
+    verify(storage).store(eq(MINUTES + 1), any(), any());
+    verify(storage).storeCurrentId(MINUTES + 1);
+    verify(storage).deleteOlderThan(MINUTES - 1);
   }
 
   @Test

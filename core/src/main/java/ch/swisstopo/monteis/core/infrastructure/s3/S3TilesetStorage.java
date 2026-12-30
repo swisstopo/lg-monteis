@@ -54,6 +54,17 @@ public class S3TilesetStorage implements TilesetStorage {
   }
 
   @Override
+  public OptionalInt loadHighestId() {
+    // with the delimiter S3 lists each tileset once instead of all its files
+    ListObjectsV2Request request =
+        ListObjectsV2Request.builder().bucket(bucket).prefix(keyPrefix).delimiter("/").build();
+    return s3.listObjectsV2Paginator(request).commonPrefixes().stream()
+        .map(tileset -> tilesetIdOf(tileset.prefix()))
+        .flatMapToInt(OptionalInt::stream)
+        .max();
+  }
+
+  @Override
   public void store(int tilesetId, DocumentMetadata metadata, InputStream content) {
     PutObjectRequest request =
         PutObjectRequest.builder()
@@ -101,10 +112,16 @@ public class S3TilesetStorage implements TilesetStorage {
   }
 
   private boolean isOlderThan(int tilesetId, String key) {
+    OptionalInt id = tilesetIdOf(key);
+    return id.isPresent() && id.getAsInt() < tilesetId;
+  }
+
+  /** Empty if the key does not belong to a tileset, above all for the current id. */
+  private OptionalInt tilesetIdOf(String key) {
     String path = key.substring(keyPrefix.length());
-    // anything else is not the file of a tileset, above all the current id
-    return path.matches("\\d{1,9}/.+")
-        && Integer.parseInt(path.substring(0, path.indexOf('/'))) < tilesetId;
+    return path.matches("\\d{1,9}/.*")
+        ? OptionalInt.of(Integer.parseInt(path.substring(0, path.indexOf('/'))))
+        : OptionalInt.empty();
   }
 
   private GetObjectRequest getRequest(String key) {

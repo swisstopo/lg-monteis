@@ -116,11 +116,13 @@ public class TilesetService {
 
   /**
    * Browsers cache the files of a tileset by its id, so no id may ever come back. A plain counter
-   * would start again after the storage was emptied, hence the minutes since 1970.
+   * would start again after the storage was emptied, hence the minutes since 1970. A failed upload
+   * leaves files behind without becoming the current tileset, so its id counts as used as well.
    */
   private int nextId(OptionalInt previousId) {
     int minutes = (int) TimeUnit.MILLISECONDS.toMinutes(clock.millis());
-    return Math.max(minutes, previousId.orElse(0) + 1);
+    int highestUsedId = Math.max(previousId.orElse(0), storage.loadHighestId().orElse(0));
+    return Math.max(minutes, highestUsedId + 1);
   }
 
   private String storeFile(int tilesetId, MultipartFile file) {

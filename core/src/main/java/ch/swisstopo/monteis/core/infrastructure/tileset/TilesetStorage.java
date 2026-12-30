@@ -14,6 +14,9 @@ public interface TilesetStorage {
 
   void storeCurrentId(int tilesetId);
 
+  /** The highest id that has files, also those of a failed upload. Empty if there are none. */
+  OptionalInt loadHighestId();
+
   /**
    * Stores {@code content}, which must be exactly {@link DocumentMetadata#sizeBytes()} long. The
    * length goes to the storage up front, the stream is not buffered to count it.

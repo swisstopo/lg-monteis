@@ -89,6 +89,16 @@ class S3TilesetStorageIT {
   }
 
   @Test
+  void should_find_the_highest_id_that_has_files() {
+    // given: 200 sorts before 99 in S3
+    store(99, "tileset.json", new byte[] {1});
+    store(200, "tile_0.glb", new byte[] {1});
+
+    // when / then
+    assertEquals(OptionalInt.of(200), storage.loadHighestId());
+  }
+
+  @Test
   void should_delete_only_older_tilesets() {
     // given: 10 sorts before 9 in S3
     for (int id : new int[] {8, 9, 10, 100}) {
