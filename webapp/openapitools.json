@@ -3,6 +3,7 @@
   "spaces": 2,
   "generator-cli": {
     "version": "7.14.0",
+    "storageDir": "~/.openapi-generator",
     "generators": {
       "angular-api": {
         "generatorName": "typescript-angular",

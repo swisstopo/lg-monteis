@@ -68,8 +68,7 @@ jobs:
         run: mvn -T 2C install -DskipTests -Dopenapi.codegen.skip=false
 
       - name: "[GENERATE]: Generate API Client"
-        working-directory: webapp
-        run: pnpm exec openapi-generator-cli generate -g typescript-angular -i ../core/target/openapi/openapi.json -o src/app/core/generated
+        uses: ./.github/actions/generate-webapp-api
 
       - name: "[BUILD]: Build Angular App"
         working-directory: webapp
