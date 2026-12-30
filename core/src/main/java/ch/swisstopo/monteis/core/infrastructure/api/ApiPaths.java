@@ -40,9 +40,9 @@ public final class ApiPaths {
   public static final String FULCRUM_SYNC = "/api/fulcrum-sync";
   public static final String FULCRUM_SENSOR = "/api/fulcrum/sensors/{fulcrumId}";
 
-  public static final String TILES = "/api/tiles";
-  public static final String TILES_CONTENT = "{tileId}";
-  public static final String TILESET_CONTENT = "tileset.json";
+  public static final String TILESETS = "/api/tilesets";
+  public static final String CURRENT_TILESET = TILESETS + "/current";
+  public static final String TILESET_FILE = TILESETS + "/{tilesetId}/{fileName}";
 
   private ApiPaths() {}
 }

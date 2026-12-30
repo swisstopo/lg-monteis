@@ -10,6 +10,7 @@ import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumAuthenticationExc
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumDisabledException;
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumSensorNotFoundException;
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumSyncAlreadyRunningException;
+import ch.swisstopo.monteis.core.infrastructure.tileset.TilesetUploadAlreadyRunningException;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.UserDirectoryDeniedException;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.UserDirectoryUnavailableException;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -216,6 +217,17 @@ public class GlobalErrorControllerAdvice extends ResponseEntityExceptionHandler 
   public ResponseEntity<ErrorDto> handleFulcrumSyncAlreadyRunning(
       FulcrumSyncAlreadyRunningException e) {
     ErrorDto payload = ErrorDto.global(FulcrumSyncAlreadyRunningException.MESSAGE_KEY, Map.of());
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(payload);
+  }
+
+  @ExceptionHandler(TilesetUploadAlreadyRunningException.class)
+  @ApiResponse(
+      responseCode = "409",
+      description = "A tileset upload is already running, on this or another pod.",
+      content = @Content(schema = @Schema(implementation = ErrorDto.class)))
+  public ResponseEntity<ErrorDto> handleTilesetUploadAlreadyRunning(
+      TilesetUploadAlreadyRunningException e) {
+    ErrorDto payload = ErrorDto.global(TilesetUploadAlreadyRunningException.MESSAGE_KEY, Map.of());
     return ResponseEntity.status(HttpStatus.CONFLICT).body(payload);
   }
 

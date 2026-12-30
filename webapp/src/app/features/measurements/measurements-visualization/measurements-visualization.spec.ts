@@ -26,38 +26,60 @@ describe('MeasurementsVisualization', () => {
 
   const fetchedUrls = () => vi.mocked(fetch).mock.calls.map(([input]) => toUrl(input));
 
-  beforeEach(async () => {
+  let currentStatus: number;
+
+  beforeEach(() => {
+    currentStatus = 200;
     vi.stubGlobal(
       'fetch',
-      vi.fn(() =>
-        Promise.resolve(
-          new Response(JSON.stringify(TILESET), {
-            status: 200,
+      vi.fn((input: RequestInfo | URL) => {
+        const isCurrent = toUrl(input).endsWith('/api/tilesets/current');
+        return Promise.resolve(
+          new Response(JSON.stringify(isCurrent ? { id: 42 } : TILESET), {
+            status: isCurrent ? currentStatus : 200,
             headers: { 'Content-Type': 'application/json' },
           }),
-        ),
-      ),
+        );
+      }),
     );
 
-    await TestBed.configureTestingModule({
+    TestBed.configureTestingModule({
       imports: [MeasurementsVisualization],
       providers: [WorkbenchView, provideTranslateService(), provideOAuthClient()],
-    }).compileComponents();
+    });
+  });
 
+  async function render(): Promise<void> {
     fixture = TestBed.createComponent(MeasurementsVisualization);
     component = fixture.componentInstance;
     await fixture.whenStable();
-  });
+  }
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('should create', () => {
+  it('should create', async () => {
+    await render();
+
     expect(component).toBeTruthy();
   });
 
-  it('loads the tileset served by the backend', () => {
-    expect(fetchedUrls()).toContain(`${window.location.origin}/api/tiles/tileset.json`);
+  it('loads the current tileset by its id', async () => {
+    await render();
+
+    await vi.waitFor(() =>
+      expect(fetchedUrls()).toContain(`${window.location.origin}/api/tilesets/42/tileset.json`),
+    );
+  });
+
+  it('shows an error when there is no tileset yet', async () => {
+    currentStatus = 404;
+    await render();
+
+    await vi.waitFor(() =>
+      expect(fixture.nativeElement.textContent).toContain('measurements-visualization.error'),
+    );
+    expect(fetchedUrls().filter((url) => url.endsWith('tileset.json'))).toEqual([]);
   });
 });

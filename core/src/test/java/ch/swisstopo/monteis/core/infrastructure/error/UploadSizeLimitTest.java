@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import ch.swisstopo.monteis.core.infrastructure.api.DocumentUploadMapper;
 import com.jayway.jsonpath.JsonPath;
 import java.io.IOException;
 import java.io.RandomAccessFile;
@@ -115,7 +116,8 @@ class UploadSizeLimitTest {
 
     // then
     assertTrue(webappLimit.find(), "no MAX_DOCUMENT_SIZE_MB in " + WEBAPP_LIMIT);
-    assertEquals(maxFileSize.toMegabytes(), Long.parseLong(webappLimit.group(1)));
+    assertEquals(
+        DocumentUploadMapper.MAX_FILE_SIZE.toMegabytes(), Long.parseLong(webappLimit.group(1)));
   }
 
   private HttpResponse<String> upload(DataSize fileSize) throws IOException, InterruptedException {

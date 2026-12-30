@@ -3,140 +3,190 @@ package ch.swisstopo.monteis.core.modules.visualization.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.*;
 
 import ch.swisstopo.monteis.core.infrastructure.document.DocumentMetadata;
 import ch.swisstopo.monteis.core.infrastructure.exception.ObjectBusinessValidationException;
+import ch.swisstopo.monteis.core.infrastructure.exception.ObjectNotFoundException;
 import ch.swisstopo.monteis.core.infrastructure.s3.InputStreamWithByteSize;
 import ch.swisstopo.monteis.core.infrastructure.tileset.TilesetStorage;
+import ch.swisstopo.monteis.core.infrastructure.tileset.TilesetUploadAlreadyRunningException;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.core.SimpleLock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 
 class TilesetServiceTest {
-  private TilesetStorage storage;
-  private TilesetService service;
+
+  private static final int MINUTES = 1_000;
+  private static final MultipartFile TILESET = file("tileset.json");
+
+  private final TilesetStorage storage = mock(TilesetStorage.class);
+  private final LockProvider lockProvider = mock(LockProvider.class);
+  private final SimpleLock lock = mock(SimpleLock.class);
+  private final TilesetService service =
+      new TilesetService(
+          storage, lockProvider, Clock.fixed(Instant.ofEpochSecond(MINUTES * 60L), ZoneOffset.UTC));
 
   @BeforeEach
   void setUp() {
-    storage = mock(TilesetStorage.class);
-    service = new TilesetService(storage);
+    given(lockProvider.lock(any())).willReturn(Optional.of(lock));
+    given(storage.loadCurrentId()).willReturn(OptionalInt.empty());
   }
 
   @Test
-  void store_rejectsEmptyFileList() {
-    assertThrows(ObjectBusinessValidationException.class, () -> service.store(List.of()));
+  void should_reject_an_upload_without_files() {
+    assertRejected(List.of(), "tiles.upload.empty");
+  }
+
+  @Test
+  void should_reject_an_upload_without_tileset_json() {
+    assertRejected(List.of(file("tile_1.glb")), "tiles.upload.missingTileset");
+  }
+
+  @Test
+  void should_reject_other_file_names() {
+    assertRejected(List.of(TILESET, file("../other.json")), "tiles.upload.rejectedFileName");
+  }
+
+  private void assertRejected(List<MultipartFile> files, String messageKey) {
+    ObjectBusinessValidationException exception =
+        assertThrows(ObjectBusinessValidationException.class, () -> service.store(files));
+
+    assertEquals(messageKey, exception.getMessageKey());
+    verifyNoInteractions(storage, lockProvider);
+  }
+
+  @Test
+  void should_switch_to_the_first_tileset_after_all_files_are_stored() {
+    // given
+    List<MultipartFile> files =
+        Stream.concat(
+                Stream.of(TILESET),
+                IntStream.range(0, 20).mapToObj(i -> file("tile_" + i + ".glb")))
+            .toList();
+
+    // when
+    service.store(files);
+
+    // then
+    InOrder inOrder = inOrder(storage, lock);
+    inOrder
+        .verify(storage, times(21))
+        .store(eq(MINUTES), any(DocumentMetadata.class), any(InputStream.class));
+    inOrder.verify(storage).storeCurrentId(MINUTES);
+    inOrder.verify(lock).unlock();
+    verify(storage)
+        .store(eq(MINUTES), eq(DocumentMetadata.of("tileset.json", "application/json", 7)), any());
+    verify(storage)
+        .store(eq(MINUTES), eq(DocumentMetadata.of("tile_7.glb", "model/gltf-binary", 7)), any());
+    verify(storage, never()).deleteOlderThan(anyInt());
+  }
+
+  // 5: an id from the counter used before, 1000: a second upload within the same minute
+  @ParameterizedTest
+  @CsvSource({"5, 1000", "1000, 1001", "2000, 2001"})
+  void should_never_reuse_an_id_and_keep_the_previous_tileset(int previousId, int newId) {
+    // given
+    given(storage.loadCurrentId()).willReturn(OptionalInt.of(previousId));
+
+    // when
+    service.store(List.of(TILESET));
+
+    // then
+    verify(storage).storeCurrentId(newId);
+    verify(storage).deleteOlderThan(previousId);
+  }
+
+  @Test
+  void should_keep_the_current_tileset_when_a_file_cannot_be_stored() {
+    // given
+    IllegalStateException failure = new IllegalStateException("S3 is down");
+    willThrow(failure)
+        .given(storage)
+        .store(anyInt(), argThat(file -> file.fileName().equals("tile_1.glb")), any());
+    List<MultipartFile> files = List.of(TILESET, file("tile_1.glb"));
+
+    // when
+    assertThrows(RuntimeException.class, () -> service.store(files));
+
+    // then
+    verify(storage, never()).storeCurrentId(anyInt());
+    verify(storage, never()).deleteOlderThan(anyInt());
+    verify(lock).unlock();
+  }
+
+  @Test
+  void should_succeed_even_if_the_old_tilesets_cannot_be_deleted() {
+    // given
+    given(storage.loadCurrentId()).willReturn(OptionalInt.of(5));
+    willThrow(new IllegalStateException("S3 is down")).given(storage).deleteOlderThan(5);
+
+    // when
+    assertDoesNotThrow(() -> service.store(List.of(TILESET)));
+
+    // then
+    verify(storage).storeCurrentId(MINUTES);
+    verify(lock).unlock();
+  }
+
+  @Test
+  void should_refuse_a_second_upload_at_the_same_time() {
+    // given
+    given(lockProvider.lock(any())).willReturn(Optional.empty());
+    List<MultipartFile> files = List.of(TILESET);
+
+    // when
+    assertThrows(TilesetUploadAlreadyRunningException.class, () -> service.store(files));
+
+    // then
+    verifyNoInteractions(storage);
+  }
+
+  @Test
+  void should_load_a_file_of_the_requested_tileset() {
+    // given
+    InputStreamWithByteSize expected =
+        new InputStreamWithByteSize(new ByteArrayInputStream(new byte[3]), 3);
+    given(storage.load(12, "tile_7.glb")).willReturn(expected);
+
+    // when / then
+    assertSame(expected, service.getFile(12, "tile_7.glb"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"../current", "other.json", "tile_1.glb.bak"})
+  void should_not_look_for_other_files(String fileName) {
+    assertThrows(ObjectNotFoundException.class, () -> service.getFile(12, fileName));
 
     verifyNoInteractions(storage);
   }
 
   @Test
-  void store_rejectsMissingTileset() {
-    List<MultipartFile> tiles = List.of(file("tile_1.glb", "model/gltf-binary", "tile bytes"));
-
-    assertThrows(ObjectBusinessValidationException.class, () -> service.store(tiles));
-
-    verifyNoInteractions(storage);
+  void should_find_no_current_tileset_before_the_first_upload() {
+    assertThrows(ObjectNotFoundException.class, service::getCurrentId);
   }
 
-  @Test
-  void store_rejectsUnsupportedFilename() {
-    MultipartFile tileset = file("tileset.json", "application/json", "{}");
-    MultipartFile invalid = file("../other.json", "application/json", "{}");
-    List<MultipartFile> tiles = List.of(tileset, invalid);
-
-    assertThrows(ObjectBusinessValidationException.class, () -> service.store(tiles));
-
-    verifyNoInteractions(storage);
-  }
-
-  @Test
-  void store_uploadsFilesAndSetsInitialPointerWhenNoCurrentKeyExists() throws Exception {
-    given(storage.loadInt("", "current")).willThrow(missingKey());
-
-    MultipartFile tileset = file("tileset.json", "application/json", "{\"root\":{}}");
-    MultipartFile tile = file("tile_1.glb", "model/gltf-binary", "tile bytes");
-
-    service.store(List.of(tileset, tile));
-
-    verify(storage, times(2)).store(eq("0"), any(DocumentMetadata.class), any(InputStream.class));
-    verify(storage).storeInt("", "current", 0);
-    verify(storage, never()).deleteAllWithPrefix(anyString());
-  }
-
-  @Test
-  void storeIncrementsCurrentPointerAndDeletesOlderPrefix() throws Exception {
-    given(storage.loadInt("", "current")).willReturn(4);
-
-    service.store(List.of(file("tileset.json", "application/json", "{}")));
-
-    verify(storage).store(eq("5"), any(DocumentMetadata.class), any(InputStream.class));
-    verify(storage).storeInt("", "current", 5);
-    verify(storage).deleteAllWithPrefix("3");
-  }
-
-  @Test
-  void getTileLoadsFromCurrentPrefix() throws Exception {
-    given(storage.loadInt("", "current")).willReturn(12);
-    InputStreamWithByteSize expected = input("tile bytes");
-    given(storage.load("12", "tile_7.glb")).willReturn(expected);
-
-    assertSame(expected, service.getTile("tile_7.glb"));
-
-    verify(storage).loadInt("", "current");
-    verify(storage).load("12", "tile_7.glb");
-    verifyNoMoreInteractions(storage);
-  }
-
-  @Test
-  void getTilesetLoadsFromCurrentPrefix() throws Exception {
-    given(storage.loadInt("", "current")).willReturn(12);
-    InputStreamWithByteSize expected = input("{\"root\":{}}");
-    given(storage.load("12", "tileset.json")).willReturn(expected);
-
-    assertSame(expected, service.getTileset());
-  }
-
-  @Test
-  void getTileUsesPrefixZeroWhenCurrentKeyDoesNotExist() throws Exception {
-    given(storage.loadInt("", "current")).willThrow(missingKey());
-    given(storage.load("-1", "tile_1.glb")).willThrow(missingKey());
-    assertThrows(NoSuchKeyException.class, () -> service.getTile("tile_1.glb"));
-
-    verify(storage).loadInt("", "current");
-    verify(storage).load("-1", "tile_1.glb");
-    verifyNoMoreInteractions(storage);
-  }
-
-  @Test
-  void getCurrentIdTestNotExisting() throws Exception {
-    given(storage.loadInt("", "current")).willThrow(missingKey());
-    assertEquals(-1, service.getCurrentId());
-  }
-
-  @Test
-  void getCurrentIdTest() throws Exception {
-    given(storage.loadInt("", "current")).willReturn(42);
-    assertEquals(42, service.getCurrentId());
-  }
-
-  private static MockMultipartFile file(String name, String contentType, String contents) {
-    return new MockMultipartFile(
-        "files", name, contentType, contents.getBytes(StandardCharsets.UTF_8));
-  }
-
-  private static InputStreamWithByteSize input(String contents) {
-    byte[] bytes = contents.getBytes(StandardCharsets.UTF_8);
-    return new InputStreamWithByteSize(new ByteArrayInputStream(bytes), bytes.length);
-  }
-
-  private static NoSuchKeyException missingKey() {
-    return NoSuchKeyException.builder().message("Key not found").build();
+  private static MockMultipartFile file(String name) {
+    // browsers send no useful content type for the generated files
+    return new MockMultipartFile("files", name, null, "content".getBytes(StandardCharsets.UTF_8));
   }
 }

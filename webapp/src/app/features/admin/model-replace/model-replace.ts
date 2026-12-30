@@ -19,7 +19,7 @@ import {
   TilingWorkerResponse,
 } from '@features/visualization/tiling/tiling.worker';
 
-const TILE_UPLOAD_URL = '/api/tiles';
+const TILE_UPLOAD_URL = '/api/tilesets';
 
 const TILING_CONFIG: TilingConfig = {
   maxElementsPerTile: 50,

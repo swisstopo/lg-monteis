@@ -158,9 +158,9 @@ class SecurityConfigAuthorizationTest {
         Arguments.of(HttpMethod.GET, "/api/measurements", everyone),
         Arguments.of(HttpMethod.GET, "/api/measurements/csv", everyone),
         Arguments.of(HttpMethod.GET, "/api/me", everyone),
-        Arguments.of(HttpMethod.POST, "/api/tiles", adminOnly),
-        Arguments.of(HttpMethod.GET, "/api/tiles/tileset.json", everyone),
-        Arguments.of(HttpMethod.GET, "/api/tiles/tile-123.glb", everyone));
+        Arguments.of(HttpMethod.POST, "/api/tilesets", adminOnly),
+        Arguments.of(HttpMethod.GET, "/api/tilesets/current", everyone),
+        Arguments.of(HttpMethod.GET, "/api/tilesets/1/tile_1.glb", everyone));
   }
 
   @ParameterizedTest(name = "{0} {1}")
@@ -322,8 +322,8 @@ class SecurityConfigAuthorizationTest {
       "/api/organisations",
       "/api/closely-monitored/recipients",
       "/api/sensors",
-      "/api/tiles/tileset.json",
-      "/api/tiles/tile-123.glb"
+      "/api/tilesets/current",
+      "/api/tilesets/1/tile_1.glb"
     })
     public String read() {
       return "ok";
@@ -383,7 +383,7 @@ class SecurityConfigAuthorizationTest {
       "/api/sensors",
       "/api/sensors/fulcrum-refresh",
       "/api/other",
-      "/api/tiles"
+      "/api/tilesets"
     })
     public String create() {
       return "ok";

@@ -134,7 +134,7 @@ describe('ModelReplace', () => {
     stubWorker({ type: 'done', files: [], skippedCount });
     const view = await submitted();
 
-    (await vi.waitFor(() => view.http.expectOne('/api/tiles'))).flush(null);
+    (await vi.waitFor(() => view.http.expectOne('/api/tilesets'))).flush(null);
 
     await vi.waitFor(() => expect(view.toast.success).toHaveBeenCalledExactlyOnceWith(message));
     await vi.waitFor(() => expect(view.submit.disabled).toBe(false));
@@ -156,7 +156,7 @@ describe('ModelReplace', () => {
     stubWorker({ type: 'done', files: [], skippedCount: 0 });
     const view = await submitted();
 
-    (await vi.waitFor(() => view.http.expectOne('/api/tiles'))).flush(null, {
+    (await vi.waitFor(() => view.http.expectOne('/api/tilesets'))).flush(null, {
       status: 500,
       statusText: 'Server Error',
     });

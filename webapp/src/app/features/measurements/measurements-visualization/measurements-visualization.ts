@@ -1,6 +1,11 @@
 import { Component, computed, effect, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { SensorControllerService, SensorParameterRowResponseDto } from '@core/generated';
+import {
+  SensorControllerService,
+  SensorParameterRowResponseDto,
+  TilesetControllerService,
+} from '@core/generated';
+import { skipGlobalErrorToast } from '@core/http/http-context';
 import {
   MeasurementsTiles,
   TILESET_URL_PREFIX,
@@ -28,8 +33,18 @@ export default class MeasurementsVisualization {
   private readonly view = inject(WorkbenchView);
   private readonly tiles = inject(MeasurementsTiles);
   private readonly api = inject(SensorControllerService);
+  private readonly tilesetApi = inject(TilesetControllerService);
 
-  protected readonly tilesetUrl = `${TILESET_URL_PREFIX}/tileset.json`;
+  private readonly currentTileset = rxResource({
+    stream: () =>
+      this.tilesetApi.getCurrentTileset(undefined, undefined, { context: skipGlobalErrorToast() }),
+  });
+  /** With the id, so that all tiles come from the same model even if a new one is uploaded. */
+  protected readonly tilesetUrl = computed(() =>
+    this.currentTileset.hasValue()
+      ? `${TILESET_URL_PREFIX}/${this.currentTileset.value().id}/tileset.json`
+      : undefined,
+  );
   protected readonly fetchTiles: TilesFetch = (url, options) => this.tiles.fetch(url, options);
 
   // This gets refactored in the follow-up story of MON-195 so once can fetch specifically all sensors with all the required metadata
@@ -51,7 +66,9 @@ export default class MeasurementsVisualization {
     return [...byId.values()];
   });
 
-  protected readonly error = computed(() => this.sensorRows.error() !== undefined);
+  protected readonly error = computed(
+    () => this.sensorRows.error() !== undefined || this.currentTileset.error() !== undefined,
+  );
 
   constructor() {
     effect(() => {
