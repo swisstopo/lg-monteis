@@ -1,7 +1,8 @@
 import { MeasurementResponseDto } from '@core/generated';
+import { RowClassParams } from 'ag-grid-community';
 import { describe, expect, it } from 'vitest';
 import {
-  measurementRowClass,
+  measurementRowClassRules,
   measurementRowState,
   measurementStateClass,
 } from './measurement-state';
@@ -84,14 +85,20 @@ describe('measurementRowState', () => {
   });
 });
 
-describe('measurementRowClass', () => {
+describe('measurementRowClassRules', () => {
   it.each([
-    [row({ alarmStatus: TOO_HIGH }), 'measurement-row-alarm'],
-    [row(OVERDUE), 'measurement-row-timeout'],
-    [row({ rangeStatus: TOO_LOW }), 'measurement-row-exceeds-range'],
-    [row(), undefined],
+    [row({ alarmStatus: TOO_HIGH }), ['measurement-row-alarm']],
+    [row(OVERDUE), ['measurement-row-timeout']],
+    [row({ rangeStatus: TOO_LOW }), ['measurement-row-exceeds-range']],
+    [row(), []],
+    [undefined, []],
   ])('maps the row state to its class', (measurement, expected) => {
-    expect(measurementRowClass(measurement)).toBe(expected);
+    const params = { data: measurement } as RowClassParams<MeasurementResponseDto>;
+    const classes = Object.entries(measurementRowClassRules)
+      .filter(([, applies]) => typeof applies === 'function' && applies(params))
+      .map(([name]) => name);
+
+    expect(classes).toEqual(expected);
   });
 });
 

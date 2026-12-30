@@ -28,7 +28,7 @@ import { APP_ISO_TIMESTAMP_FORMAT } from '@core/date/date.provider';
 import { MeasurementResponseDto } from '@core/generated';
 import { FormErrorService } from '@core/utils/form-error.service';
 import {
-  measurementRowClass,
+  measurementRowClassRules,
   measurementRowState,
 } from '@features/measurements/models/measurement-state';
 import { MeasurementsService } from '@features/measurements/services/measurements.service';
@@ -187,7 +187,7 @@ export default class MeasurementsTable {
 
   protected readonly gridOptions: GridOptions<MeasurementResponseDto> = {
     autoSizeStrategy: { type: 'fitCellContents' },
-    getRowClass: (params) => measurementRowClass(params.data),
+    rowClassRules: measurementRowClassRules,
     tooltipShowDelay: 300,
   };
 
