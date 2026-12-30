@@ -4,6 +4,7 @@ import { basename, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Vector3 } from 'three';
 
+// eslint-disable-next-line no-restricted-imports -- Node runs the tsc output without Angular path aliases.
 import {
   tileIfcFile,
   TilingConfig,
