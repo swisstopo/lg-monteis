@@ -92,6 +92,11 @@
       "description": "Group all Docker Compose infrastructure updates",
       "matchManagers": ["docker-compose"],
       "groupName": "Docker Infrastructure"
+    },
+    {
+      "description": "Giro3D supports only certain three.js versions, so update them together",
+      "matchPackageNames": ["@giro3d/giro3d", "three", "@types/three"],
+      "groupName": "3D Viewer"
     }
   ]
 }
