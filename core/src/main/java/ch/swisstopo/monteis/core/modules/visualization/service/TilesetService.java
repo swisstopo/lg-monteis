@@ -11,6 +11,8 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
@@ -25,6 +27,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Stores the 3D Tiles tilesets that the webapp generates from an IFC file (see its {@code
@@ -46,11 +51,14 @@ public class TilesetService {
   private final TilesetStorage storage;
   private final LockProvider lockProvider;
   private final Clock clock;
+  private final ObjectMapper objectMapper;
 
-  public TilesetService(TilesetStorage storage, LockProvider lockProvider, Clock clock) {
+  public TilesetService(
+      TilesetStorage storage, LockProvider lockProvider, Clock clock, ObjectMapper objectMapper) {
     this.storage = storage;
     this.lockProvider = lockProvider;
     this.clock = clock;
+    this.objectMapper = objectMapper;
   }
 
   /**
@@ -98,20 +106,60 @@ public class TilesetService {
         : MediaType.valueOf("model/gltf-binary");
   }
 
-  private static void validate(List<MultipartFile> files) {
+  private void validate(List<MultipartFile> files) {
     if (files.isEmpty()) {
       throw new ObjectBusinessValidationException("tiles.upload.empty", Map.of());
     }
+    Map<String, MultipartFile> filesByName = new HashMap<>();
     for (MultipartFile file : files) {
       String filename = file.getOriginalFilename();
       if (filename == null || !isAllowedFilename(filename)) {
         throw new ObjectBusinessValidationException(
             "tiles.upload.rejectedFileName", Map.of("fileName", String.valueOf(filename)));
       }
+      if (file.isEmpty()) {
+        throw new ObjectBusinessValidationException(
+            "tiles.upload.emptyFile", Map.of("fileName", filename));
+      }
+      if (filesByName.put(filename, file) != null) {
+        throw new ObjectBusinessValidationException(
+            "tiles.upload.duplicateFile", Map.of("fileName", filename));
+      }
     }
-    if (files.stream().noneMatch(file -> TILESET_FILENAME.equals(file.getOriginalFilename()))) {
+    // removed, as only the tiles may be referenced
+    MultipartFile tileset = filesByName.remove(TILESET_FILENAME);
+    if (tileset == null) {
       throw new ObjectBusinessValidationException("tiles.upload.missingTileset", Map.of());
     }
+    for (String uri : readTileUris(tileset)) {
+      if (!filesByName.containsKey(uri)) {
+        throw new ObjectBusinessValidationException(
+            "tiles.upload.missingTile", Map.of("fileName", uri));
+      }
+    }
+  }
+
+  /** The webapp writes the plain file names as the {@code uri}s, and at least one of them. */
+  private List<String> readTileUris(MultipartFile tileset) {
+    List<String> uris = new ArrayList<>();
+    try (InputStream in = tileset.getInputStream()) {
+      collectTileUris(objectMapper.readTree(in).path("root"), uris);
+    } catch (JacksonException _) {
+      throw new ObjectBusinessValidationException("tiles.upload.invalidTileset", Map.of());
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    if (uris.isEmpty()) {
+      throw new ObjectBusinessValidationException("tiles.upload.invalidTileset", Map.of());
+    }
+    return uris;
+  }
+
+  private static void collectTileUris(JsonNode tile, List<String> uris) {
+    if (tile.has("content")) {
+      uris.add(tile.path("content").path("uri").asString(""));
+    }
+    tile.path("children").forEach(child -> collectTileUris(child, uris));
   }
 
   /**

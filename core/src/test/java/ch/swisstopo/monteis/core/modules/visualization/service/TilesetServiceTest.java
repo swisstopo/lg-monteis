@@ -21,6 +21,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.javacrumbs.shedlock.core.LockProvider;
@@ -33,18 +34,23 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.databind.json.JsonMapper;
 
 class TilesetServiceTest {
 
   private static final int MINUTES = 1_000;
-  private static final MultipartFile TILESET = file("tileset.json");
+  private static final MultipartFile TILESET = tileset("tile_0.glb");
+  private static final List<MultipartFile> FILES = List.of(TILESET, file("tile_0.glb"));
 
   private final TilesetStorage storage = mock(TilesetStorage.class);
   private final LockProvider lockProvider = mock(LockProvider.class);
   private final SimpleLock lock = mock(SimpleLock.class);
   private final TilesetService service =
       new TilesetService(
-          storage, lockProvider, Clock.fixed(Instant.ofEpochSecond(MINUTES * 60L), ZoneOffset.UTC));
+          storage,
+          lockProvider,
+          Clock.fixed(Instant.ofEpochSecond(MINUTES * 60L), ZoneOffset.UTC),
+          JsonMapper.shared());
 
   @BeforeEach
   void setUp() {
@@ -66,6 +72,45 @@ class TilesetServiceTest {
   @Test
   void should_reject_other_file_names() {
     assertRejected(List.of(TILESET, file("../other.json")), "tiles.upload.rejectedFileName");
+  }
+
+  @Test
+  void should_reject_two_files_with_the_same_name() {
+    assertRejected(
+        List.of(TILESET, file("tile_0.glb"), file("tile_0.glb")), "tiles.upload.duplicateFile");
+    assertRejected(List.of(TILESET, TILESET, file("tile_0.glb")), "tiles.upload.duplicateFile");
+  }
+
+  @Test
+  void should_reject_an_empty_file() {
+    assertRejected(List.of(TILESET, file("tile_0.glb", "")), "tiles.upload.emptyFile");
+  }
+
+  @Test
+  void should_reject_a_tileset_whose_tiles_are_not_all_uploaded() {
+    assertRejected(
+        List.of(tileset("tile_0.glb", "tile_1.glb"), file("tile_0.glb")),
+        "tiles.upload.missingTile");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{\"root\":{\"content\":{\"uri\":\"tileset.json\"}}}",
+        "{\"root\":{\"content\":{}}}",
+        "{\"root\":{\"content\":{\"uri\":{}}}}"
+      })
+  void should_reject_a_content_that_is_not_a_tile(String content) {
+    assertRejected(
+        List.of(file("tileset.json", content), file("tile_0.glb")), "tiles.upload.missingTile");
+  }
+
+  // cut off, not JSON, without any tile, and with a uri outside of the tiles
+  @ParameterizedTest
+  @ValueSource(strings = {"{\"root\":{", "content", "{}", "{\"extras\":{\"uri\":\"tile_0.glb\"}}"})
+  void should_reject_an_unusable_tileset_json(String content) {
+    assertRejected(
+        List.of(file("tileset.json", content), file("tile_0.glb")), "tiles.upload.invalidTileset");
   }
 
   private void assertRejected(List<MultipartFile> files, String messageKey) {
@@ -96,7 +141,10 @@ class TilesetServiceTest {
     inOrder.verify(storage).storeCurrentId(MINUTES);
     inOrder.verify(lock).unlock();
     verify(storage)
-        .store(eq(MINUTES), eq(DocumentMetadata.of("tileset.json", "application/json", 7)), any());
+        .store(
+            eq(MINUTES),
+            eq(DocumentMetadata.of("tileset.json", "application/json", TILESET.getSize())),
+            any());
     verify(storage)
         .store(eq(MINUTES), eq(DocumentMetadata.of("tile_7.glb", "model/gltf-binary", 7)), any());
     verify(storage, never()).deleteOlderThan(anyInt());
@@ -110,7 +158,7 @@ class TilesetServiceTest {
     given(storage.loadCurrentId()).willReturn(OptionalInt.of(previousId));
 
     // when
-    service.store(List.of(TILESET));
+    service.store(FILES);
 
     // then
     verify(storage).storeCurrentId(newId);
@@ -124,10 +172,10 @@ class TilesetServiceTest {
     given(storage.loadHighestId()).willReturn(OptionalInt.of(MINUTES));
 
     // when
-    service.store(List.of(TILESET));
+    service.store(FILES);
 
     // then
-    verify(storage).store(eq(MINUTES + 1), any(), any());
+    verify(storage, times(2)).store(eq(MINUTES + 1), any(), any());
     verify(storage).storeCurrentId(MINUTES + 1);
     verify(storage).deleteOlderThan(MINUTES - 1);
   }
@@ -139,7 +187,7 @@ class TilesetServiceTest {
     willThrow(failure)
         .given(storage)
         .store(anyInt(), argThat(file -> file.fileName().equals("tile_1.glb")), any());
-    List<MultipartFile> files = List.of(TILESET, file("tile_1.glb"));
+    List<MultipartFile> files = List.of(TILESET, file("tile_0.glb"), file("tile_1.glb"));
 
     // when
     assertThrows(RuntimeException.class, () -> service.store(files));
@@ -157,7 +205,7 @@ class TilesetServiceTest {
     willThrow(new IllegalStateException("S3 is down")).given(storage).deleteOlderThan(5);
 
     // when
-    assertDoesNotThrow(() -> service.store(List.of(TILESET)));
+    assertDoesNotThrow(() -> service.store(FILES));
 
     // then
     verify(storage).storeCurrentId(MINUTES);
@@ -168,10 +216,9 @@ class TilesetServiceTest {
   void should_refuse_a_second_upload_at_the_same_time() {
     // given
     given(lockProvider.lock(any())).willReturn(Optional.empty());
-    List<MultipartFile> files = List.of(TILESET);
 
     // when
-    assertThrows(TilesetUploadAlreadyRunningException.class, () -> service.store(files));
+    assertThrows(TilesetUploadAlreadyRunningException.class, () -> service.store(FILES));
 
     // then
     verifyNoInteractions(storage);
@@ -201,8 +248,21 @@ class TilesetServiceTest {
     assertThrows(ObjectNotFoundException.class, service::getCurrentId);
   }
 
+  /** Nests the tiles like the webapp does. */
+  private static MockMultipartFile tileset(String... uris) {
+    String tiles =
+        Stream.of(uris)
+            .map("{\"children\":[{\"content\":{\"uri\":\"%s\"}}]}"::formatted)
+            .collect(Collectors.joining(","));
+    return file("tileset.json", "{\"root\":{\"children\":[" + tiles + "]}}");
+  }
+
   private static MockMultipartFile file(String name) {
+    return file(name, "content");
+  }
+
+  private static MockMultipartFile file(String name, String content) {
     // browsers send no useful content type for the generated files
-    return new MockMultipartFile("files", name, null, "content".getBytes(StandardCharsets.UTF_8));
+    return new MockMultipartFile("files", name, null, content.getBytes(StandardCharsets.UTF_8));
   }
 }
