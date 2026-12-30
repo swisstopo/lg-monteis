@@ -14,3 +14,17 @@ mat-spinner {
   left: calc(50% - 100px);
   z-index: 9999;
 }
+
+.walk {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  span {
+    padding: 8px 12px;
+    background: white;
+  }
+}

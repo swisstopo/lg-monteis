@@ -108,6 +108,37 @@ describe('Giro3d', () => {
     expect(fetchedUrls()).toContain(OTHER_TILESET_URL);
   });
 
+  it('walks from the clicked place, and Escape returns to the normal view', async () => {
+    const giro3d = component as unknown as {
+      instance: () => Instance;
+      walkControls: { start: () => boolean; stop: () => void };
+    };
+    const { domElement } = giro3d.instance();
+    const start = vi.spyOn(giro3d.walkControls, 'start').mockReturnValue(true);
+    const stop = vi.spyOn(giro3d.walkControls, 'stop');
+    const text = () => fixture.nativeElement.querySelector('.walk').textContent;
+    const click = () => {
+      domElement.dispatchEvent(new MouseEvent('mousedown'));
+      domElement.dispatchEvent(new MouseEvent('mouseup'));
+      return fixture.whenStable();
+    };
+    vi.spyOn(giro3d.instance(), 'pickObjectsAt').mockReturnValue([
+      { object: new Mesh(), point: new Vector3() } as never,
+    ]);
+
+    await vi.waitFor(() => fixture.nativeElement.querySelector('.walk button').click());
+    await fixture.whenStable();
+    expect(text()).toContain('walk.choosing');
+    await click();
+    expect(start).toHaveBeenCalledOnce();
+    expect(text()).toContain('walk.walking');
+
+    domElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    expect(stop).toHaveBeenCalled();
+    expect(text()).toContain('walk.start');
+  });
+
   describe('picking', () => {
     const part = (expressID: number) => {
       const mesh = new Mesh(undefined, new MeshLambertMaterial({ color: 0xffffff }));

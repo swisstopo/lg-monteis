@@ -7,4 +7,20 @@
     <mat-spinner [attr.aria-label]="'measurements-visualization.loading' | translate"></mat-spinner>
   }
   <div #view class="view"></div>
+  @if (!loading()) {
+    <div class="walk">
+      @if (walkMode() === 'off') {
+        <button matButton="filled" type="button" (click)="walkMode.set('choosing')">
+          {{ 'measurements-visualization.walk.start' | translate }}
+        </button>
+      } @else {
+        <button matButton="filled" type="button" (click)="stopWalking()">
+          {{ 'measurements-visualization.walk.stop' | translate }}
+        </button>
+        <span role="status">
+          {{ 'measurements-visualization.walk.' + walkMode() | translate }}
+        </span>
+      }
+    </div>
+  }
 }

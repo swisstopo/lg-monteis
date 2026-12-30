@@ -10,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { MatButton } from '@angular/material/button';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SensorParameterRowResponseDto } from '@core/generated';
@@ -33,6 +34,7 @@ import {
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { TilesFetch, TilesFetchPlugin } from './tiles-fetch-plugin';
+import { WalkControls } from './walk-controls';
 
 const BLACK = new Color('#000');
 
@@ -79,8 +81,9 @@ function createInfoDiv() {
 }
 
 @Component({
-  imports: [TranslatePipe, MatProgressSpinner, MatTooltipModule, InlineMessage],
+  imports: [TranslatePipe, MatButton, MatProgressSpinner, MatTooltipModule, InlineMessage],
   selector: 'app-giro3d',
+  host: { '(keydown.escape)': 'stopWalking()' },
   styleUrl: './giro3d.scss',
   templateUrl: './giro3d.html',
 })
@@ -122,6 +125,9 @@ export class Giro3d implements AfterViewInit, OnDestroy {
   });
   private readonly controls = signal<MapControls | null>(null);
 
+  protected readonly walkMode = signal<'off' | 'choosing' | 'walking'>('off');
+  private walkControls: WalkControls | null = null;
+
   // MON-203: `sensorGroup` is a plain field while everything around it is a signal, and
   // `createSensorObject3D` is handed to `map` unbound, it only survives because it never touches
   // `this` and ignores the index/array `map` passes it
@@ -161,6 +167,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
 
       onCleanup(() => {
         cancelled = true;
+        this.stopWalking();
         instance.remove(tileset);
       });
     });
@@ -204,6 +211,11 @@ export class Giro3d implements AfterViewInit, OnDestroy {
     if (controls) controls.dispose();
   }
 
+  protected stopWalking(): void {
+    this.walkControls?.stop();
+    this.walkMode.set('off');
+  }
+
   private cleanupSensors() {
     const instance = this.instance();
     if (!instance || !this.sensorGroup) return;
@@ -242,6 +254,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
     controls.dampingFactor = 0.25;
     instance.view.setControls(controls);
     this.controls.set(controls);
+    this.walkControls = new WalkControls(instance, controls);
   }
 
   /**
@@ -363,6 +376,11 @@ export class Giro3d implements AfterViewInit, OnDestroy {
         return;
       }
       const picked = instance.pickObjectsAt(event, { sortByDistance: true });
+      if (this.walkMode() === 'choosing') {
+        if (picked.length > 0 && this.walkControls?.start(this.tileset().object3d, picked[0].point))
+          this.walkMode.set('walking');
+        return;
+      }
       if (picked.length == 0) {
         deselectElem();
         resetInfo(selectedInfo);

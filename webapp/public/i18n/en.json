@@ -519,7 +519,13 @@
   },
   "measurements-visualization": {
     "loading": "Loading 3D model...",
-    "error": "Failed to fetch or render 3D model"
+    "error": "Failed to fetch or render 3D model",
+    "walk": {
+      "start": "Walk through the model",
+      "stop": "Stop walking",
+      "choosing": "Click on a tunnel to start there",
+      "walking": "Arrow keys to walk, drag to look around, Esc to stop"
+    }
   },
   "menu": {
     "measurements": "Measurements",
