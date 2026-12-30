@@ -272,7 +272,7 @@ describe('tileIfcFile', () => {
     expect(center.z).toBeCloseTo(533, 3);
   });
 
-  it('stores the typical height of the gallery floors, for the grid of the viewer', async () => {
+  it('stores the typical height of the gallery floors, for the camera of the viewer', async () => {
     const gallery = (id: number, z: number) => `#${id}=IFCCARTESIANPOINT((10.,20.,${z}.));
 #${id + 1}=IFCAXIS2PLACEMENT3D(#${id},$,$);
 #${id + 2}=IFCLOCALPLACEMENT($,#${id + 1});

@@ -22,9 +22,7 @@ import {
   AmbientLight,
   Color,
   DirectionalLight,
-  GridHelper,
   Group,
-  MathUtils,
   Mesh,
   MeshLambertMaterial,
   Object3D,
@@ -146,7 +144,6 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       if (!instance || !controls) return;
 
       let cancelled = false;
-      let grid: GridHelper | undefined;
 
       instance
         .add(tileset)
@@ -155,7 +152,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
             instance.remove(tileset);
             return;
           }
-          grid = this.initCamera(instance, controls, tileset);
+          this.initCamera(instance, controls, tileset);
         })
         .finally(() => {
           this.loading.set(false);
@@ -164,7 +161,6 @@ export class Giro3d implements AfterViewInit, OnDestroy {
 
       onCleanup(() => {
         cancelled = true;
-        if (grid) instance.remove(grid);
         instance.remove(tileset);
       });
     });
@@ -457,11 +453,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
     return sensor3D;
   }
 
-  private initCamera(
-    instance: Instance,
-    controls: MapControls,
-    tileset: Tiles3D,
-  ): GridHelper | undefined {
+  private initCamera(instance: Instance, controls: MapControls, tileset: Tiles3D): void {
     const bbox = tileset.getBoundingBox();
     if (!bbox) {
       console.warn('Bounding box of tileset could not be computed');
@@ -477,26 +469,11 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       .add(bbox.getSize(tmpVec3).multiply(new Vector3(-2, -2, ratio)));
 
     const lookAt = bbox.getCenter(tmpVec3);
-    // written by our tiler, as the boreholes reach far below the floor
+    // the camera rotates around it, written by our tiler as the boreholes reach far below the floor
     const floorHeight = tileset.tiles.rootTileset?.extras?.['floorHeight'];
     lookAt.z = typeof floorHeight === 'number' ? floorHeight : bbox.min.z;
 
     this.placeCamera(instance, controls, position, lookAt);
-
-    // 10 m cells, reaching beyond the whole site
-    const { x: width, y: depth } = bbox.getSize(new Vector3());
-    const cells = Math.ceil((Math.max(width, depth) * 1.2) / 10);
-    const grid = new GridHelper(cells * 10, cells);
-    grid.rotateX(MathUtils.degToRad(90));
-    // Picking would find its lines from up to 1 m away, instead of the objects behind them.
-    grid.raycast = () => undefined;
-
-    grid.position.copy(lookAt);
-
-    instance.add(grid);
-    grid.updateMatrixWorld(true);
-
-    return grid;
   }
 
   private placeCamera(
