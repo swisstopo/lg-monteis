@@ -1,7 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type Instance from '@giro3d/giro3d/core/Instance.js';
 import type Tiles3D from '@giro3d/giro3d/entities/Tiles3D.js';
 import { provideTranslateService } from '@ngx-translate/core';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
+import type { MapControls } from 'three/examples/jsm/controls/MapControls.js';
+import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
 import { Giro3d } from './giro3d';
 import { TilesFetch } from './tiles-fetch-plugin';
 
@@ -105,9 +108,125 @@ describe('Giro3d', () => {
     expect(fetchedUrls()).toContain(OTHER_TILESET_URL);
   });
 
-  describe('tile requests', () => {
-    const renderer = () => (component as unknown as { tileset: () => Tiles3D }).tileset().tiles;
+  describe('picking', () => {
+    const part = (expressID: number) => {
+      const mesh = new Mesh(undefined, new MeshLambertMaterial({ color: 0xffffff }));
+      mesh.userData = { ifcProperties: { expressID } };
+      return mesh;
+    };
+    let parts: ReturnType<typeof part>[];
+    let instance: Instance;
+    let pick: MockInstance<Instance['pickObjectsAt']>;
 
+    const darkened = () => parts.map(({ material }) => material.color.r < 1);
+    const mouse = (type: string, picked?: Mesh, buttons = 0) => {
+      pick.mockReturnValue(picked ? [{ object: picked, point: new Vector3() } as never] : []);
+      instance.domElement.dispatchEvent(new MouseEvent(type, { buttons }));
+    };
+    const hover = (picked?: Mesh) => {
+      mouse('mousemove', picked);
+      vi.advanceTimersByTime(100);
+    };
+
+    beforeEach(() => {
+      parts = [part(1), part(1), part(2)];
+      new Group().add(...parts);
+      instance = (component as unknown as { instance: () => Instance }).instance();
+      pick = vi.spyOn(instance, 'pickObjectsAt');
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('highlights and selects all parts of an element, not only the one under the mouse', () => {
+      const [frame, pane] = parts;
+
+      hover(pane);
+      expect(darkened()).toEqual([true, true, false]);
+      hover();
+      expect(darkened()).toEqual([false, false, false]);
+
+      // a click always comes after hovering, which must not reset the selection later on
+      hover(pane);
+      mouse('mousedown');
+      mouse('mouseup', pane);
+      expect(darkened()).toEqual([true, true, false]);
+      // still the selected element
+      hover(frame);
+      hover();
+      expect(darkened()).toEqual([true, true, false]);
+    });
+
+    it('searches the element under the mouse only once the mouse rests', () => {
+      mouse('mousemove', parts[0]);
+      mouse('mousemove', parts[0]);
+      expect(pick).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(100);
+      expect(pick).toHaveBeenCalledOnce();
+    });
+
+    it('does not search while the camera is dragged', () => {
+      mouse('mousemove', parts[0]);
+      mouse('mousemove', parts[0], 1);
+      vi.advanceTimersByTime(100);
+
+      expect(pick).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the camera is dragged', 'mousemove', 1],
+      ['the mouse leaves the viewer', 'mouseleave', 0],
+    ])('removes the highlight but keeps the selection when %s', (_, type, buttons) => {
+      const [wall, , door] = parts;
+      hover(wall);
+      mouse('mousedown');
+      mouse('mouseup', wall);
+      hover(door);
+      expect(darkened()).toEqual([true, true, true]);
+
+      mouse(type, door, buttons);
+      expect(darkened()).toEqual([true, true, false]);
+    });
+
+    it('does not search anymore once the mouse has left the viewer', () => {
+      mouse('mousemove', parts[0]);
+      mouse('mouseleave');
+      vi.advanceTimersByTime(100);
+
+      expect(pick).not.toHaveBeenCalled();
+    });
+
+    it('does not search anymore once the viewer is closed', () => {
+      mouse('mousemove', parts[0]);
+      fixture.destroy();
+      vi.advanceTimersByTime(100);
+
+      expect(pick).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each([
+    ['at the height of the gallery floors', { floorHeight: 512 }, 512],
+    ['at the bottom of a model without a known floor', undefined, 440],
+  ])('rotates the camera around the center, %s', async (_, extras, height) => {
+    const box = [0, 0, 500, 100, 0, 0, 0, 200, 0, 0, 0, 60];
+    const tileset = { ...TILESET, extras, root: { ...TILESET.root, boundingVolume: { box } } };
+    fetchTiles.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(tileset))));
+    fixture.componentRef.setInput('tilesetUrl', OTHER_TILESET_URL);
+
+    const { controls } = component as unknown as { controls: () => MapControls };
+    await vi.waitFor(() => expect(controls().target.toArray()).toEqual([0, 0, height]));
+  });
+
+  const renderer = () => (component as unknown as { tileset: () => Tiles3D }).tileset().tiles;
+
+  it('has room for all tiles of a whole lab model in view', () => {
+    // the cache refuses further tiles once it is full, which leaves holes in the model
+    expect(renderer().lruCache.maxBytesSize).toBeGreaterThan(1_000_000_000);
+  });
+
+  describe('tile requests', () => {
     it('routes them through the injected fetch function, never through `fetch` itself', async () => {
       const { signal } = new AbortController();
 

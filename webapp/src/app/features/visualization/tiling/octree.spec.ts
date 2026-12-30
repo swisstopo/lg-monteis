@@ -1,88 +1,70 @@
-import { AabbZUp } from './aabb';
-import { IfcElement } from './ifc-element';
-import { buildOctree } from './octree';
+import { Box3, Vector3 } from 'three';
+import { buildOctree, buildOctreePerSize, OctreeNode } from './octree';
 
-function boxAt(x: number, y: number, z: number): AabbZUp {
-  const bounds = new AabbZUp();
-  bounds.expandByPoint(x - 0.1, y - 0.1, z - 0.1);
-  bounds.expandByPoint(x + 0.1, y + 0.1, z + 0.1);
-  return bounds;
+interface Item {
+  bounds: Box3;
 }
 
-function elementAt(x: number, y: number, z: number): IfcElement {
-  return {
-    globalId: `${x},${y},${z}`,
-    ifcType: 'IfcElement',
-    name: '',
-    positions: new Float32Array(),
-    normals: new Float32Array(),
-    indices: new Uint32Array(),
-    baseColor: [0.7, 0.7, 0.7, 1],
-    bounds: boxAt(x, y, z),
-    properties: undefined,
-  };
+function itemAt(x: number, y: number, z: number): Item {
+  return { bounds: new Box3().setFromCenterAndSize(new Vector3(x, y, z), new Vector3(1, 1, 1)) };
+}
+
+function leavesOf(node: OctreeNode<Item>): Item[][] {
+  return node.children.length === 0 ? [node.elements] : node.children.flatMap(leavesOf);
+}
+
+function depthOf(node: OctreeNode<Item>): number {
+  return Math.max(0, ...node.children.map((child) => depthOf(child) + 1));
 }
 
 describe('buildOctree', () => {
-  it('keeps everything in a single leaf when under the element cap', () => {
-    const elements = [elementAt(0, 0, 0), elementAt(1, 1, 1)];
-    const root = buildOctree(elements, { maxElementsPerTile: 50, maxDepth: 8 });
+  const corners = [-10, 10].flatMap((x) =>
+    [-10, 10].flatMap((y) => [-10, 10].map((z) => itemAt(x, y, z))),
+  );
 
-    expect(root.children).toHaveLength(0);
-    expect(root.elementIndices.sort()).toEqual([0, 1]);
+  it('keeps everything in one leaf up to the element limit', () => {
+    const root = buildOctree(corners, { maxElementsPerTile: 8, maxDepth: 8 });
+
+    expect(root.children).toEqual([]);
+    expect(root.elements).toEqual(corners);
+    expect(root.bounds).toEqual(new Box3().setFromArray([-10.5, -10.5, -10.5, 10.5, 10.5, 10.5]));
   });
 
-  it('splits elements spread across octants without losing or duplicating any', () => {
-    // One element in each of the 8 octants around the origin.
-    const elements = [
-      elementAt(-10, -10, -10),
-      elementAt(10, -10, -10),
-      elementAt(-10, 10, -10),
-      elementAt(10, 10, -10),
-      elementAt(-10, -10, 10),
-      elementAt(10, -10, 10),
-      elementAt(-10, 10, 10),
-      elementAt(10, 10, 10),
-    ];
+  it('puts every element in exactly one leaf', () => {
+    const root = buildOctree(corners, { maxElementsPerTile: 1, maxDepth: 8 });
 
-    const root = buildOctree(elements, { maxElementsPerTile: 1, maxDepth: 8 });
-
-    expect(root.elementIndices).toHaveLength(0);
-    expect(root.children.length).toBeGreaterThan(1);
-
-    const leafIndices = root.children.flatMap((child) => child.elementIndices);
-    expect(leafIndices.slice().sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(root.elements).toEqual([]);
+    expect(leavesOf(root)).toHaveLength(8);
+    expect(new Set(leavesOf(root).flat())).toEqual(new Set(corners));
   });
 
-  it('never subdivides a whole element across tiles', () => {
-    const elements = [elementAt(0, 0, 0), elementAt(1, 1, 1), elementAt(2, 2, 2)];
-    const root = buildOctree(elements, { maxElementsPerTile: 1, maxDepth: 8 });
+  it('stops at the maximum depth', () => {
+    const row = Array.from({ length: 64 }, (_, x) => itemAt(x, 0, 0));
 
-    function collectLeafGroups(node: typeof root): number[][] {
-      if (node.children.length === 0) {
-        return [node.elementIndices];
-      }
-      return node.children.flatMap(collectLeafGroups);
-    }
-
-    for (const group of collectLeafGroups(root)) {
-      expect(group.length).toBeGreaterThan(0);
-    }
+    expect(depthOf(buildOctree(row, { maxElementsPerTile: 1, maxDepth: 8 }))).toBe(6);
+    expect(depthOf(buildOctree(row, { maxElementsPerTile: 1, maxDepth: 2 }))).toBe(2);
   });
 
-  it('stops at maxDepth even with more elements than the per-tile cap', () => {
-    // All clustered in the same octant relative to any subdivision center, so it would recurse
-    // forever without the depth cap.
-    const elements = Array.from({ length: 10 }, (_, i) => elementAt(i * 0.001, 0, 0));
-    const root = buildOctree(elements, { maxElementsPerTile: 1, maxDepth: 2 });
+  it('does not split elements that share their center', () => {
+    const same = [itemAt(1, 1, 1), itemAt(1, 1, 1)];
 
-    function maxDepthOf(node: typeof root, depth: number): number {
-      if (node.children.length === 0) {
-        return depth;
-      }
-      return Math.max(...node.children.map((child) => maxDepthOf(child, depth + 1)));
-    }
+    expect(buildOctree(same, { maxElementsPerTile: 1, maxDepth: 8 }).elements).toEqual(same);
+  });
+});
 
-    expect(maxDepthOf(root, 0)).toBeLessThanOrEqual(2);
+describe('buildOctreePerSize', () => {
+  const bar = (size: number): Item => ({
+    bounds: new Box3().setFromCenterAndSize(new Vector3(size, 0, 0), new Vector3(size, 0, 0)),
+  });
+
+  it('separates large, medium and small elements, even if they would fit in one leaf', () => {
+    const [large, limit, medium, small, flat] = [100, 8, 7.9, 1.9, 0].map(bar);
+    const root = buildOctreePerSize([small, large, flat, medium, limit], {
+      maxElementsPerTile: 50,
+      maxDepth: 8,
+    });
+
+    expect(leavesOf(root)).toEqual([[large, limit], [medium], [small, flat]]);
+    expect(root.bounds).toEqual(new Box3(new Vector3(0, 0, 0), new Vector3(150, 0, 0)));
   });
 });

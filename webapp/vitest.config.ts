@@ -21,7 +21,10 @@ export default defineConfig({
     ],
   },
   // scan drops type-only imports, Angular plugin keeps them: found mid-run => re-bundle reloads open spec iframes
-  optimizeDeps: { include: ['@angular/router'] },
+  // same for deps that only one spec loads
+  optimizeDeps: {
+    include: ['@angular/router', 'three/examples/jsm/loaders/GLTFLoader.js', 'web-ifc'],
+  },
   test: {
     include: ['src/**/*.spec.ts'],
     exclude: ['e2e/**', 'node_modules/**'],

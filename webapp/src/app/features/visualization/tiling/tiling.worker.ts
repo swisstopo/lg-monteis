@@ -1,4 +1,4 @@
-import { tileIfcFile, TilingConfig, TilingProgressPhase } from './ifc-tiler';
+import { tileIfcFile, TilingConfig, TilingProgressPhase, TilingResult } from './ifc-tiler';
 
 export interface TilingWorkerRequest {
   ifcBytes: ArrayBuffer;
@@ -7,7 +7,7 @@ export interface TilingWorkerRequest {
 
 export type TilingWorkerResponse =
   | { type: 'progress'; phase: TilingProgressPhase }
-  | { type: 'done'; files: { name: string; data: ArrayBuffer }[]; skippedCount: number }
+  | ({ type: 'done' } & TilingResult)
   | { type: 'error'; message: string };
 
 // Typed through the `Worker` interface (the shape seen from the main thread) rather than the
@@ -26,17 +26,9 @@ async function handleMessage(request: TilingWorkerRequest): Promise<void> {
       workerScope.postMessage({ type: 'progress', phase } satisfies TilingWorkerResponse);
     });
 
-    const tilesetBytes = new TextEncoder().encode(JSON.stringify(result.tilesetJson, null, 2));
-    const files: { name: string; data: ArrayBuffer }[] = [
-      { name: 'tileset.json', data: tilesetBytes.buffer as ArrayBuffer },
-    ];
-    for (const [name, bytes] of result.tiles) {
-      files.push({ name, data: bytes.buffer as ArrayBuffer });
-    }
-
     workerScope.postMessage(
-      { type: 'done', files, skippedCount: result.skippedCount } satisfies TilingWorkerResponse,
-      files.map((file) => file.data),
+      { type: 'done', ...result } satisfies TilingWorkerResponse,
+      result.files.map((file) => file.data),
     );
   } catch (error) {
     workerScope.postMessage({

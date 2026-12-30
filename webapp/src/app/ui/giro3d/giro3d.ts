@@ -22,13 +22,12 @@ import {
   AmbientLight,
   Color,
   DirectionalLight,
-  GridHelper,
   Group,
-  MathUtils,
   Mesh,
   MeshLambertMaterial,
   Object3D,
   SphereGeometry,
+  Vector2,
   Vector3,
 } from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -37,9 +36,10 @@ import { TilesFetch, TilesFetchPlugin } from './tiles-fetch-plugin';
 
 const BLACK = new Color('#000');
 
-// MON-203: this builds the popup as a string that `setInfo` writes with `innerHTML`, so a sensor
-// name or comment coming from the api is interpreted as markup. should be a real angular template,
-// or at minimum `textContent`
+const GIGABYTE = 2 ** 30;
+const HOVER_DELAY_MS = 50;
+
+// MON-203: should be a real angular template
 function getMeshInfo(obj: Mesh) {
   const data = obj.userData;
   if (data['type'] === 'sensor') {
@@ -55,6 +55,21 @@ function getMeshInfo(obj: Mesh) {
     }
     return infos;
   }
+}
+
+/** All parts of the same IFC element: the tiler writes a mesh per colored part, into one tile. */
+function partsOf(mesh: Mesh): Mesh[] {
+  const id = mesh.userData['ifcProperties']?.expressID;
+  if (id === undefined || !mesh.parent) return [mesh];
+  return mesh.parent.children.filter(
+    (part): part is Mesh =>
+      part instanceof Mesh && part.userData['ifcProperties']?.expressID === id,
+  );
+}
+
+/** The same mesh for all parts of an element, so that elements can be compared. */
+function elementOf(object: Object3D): Object3D {
+  return object instanceof Mesh ? partsOf(object)[0] : object;
 }
 
 function createInfoDiv() {
@@ -89,7 +104,15 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       url: this.tilesetUrl().toString(),
       // Giro3d's own fetch plugin would win over ours if not disabled.
       enableFetchPlugin: false,
+      // In pixels, our tiler uses the size of the largest element in a tile as its error. So tiles
+      // with only smaller elements are not loaded.
+      errorTarget: 12,
     });
+    // Once full, the cache silently refuses the tiles still missing in the view. The default is
+    // 0.4 GB, but lab models uploaded before the tiler grouped by size have 0.57 GB in view.
+    // shortcut: holds up to 2 GB in view, use coarser tiles for the distance beyond that
+    tileset.tiles.lruCache.minBytesSize = 1.5 * GIGABYTE;
+    tileset.tiles.lruCache.maxBytesSize = 2 * GIGABYTE;
     // Resolve the fetch function per request, and `untracked`, so that replacing it does not
     // rebuild the whole tileset.
     tileset.tiles.registerPlugin(
@@ -105,7 +128,9 @@ export class Giro3d implements AfterViewInit, OnDestroy {
   private sensorGroup: Group | null = null;
   private readonly sensorsObj = computed(() => this.sensors().map(this.createSensorObject3D));
 
+  private hoverTimer?: ReturnType<typeof setTimeout>;
   private _mouseMoveEventListener: ((evt: MouseEvent) => void) | null = null;
+  private _mouseLeaveEventListener: (() => void) | null = null;
   private _mouseDownEventListener: ((evt: MouseEvent) => void) | null = null;
   private _mouseUpEventListener: ((evt: MouseEvent) => void) | null = null;
 
@@ -119,19 +144,6 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       if (!instance || !controls) return;
 
       let cancelled = false;
-      let grid: GridHelper | undefined;
-
-      // If the tileset comes from an ifc converted with py3dtiles, hide some elements
-      // that don't bring visual value
-      const hideIfcSpaces = (event: { obj: Object3D }) => {
-        event.obj.traverse((obj) => {
-          if (obj.userData?.['class'] === 'IfcSpace') {
-            obj.visible = false;
-            instance.notifyChange();
-          }
-        });
-      };
-      tileset.addEventListener('object-created', hideIfcSpaces);
 
       instance
         .add(tileset)
@@ -140,7 +152,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
             instance.remove(tileset);
             return;
           }
-          grid = this.initCamera(instance, controls, tileset);
+          this.initCamera(instance, controls, tileset);
         })
         .finally(() => {
           this.loading.set(false);
@@ -149,8 +161,6 @@ export class Giro3d implements AfterViewInit, OnDestroy {
 
       onCleanup(() => {
         cancelled = true;
-        tileset.removeEventListener('object-created', hideIfcSpaces);
-        if (grid) instance.remove(grid);
         instance.remove(tileset);
       });
     });
@@ -184,6 +194,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
   // MON-203: the listeners are removed after `instance.dispose()`, so they are unregistered from
   // a dom element the instance already tore down
   ngOnDestroy(): void {
+    clearTimeout(this.hoverTimer);
     const instance = this.instance();
     if (instance) {
       instance.dispose();
@@ -267,12 +278,12 @@ export class Giro3d implements AfterViewInit, OnDestroy {
 
     function selectElem(elem: Mesh) {
       selectedElem = elem;
-      darkenObjectColor(elem, 0.3);
+      partsOf(elem).forEach((part) => darkenObjectColor(part, 0.3));
     }
 
     function deselectElem() {
       if (selectedElem != null) {
-        resetObjectColor(selectedElem);
+        partsOf(selectedElem).forEach(resetObjectColor);
         instance.notifyChange(selectedElem);
         selectedElem = null;
       }
@@ -280,11 +291,11 @@ export class Giro3d implements AfterViewInit, OnDestroy {
 
     function highlightElem(elem: Mesh) {
       highlightedElem = elem;
-      darkenObjectColor(elem, 0.5);
+      partsOf(elem).forEach((part) => darkenObjectColor(part, 0.5));
     }
 
     function setInfo(info3DElem: CSS2DObject, elem: Mesh, position: Vector3) {
-      info3DElem.element.innerHTML = getMeshInfo(elem);
+      info3DElem.element.textContent = getMeshInfo(elem);
       info3DElem.visible = true;
       info3DElem.position.copy(position);
       info3DElem.updateMatrixWorld();
@@ -292,7 +303,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
 
     function resetInfo(info3DElem: CSS2DObject) {
       // remove content
-      info3DElem.element.innerHTML = '';
+      info3DElem.element.textContent = '';
       info3DElem.visible = false;
     }
 
@@ -304,20 +315,22 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       }
     }
 
-    // MON-203: a full `pickObjectsAt` on every single mousemove, no throttle and no early out
-    this._mouseMoveEventListener = (event) => {
-      canPick = false;
-      const picked = instance.pickObjectsAt(event, { sortByDistance: true });
+    function resetHighlight() {
       if (highlightedElem != null) {
-        resetObjectColor(highlightedElem);
+        partsOf(highlightedElem).forEach(resetObjectColor);
         resetInfo(highlightedInfo);
         highlightedElem = null;
       }
+    }
+
+    const highlightAt = (coords: Vector2) => {
+      const picked = instance.pickObjectsAt(coords, { sortByDistance: true });
+      resetHighlight();
       if (picked.length > 0) {
         // let's consider the first one in the picking order
         // we *don't* iterate, as we don't want to highlight a sensor that would be behind another object
-        const object = picked[0].object;
-        if (object === highlightedElem || object == selectedElem) {
+        const object = elementOf(picked[0].object);
+        if (object === selectedElem) {
           // nothing to do
           return;
         }
@@ -327,6 +340,22 @@ export class Giro3d implements AfterViewInit, OnDestroy {
           setInfo(highlightedInfo, object, picked[0].point);
         }
       }
+    };
+    this._mouseMoveEventListener = (event) => {
+      canPick = false;
+      clearTimeout(this.hoverTimer);
+      // Picking takes up to 70 ms on the lab model, so not while the camera is dragged, and only
+      // once the mouse rests.
+      if (event.buttons !== 0) {
+        resetHighlight();
+        return;
+      }
+      const coords = instance.eventToCanvasCoords(event, new Vector2());
+      this.hoverTimer = setTimeout(() => highlightAt(coords), HOVER_DELAY_MS);
+    };
+    this._mouseLeaveEventListener = () => {
+      clearTimeout(this.hoverTimer);
+      resetHighlight();
     };
     this._mouseDownEventListener = () => (canPick = true);
     this._mouseUpEventListener = (event) => {
@@ -340,7 +369,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       } else {
         // let's consider the first one in the picking order
         // we *don't* iterate, as we don't want to highlight a sensor that would be behind another object
-        const object = picked[0].object;
+        const object = elementOf(picked[0].object);
         if (selectedElem == object) {
           // nothing to do
           return;
@@ -348,12 +377,15 @@ export class Giro3d implements AfterViewInit, OnDestroy {
         deselectElem();
         resetInfo(selectedInfo);
         if (object instanceof Mesh) {
+          // otherwise the next mouse move resets the color of the selection
+          resetHighlight();
           selectElem(object);
           setInfo(selectedInfo, object, picked[0].point);
         }
       }
     };
     instance.domElement.addEventListener('mousemove', this._mouseMoveEventListener);
+    instance.domElement.addEventListener('mouseleave', this._mouseLeaveEventListener);
     instance.domElement.addEventListener('mousedown', this._mouseDownEventListener);
     instance.domElement.addEventListener('mouseup', this._mouseUpEventListener);
   }
@@ -383,6 +415,9 @@ export class Giro3d implements AfterViewInit, OnDestroy {
   private removeEventListeners(instance: Instance) {
     if (this._mouseMoveEventListener != null) {
       instance.domElement.removeEventListener('mousemove', this._mouseMoveEventListener);
+    }
+    if (this._mouseLeaveEventListener != null) {
+      instance.domElement.removeEventListener('mouseleave', this._mouseLeaveEventListener);
     }
     if (this._mouseDownEventListener != null) {
       instance.domElement.removeEventListener('mousedown', this._mouseDownEventListener);
@@ -418,11 +453,7 @@ export class Giro3d implements AfterViewInit, OnDestroy {
     return sensor3D;
   }
 
-  private initCamera(
-    instance: Instance,
-    controls: MapControls,
-    tileset: Tiles3D,
-  ): GridHelper | undefined {
+  private initCamera(instance: Instance, controls: MapControls, tileset: Tiles3D): void {
     const bbox = tileset.getBoundingBox();
     if (!bbox) {
       console.warn('Bounding box of tileset could not be computed');
@@ -438,19 +469,11 @@ export class Giro3d implements AfterViewInit, OnDestroy {
       .add(bbox.getSize(tmpVec3).multiply(new Vector3(-2, -2, ratio)));
 
     const lookAt = bbox.getCenter(tmpVec3);
-    lookAt.z = bbox.min.z;
+    // the camera rotates around it, written by our tiler as the boreholes reach far below the floor
+    const floorHeight = tileset.tiles.rootTileset?.extras?.['floorHeight'];
+    lookAt.z = typeof floorHeight === 'number' ? floorHeight : bbox.min.z;
 
     this.placeCamera(instance, controls, position, lookAt);
-
-    const grid = new GridHelper(60, 10);
-    grid.rotateX(MathUtils.degToRad(90));
-
-    grid.position.copy(lookAt);
-
-    instance.add(grid);
-    grid.updateMatrixWorld(true);
-
-    return grid;
   }
 
   private placeCamera(
