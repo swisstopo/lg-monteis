@@ -2,6 +2,6 @@
   <app-inline-message
     [message]="'measurements-visualization.error' | translate"
   ></app-inline-message>
-} @else {
+} @else if (tilesetUrl(); as tilesetUrl) {
   <app-giro3d [tilesetUrl]="tilesetUrl" [sensors]="sensors()" [fetch]="fetchTiles"></app-giro3d>
 }

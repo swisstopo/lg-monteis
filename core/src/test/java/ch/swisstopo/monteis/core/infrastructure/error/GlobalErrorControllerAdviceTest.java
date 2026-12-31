@@ -69,8 +69,8 @@ class GlobalErrorControllerAdviceTest {
 
   @Test
   void should_translate_max_upload_size_exceeded_exception_return_413() throws Exception {
-    // given a request to an endpoint that throws a MaxUploadSizeExceededException without the
-    // limit, as the servlet container does
+    // given a request to an endpoint that throws a MaxUploadSizeExceededException without a
+    // cause that tells the limit
 
     // when
     var response = mockMvc.perform(get("/dummy/upload-too-large-error").with(jwt()));
@@ -79,8 +79,8 @@ class GlobalErrorControllerAdviceTest {
     response
         .andExpect(status().isContentTooLarge())
         .andExpect(jsonPath("$.target").value("FORM"))
-        .andExpect(jsonPath("$.messageKey").value("document.validation.tooLarge"))
-        .andExpect(jsonPath("$.params.max").value("500 MB"));
+        .andExpect(jsonPath("$.messageKey").value("upload.tooLarge"))
+        .andExpect(jsonPath("$.params").isEmpty());
   }
 
   @Test

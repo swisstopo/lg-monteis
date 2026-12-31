@@ -4,14 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import ch.swisstopo.monteis.core.infrastructure.api.DocumentUploadMapper;
 import ch.swisstopo.monteis.core.infrastructure.document.DocumentMetadata;
 import ch.swisstopo.monteis.core.infrastructure.exception.ObjectBusinessValidationException;
 import ch.swisstopo.monteis.core.modules.experiment.domain.ExperimentDocument;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mapstruct.factory.Mappers;
@@ -41,6 +44,30 @@ class ExperimentDocumentWebMapperTest {
 
     // then
     assertEquals("report.pdf", metadata.fileName());
+  }
+
+  @ParameterizedTest
+  @CsvSource({"0, true", "1, false"})
+  void should_reject_a_file_over_the_limit(long bytesOver, boolean accepted) {
+    // given
+    long size = DocumentUploadMapper.MAX_FILE_SIZE.toBytes() + bytesOver;
+    MockMultipartFile file =
+        new MockMultipartFile("file", "report.pdf", "application/pdf", CONTENT) {
+          @Override
+          public long getSize() {
+            return size;
+          }
+        };
+
+    // when / then
+    if (accepted) {
+      assertEquals(size, mapper.toMetadata(file).sizeBytes());
+    } else {
+      ObjectBusinessValidationException exception =
+          assertThrows(ObjectBusinessValidationException.class, () -> mapper.toMetadata(file));
+      assertEquals("document.validation.tooLarge", exception.getMessageKey());
+      assertEquals(Map.of("max", "50 MB"), exception.getParams());
+    }
   }
 
   @Test

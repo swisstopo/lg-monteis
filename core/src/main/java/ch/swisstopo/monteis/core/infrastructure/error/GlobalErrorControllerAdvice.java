@@ -1,6 +1,7 @@
 package ch.swisstopo.monteis.core.infrastructure.error;
 
 import ch.swisstopo.monteis.contracts.fulcrum.BadRequestResponse;
+import ch.swisstopo.monteis.core.infrastructure.api.DocumentUploadMapper;
 import ch.swisstopo.monteis.core.infrastructure.exception.FieldBusinessValidationException;
 import ch.swisstopo.monteis.core.infrastructure.exception.InvalidPagedRequestException;
 import ch.swisstopo.monteis.core.infrastructure.exception.ObjectBusinessValidationException;
@@ -10,6 +11,7 @@ import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumAuthenticationExc
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumDisabledException;
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumSensorNotFoundException;
 import ch.swisstopo.monteis.core.infrastructure.fulcrum.FulcrumSyncAlreadyRunningException;
+import ch.swisstopo.monteis.core.infrastructure.tileset.TilesetUploadAlreadyRunningException;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.UserDirectoryDeniedException;
 import ch.swisstopo.monteis.core.infrastructure.userdirectory.UserDirectoryUnavailableException;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -23,12 +25,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.apache.tomcat.util.http.fileupload.impl.FileSizeLimitExceededException;
+import org.apache.tomcat.util.http.fileupload.impl.SizeException;
 import org.jooq.exception.DataChangedException;
 import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.PermissionDeniedDataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -82,15 +86,6 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 public class GlobalErrorControllerAdvice extends ResponseEntityExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(GlobalErrorControllerAdvice.class);
-
-  private final DataSize maxFileSize;
-
-  // the exception mostly carries -1, tomcat does not tell which limit it hit, so the user gets the
-  // configured one
-  public GlobalErrorControllerAdvice(
-      @Value("${spring.servlet.multipart.max-file-size}") DataSize maxFileSize) {
-    this.maxFileSize = maxFileSize;
-  }
 
   private static final Set<String> INTERNAL_ANNOTATION_KEYS =
       Set.of("message", "groups", "payload");
@@ -219,6 +214,17 @@ public class GlobalErrorControllerAdvice extends ResponseEntityExceptionHandler 
     return ResponseEntity.status(HttpStatus.CONFLICT).body(payload);
   }
 
+  @ExceptionHandler(TilesetUploadAlreadyRunningException.class)
+  @ApiResponse(
+      responseCode = "409",
+      description = "A tileset upload is already running, on this or another pod.",
+      content = @Content(schema = @Schema(implementation = ErrorDto.class)))
+  public ResponseEntity<ErrorDto> handleTilesetUploadAlreadyRunning(
+      TilesetUploadAlreadyRunningException e) {
+    ErrorDto payload = ErrorDto.global(TilesetUploadAlreadyRunningException.MESSAGE_KEY, Map.of());
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(payload);
+  }
+
   /**
    * Same body as a filter-chain denial ({@code MonteisAccessDeniedHandler}), so clients have one
    * message path for 403 (contract C5).
@@ -303,7 +309,7 @@ public class GlobalErrorControllerAdvice extends ResponseEntityExceptionHandler 
 
   @ApiResponse(
       responseCode = "413",
-      description = "Uploaded file exceeds the configured maximum size.",
+      description = "Upload exceeds a limit, named in the parameter max if it is known.",
       content = @Content(schema = @Schema(implementation = ErrorDto.class)))
   @Override
   protected ResponseEntity<@NonNull Object> handleMaxUploadSizeExceededException(
@@ -311,10 +317,30 @@ public class GlobalErrorControllerAdvice extends ResponseEntityExceptionHandler 
       @NonNull HttpHeaders headers,
       @NonNull HttpStatusCode status,
       @NonNull WebRequest request) {
-    ErrorDto payload =
-        ErrorDto.form(
-            "document.validation.tooLarge", Map.of("max", maxFileSize.toMegabytes() + " MB"));
-    return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(payload);
+    String path = ((ServletWebRequest) request).getRequest().getRequestURI();
+    return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(uploadTooLarge(ex, path));
+  }
+
+  // spring's exception carries no limit, only its root cause from tomcat does
+  private static ErrorDto uploadTooLarge(MaxUploadSizeExceededException ex, String path) {
+    if (!(NestedExceptionUtils.getRootCause(ex) instanceof SizeException cause)) {
+      // e.g. too many files
+      return ErrorDto.form("upload.tooLarge", Map.of());
+    }
+    // documents have a lower limit of their own, tomcat's would promise too much
+    if (path.endsWith("/documents")) {
+      return ErrorDto.form(
+          "document.validation.tooLarge", maxParam(DocumentUploadMapper.MAX_FILE_SIZE));
+    }
+    return ErrorDto.form(
+        cause instanceof FileSizeLimitExceededException
+            ? "document.validation.tooLarge"
+            : "upload.totalTooLarge",
+        maxParam(DataSize.ofBytes(cause.getPermittedSize())));
+  }
+
+  private static Map<String, Object> maxParam(DataSize max) {
+    return Map.of("max", max.toMegabytes() + " MB");
   }
 
   @Override

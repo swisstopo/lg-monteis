@@ -60,6 +60,8 @@ test(`${label(SEED_USERS.basisUser)} sees no experiment at all`, async ({ page }
 });
 
 test(`${label(SEED_USERS.basisUser)} can open the 3D view`, async ({ page }) => {
+  // no model is uploaded here, and without one the view shows an error instead of the scene
+  await page.route('**/api/tilesets/current', (route) => route.fulfill({ json: { id: 1 } }));
   await openAppAs(page, SEED_USERS.basisUser);
   await page.getByTitle('Measurements').click();
 

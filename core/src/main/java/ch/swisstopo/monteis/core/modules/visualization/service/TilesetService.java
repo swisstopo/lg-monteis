@@ -2,23 +2,38 @@ package ch.swisstopo.monteis.core.modules.visualization.service;
 
 import ch.swisstopo.monteis.core.infrastructure.document.DocumentMetadata;
 import ch.swisstopo.monteis.core.infrastructure.exception.ObjectBusinessValidationException;
+import ch.swisstopo.monteis.core.infrastructure.exception.ObjectNotFoundException;
 import ch.swisstopo.monteis.core.infrastructure.s3.InputStreamWithByteSize;
 import ch.swisstopo.monteis.core.infrastructure.tileset.TilesetStorage;
+import ch.swisstopo.monteis.core.infrastructure.tileset.TilesetUploadAlreadyRunningException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import java.util.stream.Gatherers;
+import net.javacrumbs.shedlock.core.LockConfiguration;
+import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.core.SimpleLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
- * Stores a browser-generated 3D Tiles tileset (see the frontend's {@code tiling.worker.ts}) in
- * {@link TilingProperties#outputDir()}, replacing whatever tileset was there before, so {@code
- * TileController} can serve it.
+ * Stores the 3D Tiles tilesets that the webapp generates from an IFC file (see its {@code
+ * tiling.worker.ts}). The files of a tileset never change, a new upload gets a new id.
  */
 @Service
 public class TilesetService {
@@ -27,87 +42,157 @@ public class TilesetService {
   private static final String TILESET_FILENAME = "tileset.json";
   private static final Pattern TILE_FILENAME = Pattern.compile("tile_\\d+\\.glb");
 
-  private final TilesetStorage storage;
+  private static final String LOCK_NAME = "tileset-upload";
+  // kept alive while the upload runs, so this only limits how long a dead pod blocks the next one
+  private static final Duration LOCK_AT_MOST_FOR = Duration.ofMinutes(2);
 
-  public TilesetService(TilesetStorage storage) {
+  private static final int PARALLEL_UPLOADS = 8;
+
+  private final TilesetStorage storage;
+  private final LockProvider lockProvider;
+  private final Clock clock;
+  private final ObjectMapper objectMapper;
+
+  public TilesetService(
+      TilesetStorage storage, LockProvider lockProvider, Clock clock, ObjectMapper objectMapper) {
     this.storage = storage;
+    this.lockProvider = lockProvider;
+    this.clock = clock;
+    this.objectMapper = objectMapper;
   }
 
   /**
-   * Stores a full tileset ({@code tileset.json} and GLB files) in the underlying storage.
-   *
-   * <p>Does not overwrite the current tileset. Instead, reads the {@code current}
-   * pointer in S3, increments it, and stores the files under the new prefix. Then
-   * deletes the tileset under the {@code current - 2} prefix, keeping at most two
-   * tilesets in the underlying storage.
-   *
-   * @param files the tileset and GLB files to store
+   * Stores {@code tileset.json} and its GLB files as the new current tileset. The previous one is
+   * kept for the viewers that still show it, the ones before are deleted.
    */
-  public void store(List<MultipartFile> files) throws IOException, NumberFormatException {
+  public void store(List<MultipartFile> files) {
+    validate(files);
+    SimpleLock lock =
+        lockProvider
+            .lock(
+                new LockConfiguration(clock.instant(), LOCK_NAME, LOCK_AT_MOST_FOR, Duration.ZERO))
+            .orElseThrow(TilesetUploadAlreadyRunningException::new);
+    try {
+      OptionalInt previousId = storage.loadCurrentId();
+      int id = nextId(previousId);
+      files.stream()
+          .gather(Gatherers.mapConcurrent(PARALLEL_UPLOADS, file -> storeFile(id, file)))
+          .forEach(name -> log.debug("Stored {} of tileset {}", name, id));
+      storage.storeCurrentId(id);
+      log.info("Stored tileset {} with {} files", id, files.size());
+
+      previousId.ifPresent(this::deleteOlderThan);
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  public int getCurrentId() {
+    return storage
+        .loadCurrentId()
+        .orElseThrow(() -> new ObjectNotFoundException(TilesetStorage.class));
+  }
+
+  public InputStreamWithByteSize getFile(int tilesetId, String fileName) {
+    if (!isAllowedFilename(fileName)) {
+      throw new ObjectNotFoundException(TilesetStorage.class);
+    }
+    return storage.load(tilesetId, fileName);
+  }
+
+  public static MediaType contentTypeOf(String fileName) {
+    return TILESET_FILENAME.equals(fileName)
+        ? MediaType.APPLICATION_JSON
+        : MediaType.valueOf("model/gltf-binary");
+  }
+
+  private void validate(List<MultipartFile> files) {
     if (files.isEmpty()) {
       throw new ObjectBusinessValidationException("tiles.upload.empty", Map.of());
     }
-
-    boolean hasTileset = false;
+    Map<String, MultipartFile> filesByName = new HashMap<>();
     for (MultipartFile file : files) {
       String filename = file.getOriginalFilename();
       if (filename == null || !isAllowedFilename(filename)) {
         throw new ObjectBusinessValidationException(
             "tiles.upload.rejectedFileName", Map.of("fileName", String.valueOf(filename)));
       }
-      hasTileset |= filename.equals(TILESET_FILENAME);
+      if (file.isEmpty()) {
+        throw new ObjectBusinessValidationException(
+            "tiles.upload.emptyFile", Map.of("fileName", filename));
+      }
+      if (filesByName.put(filename, file) != null) {
+        throw new ObjectBusinessValidationException(
+            "tiles.upload.duplicateFile", Map.of("fileName", filename));
+      }
     }
-    if (!hasTileset) {
+    // removed, as only the tiles may be referenced
+    MultipartFile tileset = filesByName.remove(TILESET_FILENAME);
+    if (tileset == null) {
       throw new ObjectBusinessValidationException("tiles.upload.missingTileset", Map.of());
     }
-
-    // get current prefix
-    int current = this.getCurrentId() + 1;
-    String prefix = String.valueOf(current);
-
-    // then store all the files there
-    for (MultipartFile file : files) {
-
-      InputStream in = file.getInputStream();
-      DocumentMetadata metadata =
-          DocumentMetadata.of(file.getOriginalFilename(), file.getContentType(), file.getSize());
-      storage.store(prefix, metadata, in);
+    for (String uri : readTileUris(tileset)) {
+      if (!filesByName.containsKey(uri)) {
+        throw new ObjectBusinessValidationException(
+            "tiles.upload.missingTile", Map.of("fileName", uri));
+      }
     }
-    // when it's done, update the pointer
-    storage.storeInt("", "current", current);
-
-    // keep the previous uploaded tileset, but delete the one before
-    if (current >= 2) {
-      storage.deleteAllWithPrefix(String.valueOf(current - 2));
-    }
-
-    log.info("Stored {} uploaded tile files in prefix {}", files.size(), prefix);
   }
 
   /**
-   * Get the current tileset id.
-   *
-   * @return the next ID, or {@code -1} if no current ID is stored
-   * @throws IOException if reading the stored value fails because there is not
-   * enough bits, shouldn't happen and indicates a storage corruption
+   * The webapp writes the plain file names as the {@code uri}s, and at least one of them.
    */
-  protected int getCurrentId() throws IOException {
-    try {
-      return this.storage.loadInt("", "current");
-    } catch (NoSuchKeyException _) {
-      // The first time we store a tileset, we don't have this current file yet
-      return -1;
+  private List<String> readTileUris(MultipartFile tileset) {
+    List<String> uris = new ArrayList<>();
+    try (InputStream in = tileset.getInputStream()) {
+      collectTileUris(objectMapper.readTree(in).path("root"), uris);
+    } catch (JacksonException _) {
+      throw new ObjectBusinessValidationException("tiles.upload.invalidTileset", Map.of());
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    if (uris.isEmpty()) {
+      throw new ObjectBusinessValidationException("tiles.upload.invalidTileset", Map.of());
+    }
+    return uris;
+  }
+
+  private static void collectTileUris(JsonNode tile, List<String> uris) {
+    if (tile.has("content")) {
+      uris.add(tile.path("content").path("uri").asString(""));
+    }
+    tile.path("children").forEach(child -> collectTileUris(child, uris));
+  }
+
+  /**
+   * Browsers cache tiles by id. Use an id above all stored tilesets,
+   * including incomplete uploads. Minutes since 1970 also reduce the
+   * risk of reusing an id after the storage has been emptied.
+   */
+  private int nextId(OptionalInt previousId) {
+    int minutes = (int) TimeUnit.MILLISECONDS.toMinutes(clock.millis());
+    int highestUsedId = Math.max(previousId.orElse(0), storage.loadHighestId().orElse(0));
+    return Math.max(minutes, highestUsedId + 1);
+  }
+
+  private String storeFile(int tilesetId, MultipartFile file) {
+    String name = file.getOriginalFilename();
+    try (InputStream in = file.getInputStream()) {
+      storage.store(
+          tilesetId, DocumentMetadata.of(name, contentTypeOf(name).toString(), file.getSize()), in);
+      return name;
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
     }
   }
 
-  public InputStreamWithByteSize getTile(String tileName) throws IOException {
-    int current = getCurrentId();
-    return this.storage.load(String.valueOf(current), tileName);
-  }
-
-  public InputStreamWithByteSize getTileset() throws IOException {
-    int current = getCurrentId();
-    return this.storage.load(String.valueOf(current), TILESET_FILENAME);
+  // the new tileset is already in use, and the next upload deletes what is left over
+  private void deleteOlderThan(int tilesetId) {
+    try {
+      storage.deleteOlderThan(tilesetId);
+    } catch (RuntimeException e) {
+      log.warn("Could not delete the tilesets older than {}", tilesetId, e);
+    }
   }
 
   private static boolean isAllowedFilename(String filename) {
