@@ -30,6 +30,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -113,8 +114,9 @@ class TilesetControllerTest {
         .given(service)
         .getFile(42, fileName);
 
+    // the generated client accepts only JSON, whatever the file
     mockMvc
-        .perform(read("/api/tilesets/42/" + fileName))
+        .perform(read("/api/tilesets/42/" + fileName).accept(MediaType.APPLICATION_JSON))
         .andExpect(status().isOk())
         .andExpect(content().contentType(contentType))
         .andExpect(content().bytes(bytes))

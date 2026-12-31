@@ -56,10 +56,14 @@ public class TilesetController {
   @ApiResponse(
       responseCode = "200",
       description = "The content of the file, which never changes",
-      content =
-          @Content(
-              mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
-              schema = @Schema(type = "string", format = "binary")))
+      content = {
+        @Content(
+            mediaType = MediaType.APPLICATION_JSON_VALUE,
+            schema = @Schema(type = "string", format = "binary")),
+        @Content(
+            mediaType = "model/gltf-binary",
+            schema = @Schema(type = "string", format = "binary"))
+      })
   @GetMapping(ApiPaths.TILESET_FILE)
   public ResponseEntity<InputStreamResource> downloadTilesetFile(
       @PathVariable int tilesetId, @PathVariable String fileName) {
